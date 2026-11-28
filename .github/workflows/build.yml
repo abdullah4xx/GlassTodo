@@ -42,7 +42,9 @@ jobs:
           path: dist
 
       - name: Rename APK
-        run: mv dist/app-debug.apk "dist/GlassTodo-${GITHUB_REF_NAME}.apk"
+        run: |
+          APK=$(find dist -name '*.apk' -type f | head -n 1)
+          mv "$APK" "dist/GlassTodo-${GITHUB_REF_NAME}.apk"
 
       - uses: softprops/action-gh-release@v2
         with:
