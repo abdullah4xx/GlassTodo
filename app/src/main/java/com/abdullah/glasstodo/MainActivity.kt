@@ -1,43 +1,46 @@
 package com.abdullah.glasstodo
 
-import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.BorderStroke
-import android.graphics.Bitmap
-import android.widget.Toast
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.border
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.Note
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,187 +49,434 @@ class MainActivity : ComponentActivity() {
         setContent { TodoScreen() }
     }
 
-    private fun refreshWidget() {
-        TodoWidgetProvider.refresh(applicationContext)
-    }
-
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     fun TodoScreen() {
-        val ctx: Context = this
+        val ctx = LocalContext.current
         var items by remember { mutableStateOf(TodoStore.load(ctx)) }
         var theme by remember { mutableStateOf(TodoStore.theme(ctx)) }
         var opacity by remember { mutableStateOf(TodoStore.opacity(ctx)) }
-        var notesBmp by remember { mutableStateOf<Bitmap?>(null) }
         var icon by remember { mutableStateOf(IconSwitcher.current(ctx)) }
-        var input by remember { mutableStateOf("") }
-        val p = paletteOf(theme)
+        var tab by remember { mutableIntStateOf(0) }
+        var filter by remember { mutableIntStateOf(0) }
+        var composer by remember { mutableStateOf(false) }
+        val snackbar = remember { SnackbarHostState() }
+        val scope = rememberCoroutineScope()
+
+        fun refreshWidget() = TodoWidgetProvider.refresh(ctx.applicationContext)
 
         fun commit(list: List<Todo>) {
-            items = list; TodoStore.save(ctx, list); refreshWidget()
-        }
-        fun add() {
-            val t = input.trim()
-            if (t.isNotEmpty()) {
-                commit(listOf(Todo(System.currentTimeMillis(), t, false)) + items)
-                input = ""
-            }
+            items = list
+            TodoStore.save(ctx, list)
+            refreshWidget()
         }
 
-        Column(
-            Modifier.fillMaxSize().background(p.bg)
-                .statusBarsPadding().navigationBarsPadding().padding(16.dp)
-        ) {
-            Text("${items.count { !it.done }} TO-DOS", color = p.sub, fontSize = 14.sp, letterSpacing = 2.sp)
-            Spacer(Modifier.height(12.dp))
+        AppTheme(theme) {
+            val scheme = MaterialTheme.colorScheme
+            val glass = theme == ThemeType.GLASS
+            val today = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, d MMM"))
+            val doneCount = items.count { it.done }
+            val remaining = items.size - doneCount
+            val visible = when (filter) {
+                1 -> items.filter { !it.done }
+                2 -> items.filter { it.done }
+                else -> items
+            }
 
-            // اختيار الثيم
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemeType.values().forEach { t ->
-                    val sel = t == theme
-                    Box(
-                        Modifier.clip(RoundedCornerShape(50))
-                            .background(if (sel) p.accent else p.card)
-                            .border(1.dp, p.border, RoundedCornerShape(50))
-                            .clickable {
-                                theme = t; TodoStore.setTheme(ctx, t); refreshWidget()
-                            }
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            t.label, fontSize = 12.sp,
-                            color = if (sel) (if (theme == ThemeType.GLASS) Color.Black else Color.White) else p.text
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Text("APP ICON", color = p.sub, fontSize = 12.sp, letterSpacing = 2.sp)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconStyle.values().forEach { st ->
-                    val sel = st == icon
-                    Image(
-                        painter = painterResource(st.preview),
-                        contentDescription = st.label,
-                        modifier = Modifier.size(52.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .border(if (sel) 2.dp else 1.dp, if (sel) p.accent else p.border, RoundedCornerShape(16.dp))
-                            .clickable {
-                                icon = st; IconSwitcher.set(ctx, st)
-                            }
-                    )
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.clip(RoundedCornerShape(50))
-                        .background(p.card)
-                        .border(1.dp, p.border, RoundedCornerShape(50))
-                        .clickable {
-                            val pkg = NotesIcon.findPackage(ctx)
-                            val bmp = pkg?.let { NotesIcon.loadBitmap(ctx, it) }
-                            if (bmp == null) {
-                                Toast.makeText(ctx, "مش لاقي تطبيق النوتس", Toast.LENGTH_SHORT).show()
-                            } else {
-                                notesBmp = bmp
-                                if (!NotesIcon.pinShortcut(ctx, bmp))
-                                    Toast.makeText(ctx, "اللانشر مش بيدعم إضافة شورتكات", Toast.LENGTH_LONG).show()
-                            }
-                        }
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                ) { Text("Use Notes app icon", color = p.text, fontSize = 12.sp) }
-                notesBmp?.let {
-                    Spacer(Modifier.width(12.dp))
-                    Image(it.asImageBitmap(), null, Modifier.size(40.dp))
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            val effOpacity = opacity ?: p.widgetOpacityPct()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("WIDGET TRANSPARENCY", color = p.sub, fontSize = 12.sp, letterSpacing = 2.sp,
-                    modifier = Modifier.weight(1f))
-                Text("${100 - effOpacity}%", color = p.text, fontSize = 13.sp)
-                if (opacity != null) {
-                    Text(
-                        "  Reset", color = p.accent, fontSize = 13.sp,
-                        modifier = Modifier.clickable {
-                            opacity = null; TodoStore.setOpacity(ctx, null); refreshWidget()
-                        }
-                    )
-                }
-            }
-            Slider(
-                value = (100 - effOpacity) / 100f,
-                onValueChange = {
-                    val o = ((1f - it) * 100).roundToInt()
-                    opacity = o; TodoStore.setOpacity(ctx, o)
+            @Composable
+            fun panel(emphasis: Boolean = false) = CardDefaults.cardColors(
+                containerColor = when {
+                    glass && emphasis -> scheme.surfaceContainerHigh.copy(alpha = 0.60f)
+                    glass -> scheme.surfaceContainerLow.copy(alpha = 0.52f)
+                    emphasis -> scheme.surfaceContainerHigh
+                    else -> scheme.surfaceContainerLow
                 },
-                onValueChangeFinished = { refreshWidget() },
-                colors = SliderDefaults.colors(
-                    thumbColor = p.accent,
-                    activeTrackColor = p.accent,
-                    inactiveTrackColor = p.border
-                )
             )
-            Spacer(Modifier.height(16.dp))
 
-            // إضافة مهمة
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                    .background(p.card).border(1.dp, p.border, RoundedCornerShape(24.dp))
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                androidx.compose.foundation.text.BasicTextField(
-                    value = input, onValueChange = { input = it },
-                    modifier = Modifier.weight(1f).padding(vertical = 10.dp),
-                    textStyle = TextStyle(color = p.text, fontSize = 16.sp),
-                    cursorBrush = SolidColor(p.accent),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { add() }),
-                    decorationBox = { inner ->
-                        if (input.isEmpty()) Text("مهمة جديدة...", color = p.sub, fontSize = 16.sp)
-                        inner()
+            Scaffold(
+                modifier = Modifier.fillMaxSize().background(backgroundBrushFor(theme, scheme)),
+                containerColor = Color.Transparent,
+                snackbarHost = { SnackbarHost(snackbar) },
+                floatingActionButton = {
+                    ExtendedFloatingActionButton(
+                        onClick = { composer = true },
+                        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                        text = { Text("New task") },
+                        containerColor = scheme.primaryContainer,
+                        contentColor = scheme.onPrimaryContainer,
+                    )
+                },
+                bottomBar = {
+                    NavigationBar(containerColor = scheme.surfaceContainer) {
+                        val navColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = scheme.onPrimaryContainer,
+                            unselectedIconColor = scheme.onSurfaceVariant,
+                            selectedTextColor = scheme.onSurface,
+                            unselectedTextColor = scheme.onSurfaceVariant,
+                            indicatorColor = scheme.primaryContainer,
+                        )
+                        NavigationBarItem(
+                            selected = tab == 0,
+                            onClick = { tab = 0 },
+                            icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                            label = { Text("Tasks") },
+                            colors = navColors,
+                        )
+                        NavigationBarItem(
+                            selected = tab == 1,
+                            onClick = { tab = 1 },
+                            icon = { Icon(Icons.Filled.Palette, contentDescription = null) },
+                            label = { Text("Customize") },
+                            colors = navColors,
+                        )
                     }
-                )
-                IconButton(onClick = { add() }) {
-                    Icon(Icons.Filled.Add, null, tint = p.accent)
+                },
+            ) { insets ->
+                when (tab) {
+                    0 -> LazyColumn(
+                        modifier = Modifier.fillMaxSize().padding(insets),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Text("Today", style = MaterialTheme.typography.displaySmall)
+                                Text(
+                                    "$today  ·  $remaining open",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                                Card(
+                                    colors = panel(emphasis = true),
+                                    shape = MaterialTheme.shapes.extraLarge,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(24.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                "$remaining",
+                                                style = MaterialTheme.typography.displayLarge,
+                                                color = scheme.primary,
+                                            )
+                                            Text(
+                                                if (remaining == 1) "task left" else "tasks left",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = scheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        LinearProgressIndicator(
+                                            progress = { if (items.isEmpty()) 0f else doneCount.toFloat() / items.size },
+                                            modifier = Modifier
+                                                .weight(1.2f)
+                                                .height(10.dp)
+                                                .clip(RoundedCornerShape(5.dp)),
+                                            color = scheme.primary,
+                                            trackColor = scheme.surfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("All", "Active", "Done").forEachIndexed { idx, label ->
+                                    FilterChip(
+                                        selected = filter == idx,
+                                        onClick = { filter = idx },
+                                        label = { Text(label, style = MaterialTheme.typography.labelLarge) },
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = scheme.primaryContainer,
+                                            selectedLabelColor = scheme.onPrimaryContainer,
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+
+                        if (visible.isEmpty()) {
+                            item {
+                                Card(
+                                    colors = panel(),
+                                    shape = MaterialTheme.shapes.large,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(32.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.CheckCircle,
+                                            contentDescription = null,
+                                            tint = scheme.primary,
+                                            modifier = Modifier.size(44.dp),
+                                        )
+                                        Text(
+                                            if (items.isEmpty()) "Nothing here yet" else "No tasks in this view",
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                        Text(
+                                            "Tap “New task” to add one.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = scheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        items(visible, key = { it.id }) { todo ->
+                            Card(
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (todo.done) scheme.surfaceContainerLowest else scheme.surfaceContainerLow,
+                                ),
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.fillMaxWidth().animateContentSize(),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Checkbox(
+                                        checked = todo.done,
+                                        onCheckedChange = {
+                                            commit(items.map { t -> if (t.id == todo.id) t.copy(done = !t.done) else t })
+                                        },
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = scheme.primary,
+                                            uncheckedColor = scheme.onSurfaceVariant,
+                                            checkmarkColor = scheme.onPrimary,
+                                        ),
+                                    )
+                                    Text(
+                                        todo.text,
+                                        modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = if (todo.done) scheme.onSurfaceVariant else scheme.onSurface,
+                                        textDecoration = if (todo.done) TextDecoration.LineThrough else null,
+                                    )
+                                    IconButton(onClick = { commit(items.filter { t -> t.id != todo.id }) }) {
+                                        Icon(
+                                            Icons.Filled.Delete,
+                                            contentDescription = "Delete ${todo.text}",
+                                            tint = scheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    1 -> LazyColumn(
+                        modifier = Modifier.fillMaxSize().padding(insets),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                    ) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Make it yours", style = MaterialTheme.typography.headlineMedium)
+                                Text(
+                                    "Tune the look and the widget.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+
+                        item {
+                            Text("Theme", style = MaterialTheme.typography.titleSmall, color = scheme.primary)
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ThemeType.entries.chunked(2).forEach { row ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        row.forEach { t ->
+                                            val isSelected = t == theme
+                                            Card(
+                                                colors = panel(emphasis = isSelected),
+                                                shape = MaterialTheme.shapes.large,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(104.dp)
+                                                    .clickable {
+                                                        theme = t
+                                                        TodoStore.setTheme(ctx, t)
+                                                        refreshWidget()
+                                                    }
+                                                    .semantics { selected = isSelected },
+                                            ) {
+                                                Column(
+                                                    Modifier.padding(14.dp).fillMaxSize(),
+                                                    verticalArrangement = Arrangement.SpaceBetween,
+                                                ) {
+                                                    Box(
+                                                        Modifier
+                                                            .size(32.dp)
+                                                            .clip(CircleShape)
+                                                            .background(colorSchemeFor(t).primary)
+                                                            .border(
+                                                                if (isSelected) 2.dp else 0.dp,
+                                                                scheme.onSurface,
+                                                                CircleShape,
+                                                            ),
+                                                    )
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Text(
+                                                            t.label,
+                                                            style = MaterialTheme.typography.labelLarge,
+                                                            modifier = Modifier.weight(1f),
+                                                        )
+                                                        if (isSelected) {
+                                                            Icon(
+                                                                Icons.Filled.Check,
+                                                                contentDescription = null,
+                                                                tint = scheme.primary,
+                                                                modifier = Modifier.size(18.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            Text("App icon", style = MaterialTheme.typography.titleSmall, color = scheme.primary)
+                            Card(colors = panel(), shape = MaterialTheme.shapes.large) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    IconStyle.entries.forEach { st ->
+                                        val isSelected = st == icon
+                                        Box(
+                                            modifier = Modifier
+                                                .size(72.dp)
+                                                .clip(RoundedCornerShape(20.dp))
+                                                .border(
+                                                    2.dp,
+                                                    if (isSelected) scheme.primary else scheme.outlineVariant,
+                                                    RoundedCornerShape(20.dp),
+                                                )
+                                                .clickable {
+                                                    icon = st
+                                                    IconSwitcher.set(ctx, st)
+                                                }
+                                                .semantics {
+                                                    contentDescription = st.label
+                                                    selected = isSelected
+                                                },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Image(
+                                                painterResource(st.preview),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(52.dp),
+                                            )
+                                            if (isSelected) {
+                                                Icon(
+                                                    Icons.Filled.Check,
+                                                    contentDescription = null,
+                                                    tint = scheme.onPrimary,
+                                                    modifier = Modifier
+                                                        .align(Alignment.BottomEnd)
+                                                        .size(20.dp)
+                                                        .clip(CircleShape)
+                                                        .background(scheme.primary)
+                                                        .padding(2.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            Text("Widget", style = MaterialTheme.typography.titleSmall, color = scheme.primary)
+                            Card(colors = panel(), shape = MaterialTheme.shapes.large) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("Transparency", style = MaterialTheme.typography.titleMedium)
+                                            val effective = opacity ?: paletteOf(theme).widgetOpacityPct()
+                                            Text(
+                                                "${100 - effective}%",
+                                                style = MaterialTheme.typography.headlineSmall,
+                                                color = scheme.primary,
+                                            )
+                                        }
+                                        if (opacity != null) {
+                                            TextButton(onClick = {
+                                                opacity = null
+                                                TodoStore.setOpacity(ctx, null)
+                                                refreshWidget()
+                                            }) { Text("Reset") }
+                                        }
+                                    }
+                                    val effective = opacity ?: paletteOf(theme).widgetOpacityPct()
+                                    Slider(
+                                        value = (100 - effective) / 100f,
+                                        onValueChange = {
+                                            val o = ((1f - it) * 100).roundToInt()
+                                            opacity = o
+                                            TodoStore.setOpacity(ctx, o)
+                                        },
+                                        onValueChangeFinished = { refreshWidget() },
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = scheme.primary,
+                                            activeTrackColor = scheme.primary,
+                                            inactiveTrackColor = scheme.surfaceVariant,
+                                        ),
+                                        modifier = Modifier.semantics { contentDescription = "Widget transparency" },
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+                            OutlinedButton(
+                                onClick = {
+                                    val pkg = NotesIcon.findPackage(ctx)
+                                    val bmp = pkg?.let { NotesIcon.loadBitmap(ctx, it) }
+                                    when {
+                                        bmp == null -> scope.launch { snackbar.showSnackbar("مش لاقي تطبيق النوتس") }
+                                        !NotesIcon.pinShortcut(ctx, bmp) ->
+                                            scope.launch { snackbar.showSnackbar("اللانشر مش بيدعم إضافة شورتكات") }
+                                        else -> scope.launch { snackbar.showSnackbar("اتضافت أيقونة النوتس") }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                                shape = MaterialTheme.shapes.large,
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.Note, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Use Notes app icon")
+                            }
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.height(16.dp))
 
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(items, key = { it.id }) { todo ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                            .background(p.card).border(1.dp, p.border, RoundedCornerShape(20.dp))
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            Modifier.size(24.dp).clip(CircleShape)
-                                .background(if (todo.done) p.accent else Color.Transparent)
-                                .border(BorderStroke(1.5.dp, if (todo.done) p.accent else p.sub), CircleShape)
-                                .clickable {
-                                    commit(items.map { if (it.id == todo.id) it.copy(done = !it.done) else it })
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (todo.done) Icon(Icons.Filled.Check, null, tint = Color.Black, modifier = Modifier.size(16.dp))
+            if (composer) {
+                TodoComposerSheet(
+                    onDismiss = { composer = false },
+                    onSave = { value ->
+                        if (value.isNotEmpty()) {
+                            commit(listOf(Todo(System.currentTimeMillis(), value, false)) + items)
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            todo.text, modifier = Modifier.weight(1f),
-                            color = if (todo.done) p.sub else p.text, fontSize = 16.sp,
-                            textDecoration = if (todo.done) TextDecoration.LineThrough else null
-                        )
-                        IconButton(onClick = { commit(items.filter { it.id != todo.id }) }) {
-                            Icon(Icons.Filled.Close, null, tint = p.sub)
-                        }
-                    }
-                }
+                        composer = false
+                    },
+                )
             }
         }
     }

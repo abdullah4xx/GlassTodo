@@ -1,14 +1,15 @@
 # Glass Todo
 
-A minimal, glass-styled to-do list for Android with a resizable home-screen widget.
+A clean Material 3 to-do list for Android with a resizable home-screen widget.
 Built with **Kotlin** and **Jetpack Compose**, no database — everything lives in `SharedPreferences`.
 
 ## Features
 
+- **Material 3 UI** — two tabs (Tasks / Customize), a progress overview card, filter chips, and an extended FAB. All colours, shapes and typography come from MD3 semantic roles.
 - **Four themes** — Glass, OnePlus Dark, AMOLED and Light, applied to both the app and the widget.
-- **Four launcher icons** — switch between them at runtime using `activity-alias` components.
+- **Four launcher icons** — freshly designed MD3 icons (rounded square + card + checkmark), switchable at runtime using `activity-alias` components.
 - **Home-screen widget** — scrollable list, one-tap toggle, quick-add button, resizable, and a transparency slider (0–100%).
-- **Quick-add sheet** — a translucent bottom sheet opened straight from the widget's `+` button.
+- **Quick-add sheet** — a shared Material 3 bottom sheet, opened from the in-app FAB or the widget's `+` button.
 - **Notes-app icon shortcut** — optionally borrow the icon of an installed ColorOS/OPPO Notes app and pin it as a shortcut.
 
 ## App icons
@@ -47,10 +48,12 @@ The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
 ```
 app/src/main/java/com/abdullah/glasstodo/
-├── MainActivity.kt         # main screen: themes, icons, opacity, list
-├── AddTodoActivity.kt      # translucent quick-add bottom sheet
+├── MainActivity.kt         # Material 3 task list + customize tabs
+├── AddTodoActivity.kt      # widget quick-add entry point
+├── TodoComposerSheet.kt    # shared Material 3 quick-add bottom sheet
+├── AppTheme.kt             # MD3 colour schemes derived from the four themes
 ├── Todo.kt                 # Todo model + TodoStore (SharedPreferences)
-├── Themes.kt               # four palettes
+├── Themes.kt               # palette bridge for the non-Compose widget
 ├── IconStyle.kt            # launcher icon switching via activity-alias
 ├── NotesIcon.kt            # read a ColorOS Notes icon and pin a shortcut
 ├── TodoWidgetProvider.kt   # widget root layout, colours, clicks
