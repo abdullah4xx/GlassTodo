@@ -1,0 +1,76 @@
+package com.abdullah.glasstodo
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.RemoteViews
+import androidx.compose.ui.graphics.toArgb
+
+class TodoWidgetProvider : AppWidgetProvider() {
+
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        ids.forEach { manager.updateAppWidget(it, build(context)) }
+        manager.notifyAppWidgetViewDataChanged(ids, R.id.list)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == ACTION_TOGGLE) {
+            TodoStore.toggle(context, intent.getLongExtra("id", 0L))
+            refresh(context)
+        }
+    }
+
+    companion object {
+        const val ACTION_TOGGLE = "com.abdullah.glasstodo.TOGGLE"
+
+        fun refresh(context: Context) {
+            val app = context.applicationContext
+            val m = AppWidgetManager.getInstance(app)
+            val ids = m.getAppWidgetIds(ComponentName(app, TodoWidgetProvider::class.java))
+            if (ids.isEmpty()) return
+            ids.forEach { m.updateAppWidget(it, build(app)) }
+            m.notifyAppWidgetViewDataChanged(ids, R.id.list)
+        }
+
+        fun build(c: Context): RemoteViews {
+            val items = TodoStore.load(c)
+            val p = paletteOf(TodoStore.theme(c))
+            val rv = RemoteViews(c.packageName, R.layout.widget_todo)
+
+            // الشفافية لازم تتعمل بـ setImageAlpha، الـ colorFilter لوحده بيتجاهل الألفا على بعض اللانشرات
+            val argb = p.widget.toArgb()
+            rv.setInt(R.id.bg, "setColorFilter", argb or (0xFF shl 24))
+            val alpha = TodoStore.opacity(c)?.let { it * 255 / 100 } ?: ((argb ushr 24) and 0xFF)
+            rv.setInt(R.id.bg, "setImageAlpha", alpha)
+            rv.setTextViewText(R.id.count, "${items.count { !it.done }} TO-DOS")
+            rv.setTextColor(R.id.count, p.sub.toArgb())
+            rv.setTextColor(R.id.plus, p.accent.toArgb())
+
+            rv.setOnClickPendingIntent(
+                R.id.plus,
+                PendingIntent.getActivity(
+                    c, 0, Intent(c, AddTodoActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+
+            // قائمة قابلة للسكرول
+            val svc = Intent(c, TodoWidgetService::class.java)
+            svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
+            rv.setRemoteAdapter(R.id.list, svc)
+
+            val template = PendingIntent.getBroadcast(
+                c, 1,
+                Intent(c, TodoWidgetProvider::class.java).setAction(ACTION_TOGGLE),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            )
+            rv.setPendingIntentTemplate(R.id.list, template)
+            return rv
+        }
+    }
+}
