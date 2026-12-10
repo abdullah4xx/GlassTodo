@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest a change or an addition.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is awkward or missing today, and when does it bite you?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like
+      description: The behaviour you have in mind, in a sentence or two.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Android app
+        - Widget
+        - Sync / worker
+        - Web page
+        - Landing page (docs)
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: checkboxes
+    id: design
+    attributes:
+      label: Design fit
+      options:
+        - label: This keeps the existing look (dark, monochrome, quiet motion) or I have said how it should look.
+          required: true

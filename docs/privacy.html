@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GlassTodo — الخصوصية</title>
+<meta name="description" content="سياسة الخصوصية لتطبيق GlassTodo: إيه اللي بيتخزن، فين، ومين يقدر يشوفه.">
+<style>
+@font-face{font-family:U;src:url(fonts/urbanist.ttf) format('truetype');font-display:swap}
+@font-face{font-family:PA;src:url(fonts/plex_arabic_regular.ttf) format('truetype');font-display:swap}
+@font-face{font-family:PAM;src:url(fonts/plex_arabic_medium.ttf) format('truetype');font-display:swap}
+:root{--bg:#0A0A0B;--card:#131316;--line:#1F1F22;--text:#EDEDED;--sub:#8A8A8F;--dim:#5F5F66;--max:760px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{max-width:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:U,PA,system-ui,sans-serif;line-height:1.85;-webkit-font-smoothing:antialiased}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+a{color:var(--text);text-decoration:none;border-bottom:1px solid var(--line)}
+a:hover{border-color:var(--text)}
+header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(10,10,11,.72);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:14px;height:64px;max-width:var(--max);margin:0 auto;padding:0 24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.2px;border:0}
+.brand svg{width:24px;height:24px}
+.nav .sp{flex:1}
+.nav a.lnk{color:var(--sub);font-size:14px;padding:8px 10px;border-radius:10px;border:0;transition:color .2s,background .2s}
+.nav a.lnk:hover{color:var(--text);background:var(--card)}
+main{padding:56px 0 40px}
+h1{font-size:clamp(28px,4vw,40px);font-weight:500;letter-spacing:-.6px;line-height:1.25}
+.date{color:var(--dim);font-size:14px;margin-top:10px}
+h2{font-size:20px;font-weight:500;margin-top:40px;letter-spacing:-.2px}
+p{color:var(--sub);margin-top:12px}
+ul{color:var(--sub);margin:12px 0 0;padding-inline-start:22px}
+li{margin-top:8px}
+.en{direction:ltr;text-align:left;font-family:U,system-ui,sans-serif;border-top:1px solid var(--line);margin-top:56px;padding-top:36px}
+.en h2{margin-top:32px}
+footer{border-top:1px solid var(--line);margin-top:56px;padding:28px 0 48px;color:var(--dim);font-size:14px;display:flex;gap:18px;flex-wrap:wrap}
+footer a{color:var(--sub);border:0}
+footer a:hover{color:var(--text)}
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="index.html" aria-label="GlassTodo">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="14,50 40,8 56,8 30,50 56,92 40,92" fill="#E0E0E0"/><polygon points="62,8 86,8 86,36 74,36 74,22 62,22" fill="#A0A0A0"/><polygon points="46,52 86,52 86,92 70,92 70,66 46,66" fill="#5F5F5F"/></svg>
+    <span>GlassTodo</span>
+  </a>
+  <span class="sp"></span>
+  <a class="lnk" href="index.html">الرئيسية</a>
+  <a class="lnk" href="terms.html">الشروط</a>
+</div></header>
+
+<main class="wrap">
+  <h1>سياسة الخصوصية</h1>
+  <div class="date">آخر تحديث: 10 ديسمبر 2026</div>
+
+  <p>GlassTodo تطبيق مهام شخصي. الصفحة دي بتشرح بالظبط إيه اللي التطبيق بيخزنه، فين بيتخزن، ومين يقدر يوصله. مفيش هنا كلام عام: كل بند بيوصف اللي الكود بيعمله فعلًا.</p>
+
+  <h2>١. حاجات بتتخزن على جهازك</h2>
+  <ul>
+    <li>المهام نفسها: نص المهمة، الإيموجي، التصنيف (شغل/تسوّق/شخصي/بقالة)، تاريخ الاستحقاق، حالة الإنجاز، ووقت آخر تعديل.</li>
+    <li>إعدادات التطبيق: الثيم المختار، وإعدادات الودجت.</li>
+    <li>لو فعّلت المزامنة: رابط الـ Worker، والتوكن (أو الباسورد) اللي كتبته، أو توكن تسجيل الدخول بجوجل لو استخدمته.</li>
+  </ul>
+  <p>كل ده في مساحة التطبيق الخاصة على الجهاز (SharedPreferences)، ومحدش بيوصله غير التطبيق والودجت. مفيش قاعدة بيانات على الجهاز ولا نسخ احتياطي سحابي من عندنا.</p>
+
+  <h2>٢. المزامنة اختيارية وانت اللي بتشغّلها</h2>
+  <p>المزامنة مطفية لحد ما تحط رابط Worker وتوكن. الـ Worker ده انت اللي بتنشره، على حساب Cloudflare بتاعك، مع قاعدة D1 بتاعتك. يعني المهام وقتها بتتخزن في حسابك انت، وانت المسؤول عنه؛ احنا معندناش سيرفر ولا قاعدة بيانات بنجمع فيها بيانات المستخدمين.</p>
+  <p>الطلبات بتروح على العنوان اللي انت حاططه بس (مثال: <span dir="ltr">https://glasstodo.&lt;حسابك&gt;.workers.dev/todos</span>) ومحمية بتوكن في الهيدر. أي حد معاه التوكن يقدر يقرا المهام، فخليه سر.</p>
+
+  <h2>٣. صفحة الويب</h2>
+  <p>نفس الـ Worker بيقدّم صفحة ويب بسيطة. الصفحة دي بتسألك التوكن وبتخزنه في <span dir="ltr">localStorage</span> المتصفح بتاعك، وبتكلم نفس الـ Worker. مفيش كوكيز تتبّع ولا سكربتات من مواقع تانية على الصفحة.</p>
+
+  <h2>٤. تسجيل الدخول بجوجل</h2>
+  <p>لو سجّلت دخول بجوجل، التطبيق بياخد من جوجل توكن تعريف (ID token) فيه بريدك واسمك ومعرّف حسابك. التطبيق بيبعت التوكن للـ Worker بتاعك، والـ Worker بيتأكد منه وبيحفظ معرّف الحساب والبريد والاسم في قاعدة البيانات بتاعتك — وده كل اللي بيوصله. مفيش وصول للبريد ولا للملفات ولا للتقويم، ومفيش أي صلاحية تانية من جوجل.</p>
+
+  <h2>٥. اللي مش بنعمله</h2>
+  <ul>
+    <li>مفيش تحليلات ولا تتبّع ولا إعلانات، ومفيش SDK من طرف تالت جوه التطبيق.</li>
+    <li>مفيش بيع ولا مشاركة بيانات مع أي حد.</li>
+    <li>مفيش قراءة لجهات الاتصال ولا للموقع ولا للصور ولا لأي حاجة على الجهاز.</li>
+    <li>مفيش رفع لبياناتك لأي مكان غير الـ Worker اللي انت حاططه، وجوجل لو استخدمت تسجيل الدخول.</li>
+  </ul>
+
+  <h2>٦. مسح بياناتك</h2>
+  <ul>
+    <li>مهمة واحدة: امسحها من التطبيق — بتتشال من الجهاز، وبتتعلّم كمحذوفة على الـ Worker لو المزامنة شغالة.</li>
+    <li>كل حاجة على الجهاز: امسح بيانات التطبيق من إعدادات أندرويد، أو شيل التطبيق.</li>
+    <li>كل حاجة على السيرفر: امسح صفوف جدول <span dir="ltr">todos</span> في قاعدة D1 بتاعتك، أو امسح قاعدة البيانات نفسها من لوحة Cloudflare. انت مالك البيانات، فالمسح في إيدك.</li>
+    <li>تسجيل الخروج من جوجل بيمسح التوكن من الجهاز.</li>
+  </ul>
+
+  <h2>٧. الأطفال والتغييرات والتواصل</h2>
+  <p>التطبيق مش موجّه للأطفال، ومفيهوش محتوى أو خدمات ليهم. لو السياسة اتغيّرت هيتحدّث تاريخ آخر تعديل فوق. لأي سؤال أو طلب مسح، افتح Issue على <a href="https://github.com/abdullah4xx/GlassTodo/issues" target="_blank" rel="noopener">GitHub</a>.</p>
+
+  <div class="en">
+    <h2>English summary</h2>
+    <p>GlassTodo keeps your tasks (text, emoji, category, due date, done state, last edit time) and your app settings in the app's private storage on your device. Nothing leaves the phone unless you turn sync on.</p>
+    <p>Sync is off by default. When you enable it, the app sends your tasks to a Cloudflare Worker with a D1 database that you deploy yourself, in your own Cloudflare account. The operator of that instance is you; we run no server and collect no user data. Requests go only to the URL you enter and carry your token in a header, so keep that token private.</p>
+    <p>The web page served by that same Worker stores your token in your browser's localStorage and talks to the same Worker. There are no tracking cookies and no third-party scripts on it.</p>
+    <p>If you sign in with Google, the app receives an ID token containing your email, name and account id, and sends it to your Worker, which verifies it and stores only that account id, email and name in your database. No Gmail, Drive, Calendar or other Google data is requested or accessed.</p>
+    <p>No analytics, no tracking, no ads, no third-party SDKs, no selling or sharing of data, and no access to contacts, location, photos or other device data.</p>
+    <p>To delete data: delete a task in the app (removed locally, marked deleted on your Worker); clear app data or uninstall to remove everything on the device; delete rows in your D1 todos table or drop the database to remove everything on the server; sign out of Google to clear the token on the device.</p>
+    <p>Not directed at children. Questions or deletion requests: open an issue on <a href="https://github.com/abdullah4xx/GlassTodo/issues" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+
+  <footer>
+    <a href="index.html">الرئيسية</a>
+    <a href="terms.html">شروط الاستخدام</a>
+    <a href="https://github.com/abdullah4xx/GlassTodo" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+</main>
+</body>
+</html>

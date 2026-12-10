@@ -1,0 +1,67 @@
+name: Bug report
+description: Something is broken or behaves differently than described.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Do not paste your sync token or any real task text here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the app
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Android app
+        - Widget
+        - Sync / worker
+        - Web page
+        - Landing page (docs)
+        - Build or CI
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: From the releases page, or the versionName in app/build.gradle.kts
+      placeholder: "1.5.1"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: "Pixel 7, Android 14"
+  - type: textarea
+    id: sync
+    attributes:
+      label: If this is sync, the status line
+      description: The small grey line under the reason, e.g. "GET https://…/todos → HTTP 404". Never include the token.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues.
+          required: true
+        - label: This is not a security problem (those go through SECURITY.md).
+          required: true
