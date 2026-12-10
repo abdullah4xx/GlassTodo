@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 
 enum class IconStyle(val label: String, val alias: String, val preview: Int) {
+    GT("GlassTodo", "IconGt", R.drawable.prev_gt),
     GLASS("Glass", "IconGlass", R.drawable.prev_glass),
     ONEPLUS("OnePlus Dark", "IconOnePlus", R.drawable.prev_oneplus),
     AMOLED("AMOLED", "IconAmoled", R.drawable.prev_amoled),
@@ -18,7 +19,7 @@ object IconSwitcher {
         val pm = c.packageManager
         return IconStyle.values().firstOrNull {
             pm.getComponentEnabledSetting(cn(c, it)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        } ?: IconStyle.GLASS
+        } ?: IconStyle.GT
     }
 
     fun set(c: Context, style: IconStyle) {

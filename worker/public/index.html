@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>GlassTodo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700&family=Noto+Kufi+Arabic:wght@300;500;700&family=IBM+Plex+Sans+Arabic:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#000; --card:#1A1A1A; --tile:#2E2E2E; --line:#222; --t1:#E0E0E0; --t2:#A0A0A0; --t3:#5F5F5F; --fab:#5F5F5F;
+    --red:#C62828; --green:#2E7D32;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;background:var(--bg)}
+  body{font-family:Urbanist,"IBM Plex Sans Arabic","Noto Kufi Arabic",system-ui,sans-serif;color:var(--t1);line-height:1.5;
+       padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .wrap{max-width:520px;margin:0 auto;padding:18px 20px 140px}
+  button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+  svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .greet{display:flex;align-items:center;gap:10px}
+  .av{width:34px;height:34px;border-radius:50%;background:var(--tile);display:grid;place-items:center;font-weight:600}
+  .g1{font-size:13px;font-weight:600;line-height:1.3}.g2{font-size:11px;color:var(--t3)}
+  .greet .icon{margin-inline-start:auto;padding:6px;color:var(--t1)}
+  h1{font-family:"Noto Kufi Arabic",Urbanist,sans-serif;font-weight:300;font-size:40px;line-height:1.5;letter-spacing:0;margin:18px 0 12px}
+  .week{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+  .week::-webkit-scrollbar{display:none}
+  .day{flex:1 0 42px;padding:6px 0;border-radius:9px;text-align:center}
+  .day small{display:block;font-size:10px;color:var(--t3);line-height:1.4}
+  .day b{font-family:Urbanist,sans-serif;font-size:19px;font-weight:400;color:var(--t2)}
+  .day.a{background:var(--tile)}.day.a small{color:var(--t2)}.day.a b{color:#fff;font-weight:600}
+  .sec{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 12px}
+  .sec h2{margin:0;font-size:18px;font-weight:600;font-family:"Noto Kufi Arabic",Urbanist,sans-serif}
+  .sec button{font-size:12px;color:var(--t3);text-decoration:underline dotted}
+  .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:14px}
+  .chip{flex:none;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:20px;font-size:13px;font-weight:500;color:var(--t3)}
+  .chip svg{width:14px;height:14px}.chip.s{background:var(--tile);color:var(--t1)}
+  #search{width:100%;height:46px;border-radius:12px;border:0;background:var(--card);color:var(--t1);font:inherit;padding:0 14px;margin-top:12px;outline:none}
+  ul{list-style:none;margin:0;padding:0}
+  li{position:relative;display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:12px;margin-bottom:10px;min-height:80px;cursor:pointer}
+  .tile{width:56px;height:56px;flex:none;border-radius:13px;background:var(--tile);display:grid;place-items:center;font-size:28px}
+  .ct{flex:1;font-size:16px;overflow-wrap:anywhere;padding-bottom:14px}
+  li.done .ct{color:var(--t3);text-decoration:line-through}
+  li.done .tile{opacity:.5}
+  .dt{position:absolute;inset-inline-end:14px;bottom:10px;font-size:10px;color:var(--t3);display:flex;gap:4px;align-items:center}
+  .dt svg{width:11px;height:11px}
+  .del{position:absolute;inset-inline-end:8px;top:6px;padding:4px 6px;color:var(--t3);font-size:14px}
+  .del:hover{color:var(--red)}
+  .prog{display:flex;align-items:center;gap:18px;background:var(--card);border-radius:16px;padding:16px}
+  .ring{position:relative;width:72px;height:72px;flex:none}.ring svg{width:72px;height:72px}
+  .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:600;font-family:Urbanist,sans-serif}
+  .pt{font-size:14px}.ps{font-size:12px;color:var(--t3);margin-top:2px}
+  .empty{text-align:center;padding:26px 0}
+  .empty .big{width:104px;height:104px;border-radius:30px;background:var(--card);margin:0 auto 16px;display:grid;place-items:center;font-size:48px}
+  .empty b{display:block;font-size:18px;font-family:"Noto Kufi Arabic",sans-serif;font-weight:500;margin-bottom:4px}.empty span{font-size:13px;color:var(--t3)}
+  .note{margin-top:26px;padding:14px 16px;border-radius:16px;background:var(--card);color:var(--t3);font-size:12px;line-height:1.8}
+  .note b{color:var(--t2)}
+  .fab{position:fixed;bottom:calc(26px + env(safe-area-inset-bottom));left:50%;margin-left:-29px;width:58px;height:58px;border-radius:50%;
+       background:var(--fab);display:grid;place-items:center;box-shadow:0 0 0 7px #000;color:#fff}
+  .fab svg{width:26px;height:26px;stroke-width:2}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:5}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;max-width:520px;margin:0 auto;background:#141414;border-radius:26px 26px 0 0;
+         padding:20px 20px calc(20px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  .lab{font-size:12px;color:var(--t2);margin:0 0 10px}
+  .inp{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+  .inp .tile{width:48px;height:48px;font-size:24px;border-radius:12px}
+  input.f{flex:1;min-width:0;height:48px;border-radius:8px;border:0;background:#2A2A2A;color:var(--t1);font:inherit;font-size:16px;padding:0 14px;outline:none}
+  .emojis{display:flex;gap:6px;margin:-6px 0 16px;overflow-x:auto;scrollbar-width:none}
+  .emojis button{flex:none;width:40px;height:40px;border-radius:10px;font-size:20px;background:#1d1d1d}.emojis button.s{background:var(--tile)}
+  .btns{display:flex;gap:14px;margin-top:20px}.btns button{flex:1;height:44px;border-radius:7px;background:#2A2A2A;color:var(--t2);font-size:14px}
+  .btns .p{background:#3a3a3a;color:var(--t1)}
+  .hidden{display:none!important}
+  .login{max-width:400px;margin:14vh auto 0;padding:0 24px}
+  .login h1{font-size:32px}.login p{color:var(--t3);font-size:13px;line-height:1.9}
+  .login label{display:block;margin:16px 0 6px;font-size:12px;color:var(--t2)}
+  .login input{width:100%;height:48px;border-radius:8px;border:0;background:#2A2A2A;color:var(--t1);font:inherit;font-size:15px;padding:0 14px;outline:none;direction:ltr}
+  .login .go{width:100%;height:48px;margin-top:22px;border-radius:7px;background:#3a3a3a;font-size:15px}
+  .status{position:fixed;inset-inline:0;top:calc(8px + env(safe-area-inset-top));text-align:center;font-size:12px;color:var(--t3);pointer-events:none;z-index:9}
+  .status.err{color:#ff8a8a}
+  .logout{font-size:12px;color:var(--t3);text-decoration:underline dotted;margin-top:14px}
+</style>
+</head>
+<body>
+
+<section id="login" class="login hidden">
+  <svg viewBox="0 0 100 100" style="width:64px;height:64px;stroke:none"><polygon points="14,50 40,8 56,8 30,50 56,92 40,92" fill="#E0E0E0"/><polygon points="62,8 86,8 86,36 74,36 74,22 62,22" fill="#A0A0A0"/><polygon points="46,52 86,52 86,92 70,92 70,66 46,66" fill="#5F5F5F"/></svg>
+  <h1>سجّل دخولك</h1>
+  <p>الصفحة دي بتعرض مهامك الشخصية. البيانات خاصة، ومحدش يقدر يشوفها من غير التوكن بتاعك. التوكن بيتحفظ على الجهاز ده بس.</p>
+  <form id="loginForm">
+    <label for="tok">التوكن</label>
+    <input id="tok" type="password" autocomplete="off" required>
+    <label for="api">رابط الـAPI (سيبه فاضي لو الصفحة مفتوحة من نفس الرابط)</label>
+    <input id="api" type="url" placeholder="https://glasstodo.xxx.workers.dev">
+    <button class="go" type="submit">دخول</button>
+  </form>
+</section>
+
+<main id="app" class="wrap hidden">
+  <div class="greet">
+    <div class="av">A</div>
+    <div><div class="g1">أهلاً بيك</div><div class="g2">يلا نخطط يومك</div></div>
+    <button class="icon" id="searchBtn" type="button" aria-label="بحث"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+  </div>
+  <input id="search" class="hidden" type="search" placeholder="دوّر في مهامك">
+  <h1>بسّط<br>مهامك ✏️</h1>
+  <div class="week" id="week"></div>
+
+  <div class="sec"><h2 id="secTitle">مهامي</h2><button id="viewAll" type="button">عرض الكل</button></div>
+  <div class="chips" id="chips"></div>
+  <ul id="list"></ul>
+  <div class="empty hidden" id="empty"><div class="big">🗒️</div><b>مفيش حاجة على طبقك</b><span>دوس + وضيف أول مهمة.<br>هتظهر في التطبيق والودجت.</span></div>
+
+  <div class="sec"><h2>التقدّم</h2></div>
+  <div class="prog">
+    <div class="ring"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="#2E2E2E" stroke-width="6"/><circle id="arc" cx="36" cy="36" r="30" fill="none" stroke="#A0A0A0" stroke-width="6" stroke-dasharray="0 189" transform="rotate(-90 36 36)"/></svg><b id="pct">0%</b></div>
+    <div><div class="pt" id="pt"></div><div class="ps" id="ps"></div></div>
+  </div>
+
+  <div class="note"><b>بيانات خاصة.</b> المهام دي بتاعتك انت بس، متشاركش الرابط ولا التوكن مع حد، ولو التوكن اتسرّب غيّره بـ <span dir="ltr">wrangler secret put API_TOKEN</span>. التطبيق بيزامن لما تفتحه وبعد كل تعديل.
+    <div><button class="logout" id="logout" type="button">تسجيل الخروج</button></div></div>
+</main>
+
+<button class="fab hidden" id="fab" type="button" aria-label="مهمة جديدة"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<div id="sheetWrap" class="hidden">
+  <div class="scrim" id="scrim"></div>
+  <form class="sheet" id="addForm">
+    <div class="lab">اسم المهمة</div>
+    <div class="inp"><div class="tile" id="pickedEmoji">📘</div><input class="f" id="newText" type="text" maxlength="500" autocomplete="off" placeholder="إيه اللي محتاج تعمله؟"></div>
+    <div class="emojis" id="emojis"></div>
+    <div class="lab">اختار التصنيف</div>
+    <div class="chips" id="sheetChips"></div>
+    <div class="lab">ميعاد المهمة</div>
+    <div class="chips" id="sheetDays" style="margin-bottom:0"></div>
+    <div class="btns"><button type="button" id="cancel">إلغاء</button><button type="submit" class="p">حفظ</button></div>
+  </form>
+</div>
+
+<div class="status" id="status"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const LS = { token: "gt_token", api: "gt_api" };
+  const TAGS = [["work","شغل","M3 7h18v13H3zM9 7V5h6v2"],["shopping","تسوّق","M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"],
+                ["personal","شخصي","M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-4 3.5-6 8-6s8 2 8 6"],["groceries","بقالة","M3 10h18l-2 10H5zM8 10l3-6M16 10l-3-6"]];
+  const EMOJIS = ["📘","💼","🛒","🥛","📞","🛠","📚","🏃","💡","✉️"];
+  let token = localStorage.getItem(LS.token) || "";
+  let api = (localStorage.getItem(LS.api) || "").replace(/\/+$/, "");
+  let todos = [], timer = null;
+  let selDay = dkey(new Date()), tagF = "", q = "", all = false;
+  let nTag = "", nDay = selDay, nEmoji = EMOJIS[0];
+
+  const base = () => api || location.origin;
+  function dkey(d) { return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+  const addDays = (n) => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() + n); return d; };
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
+    : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==="x"?r:(r&3|8)).toString(16); }));
+  const icon = (d) => '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
+  const fmtDay = (k) => new Date(k + "T12:00:00").toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "short", year: "numeric" });
+
+  function setStatus(msg, err) { const s = $("status"); s.textContent = msg || ""; s.className = "status" + (err ? " err" : ""); }
+
+  async function call(method, path, body) {
+    const res = await fetch(base() + path, {
+      method,
+      headers: { "Authorization": "Bearer " + token, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 401) { logout(true); throw new Error("unauthorized"); }
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  }
+
+  function show(on) {
+    $("login").classList.toggle("hidden", on);
+    $("app").classList.toggle("hidden", !on);
+    $("fab").classList.toggle("hidden", !on);
+  }
+  function logout(expired) {
+    localStorage.removeItem(LS.token); token = ""; todos = []; clearInterval(timer);
+    show(false); setStatus(expired ? "التوكن غلط أو اتغيّر، سجّل دخول تاني" : "", true);
+  }
+
+  function chipsHtml(el, sel, onPick) {
+    el.textContent = "";
+    for (const [k, label, d] of TAGS) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (sel === k ? " s" : "");
+      b.innerHTML = icon(d); b.append(label); b.onclick = () => onPick(sel === k ? "" : k); el.append(b);
+    }
+  }
+
+  function render() {
+    // الأسبوع: 7 أيام من يومين قبل النهارده
+    const wk = $("week"); wk.textContent = "";
+    for (let i = -2; i < 12; i++) {
+      const d = addDays(i), k = dkey(d);
+      const b = document.createElement("button"); b.type = "button"; b.className = "day" + (!all && k === selDay ? " a" : "");
+      b.innerHTML = "<small>" + d.toLocaleDateString("ar-EG", { weekday: "short" }) + "</small><b>" + String(d.getDate()).padStart(2, "0") + "</b>";
+      b.onclick = () => { selDay = k; all = false; render(); };
+      wk.append(b);
+    }
+    const today = dkey(new Date());
+    const live = todos.filter(t => !t.deleted);
+    const onDay = (t) => (t.dueDate || today) === selDay;
+    const dayItems = all ? live : live.filter(onDay);
+    const shown = dayItems.filter(t => (!tagF || t.tag === tagF) && (!q || t.text.toLowerCase().includes(q)))
+                          .sort((a, b) => (a.done - b.done) || (b.createdAt - a.createdAt));
+    $("secTitle").textContent = all ? "كل المهام" : "مهامي";
+    $("viewAll").textContent = all ? "اليوم بس" : "عرض الكل";
+    chipsHtml($("chips"), tagF, (k) => { tagF = k; render(); });
+
+    const ul = $("list"); ul.textContent = "";
+    for (const t of shown) {
+      const li = document.createElement("li"); li.className = t.done ? "done" : "";
+      const tile = document.createElement("div"); tile.className = "tile"; tile.textContent = t.emoji || "📝";
+      const ct = document.createElement("div"); ct.className = "ct"; ct.textContent = t.text;
+      const dt = document.createElement("div"); dt.className = "dt";
+      dt.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+      dt.append(fmtDay(t.dueDate || today));
+      const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.setAttribute("aria-label", "امسح"); del.textContent = "✕";
+      del.onclick = (e) => { e.stopPropagation(); remove(t); };
+      li.onclick = () => toggle(t);
+      li.append(tile, ct, dt, del); ul.append(li);
+    }
+    $("empty").classList.toggle("hidden", shown.length > 0);
+
+    const done = dayItems.filter(t => t.done).length, total = dayItems.length, pct = total ? Math.round(done / total * 100) : 0;
+    $("pct").textContent = pct + "%";
+    $("arc").setAttribute("stroke-dasharray", (188.5 * pct / 100).toFixed(1) + " 188.5");
+    $("pt").textContent = total ? done + " من " + total + " اتعملت" : "مفيش مهام";
+    $("ps").textContent = total && done < total ? "فاضل " + (total - done) : (total ? "خلّصت كل حاجة" : "");
+  }
+
+  function openSheet() {
+    nTag = tagF; nDay = all ? dkey(new Date()) : selDay; nEmoji = EMOJIS[0];
+    $("newText").value = ""; $("sheetWrap").classList.remove("hidden"); drawSheet(); setTimeout(() => $("newText").focus(), 50);
+  }
+  function drawSheet() {
+    $("pickedEmoji").textContent = nEmoji;
+    const em = $("emojis"); em.textContent = "";
+    for (const e of EMOJIS) { const b = document.createElement("button"); b.type = "button"; b.textContent = e; b.className = e === nEmoji ? "s" : ""; b.onclick = () => { nEmoji = e; drawSheet(); }; em.append(b); }
+    chipsHtml($("sheetChips"), nTag, (k) => { nTag = k; drawSheet(); });
+    const sd = $("sheetDays"); sd.textContent = "";
+    [["اليوم", 0], ["بكرة", 1], ["بعد بكرة", 2]].forEach(([l, n]) => {
+      const k = dkey(addDays(n)); const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (nDay === k ? " s" : "");
+      b.textContent = l; b.onclick = () => { nDay = k; drawSheet(); }; sd.append(b);
+    });
+  }
+  const closeSheet = () => $("sheetWrap").classList.add("hidden");
+
+  async function load() {
+    try { todos = await call("GET", "/todos"); render(); setStatus(""); }
+    catch (e) { if (e.message !== "unauthorized") setStatus("مش قادر أوصل للسيرفر، اتأكد من النت والرابط", true); }
+  }
+  async function add(text) {
+    const now = Date.now();
+    const t = { id: uuid(), text, done: false, deleted: false, createdAt: now, updatedAt: now, dueDate: nDay, tag: nTag, emoji: nEmoji };
+    todos.push(t); render();
+    try { await call("POST", "/todos", t); } catch { setStatus("المهمة متضافتش، جرّب تاني", true); await load(); }
+  }
+  async function toggle(t) {
+    t.done = !t.done; t.updatedAt = Date.now(); render();
+    try { await call("PATCH", "/todos/" + encodeURIComponent(t.id), { done: t.done, updatedAt: t.updatedAt }); }
+    catch { setStatus("التعديل ماتحفظش، جرّب تاني", true); await load(); }
+  }
+  async function remove(t) {
+    t.deleted = true; render();
+    try { await call("DELETE", "/todos/" + encodeURIComponent(t.id)); }
+    catch { setStatus("الحذف ماتمش، جرّب تاني", true); await load(); }
+  }
+  function start() {
+    show(true); render(); load();
+    clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load(); }, 15000);
+  }
+
+  $("loginForm").onsubmit = async (e) => {
+    e.preventDefault();
+    token = $("tok").value.trim(); api = $("api").value.trim().replace(/\/+$/, "");
+    try {
+      await call("GET", "/todos");
+      localStorage.setItem(LS.token, token);
+      api ? localStorage.setItem(LS.api, api) : localStorage.removeItem(LS.api);
+      $("tok").value = ""; setStatus(""); start();
+    } catch (err) { if (err.message !== "unauthorized") setStatus("مش قادر أوصل للسيرفر", true); }
+  };
+  $("addForm").onsubmit = (e) => { e.preventDefault(); const v = $("newText").value.trim(); if (!v) return; closeSheet(); add(v); };
+  $("fab").onclick = openSheet; $("scrim").onclick = closeSheet; $("cancel").onclick = closeSheet;
+  $("viewAll").onclick = () => { all = !all; render(); };
+  $("searchBtn").onclick = () => { const s = $("search"); s.classList.toggle("hidden"); if (s.classList.contains("hidden")) { q = ""; s.value = ""; render(); } else s.focus(); };
+  $("search").oninput = (e) => { q = e.target.value.trim().toLowerCase(); render(); };
+  $("logout").onclick = () => logout(false);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && token) load(); });
+  token ? start() : show(false);
+})();
+</script>
+</body>
+</html>

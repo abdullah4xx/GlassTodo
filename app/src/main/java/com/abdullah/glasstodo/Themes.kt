@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import kotlin.math.roundToInt
 
 enum class ThemeType(val label: String) {
+    TACTO("Tacto Dark"),
     GLASS("Glass"),
     ONEPLUS("OnePlus Dark"),
     AMOLED("AMOLED"),
@@ -35,7 +36,8 @@ fun paletteOf(t: ThemeType): Palette {
         text = scheme.onSurface,
         sub = scheme.onSurfaceVariant,
         accent = scheme.primary,
-        widget = scheme.surfaceContainer.copy(alpha = if (glass) 0.72f else 0.96f),
+        widget = if (t == ThemeType.TACTO) Color.Black.copy(alpha = 0.96f)
+        else scheme.surfaceContainer.copy(alpha = if (glass) 0.72f else 0.96f),
     )
 }
 

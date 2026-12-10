@@ -20,8 +20,11 @@ class TodoWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == ACTION_TOGGLE) {
-            TodoStore.toggle(context, intent.getLongExtra("id", 0L))
+            val id = intent.getStringExtra("id") ?: return
+            TodoStore.toggle(context, id)
             refresh(context)
+            val pending = goAsync()
+            TodoRepository.sync(context.applicationContext) { pending.finish() }
         }
     }
 
@@ -47,9 +50,12 @@ class TodoWidgetProvider : AppWidgetProvider() {
             rv.setInt(R.id.bg, "setColorFilter", argb or (0xFF shl 24))
             val alpha = TodoStore.opacity(c)?.let { it * 255 / 100 } ?: ((argb ushr 24) and 0xFF)
             rv.setInt(R.id.bg, "setImageAlpha", alpha)
-            rv.setTextViewText(R.id.count, "${items.count { !it.done }} TO-DOS")
-            rv.setTextColor(R.id.count, p.sub.toArgb())
-            rv.setTextColor(R.id.plus, p.accent.toArgb())
+            val left = items.count { !it.done }
+            rv.setTextViewText(R.id.count, "$left")
+            rv.setTextColor(R.id.count, p.text.toArgb())
+            rv.setTextViewText(R.id.label, if (left == 1) "task left" else "tasks left")
+            rv.setTextColor(R.id.label, p.sub.toArgb())
+            rv.setTextColor(R.id.plus, p.text.toArgb())
 
             rv.setOnClickPendingIntent(
                 R.id.plus,

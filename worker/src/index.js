@@ -1,0 +1,141 @@
+// GlassTodo API: Cloudflare Worker + D1.
+// الحقول: id, text, done, deleted, createdAt, updatedAt, dueDate (yyyy-MM-dd أو null), tag, emoji
+// GET /todos            -> كل المهام (بما فيها المحذوفة deleted=true علشان الموبايل يعرف)
+// POST /todos           -> upsert بمعرّف من العميل (id, text, done, deleted, updatedAt, createdAt)
+// PATCH /todos/:id      -> تعديل جزئي (text / done)
+// DELETE /todos/:id     -> حذف (tombstone)
+// كل الطلبات محتاجة: Authorization: Bearer <API_TOKEN>
+
+const MAX_TEXT = 500;
+const TOMBSTONE_TTL_MS = 30 * 24 * 3600 * 1000;
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
+  "Access-Control-Allow-Headers": "Authorization,Content-Type",
+  "Access-Control-Max-Age": "86400",
+};
+
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...CORS },
+  });
+
+const out = (r) => ({
+  id: r.id,
+  text: r.text,
+  done: !!r.done,
+  deleted: !!r.deleted,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+  dueDate: r.due_date || null,
+  tag: r.tag || "",
+  emoji: r.emoji || "",
+});
+
+const TAGS = new Set(["", "work", "shopping", "personal", "groceries"]);
+const cleanTag = (v) => (typeof v === "string" && TAGS.has(v) ? v : "");
+const cleanDate = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+const cleanEmoji = (v) => (typeof v === "string" ? Array.from(v).slice(0, 4).join("") : "");
+
+// مقارنة بوقت ثابت علشان التوكن
+async function authorized(request, env) {
+  const expected = env.API_TOKEN;
+  if (!expected) return false;
+  const m = /^Bearer (.+)$/.exec(request.headers.get("Authorization") || "");
+  if (!m) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(m[1])),
+    crypto.subtle.digest("SHA-256", enc.encode(expected)),
+  ]);
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
+const validId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id);
+
+function clampTime(v, now) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return now;
+  return Math.min(Math.floor(n), now + 24 * 3600 * 1000); // مش أبعد من يوم قدام
+}
+
+async function readBody(request) {
+  try { return await request.json(); } catch { return null; }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
+    const m = /^\/todos(?:\/([^/]+))?\/?$/.exec(url.pathname);
+    if (!m) return json({ error: "not_found" }, 404);
+    if (!(await authorized(request, env))) return json({ error: "unauthorized" }, 401);
+
+    const id = m[1] ? decodeURIComponent(m[1]) : null;
+    const now = Date.now();
+    const db = env.DB;
+
+    if (!id && request.method === "GET") {
+      // تنضيف tombstones القديمة
+      await db.prepare("DELETE FROM todos WHERE deleted = 1 AND updated_at < ?").bind(now - TOMBSTONE_TTL_MS).run();
+      const { results } = await db.prepare("SELECT * FROM todos ORDER BY created_at DESC").all();
+      return json(results.map(out));
+    }
+
+    if (!id && request.method === "POST") {
+      const b = await readBody(request);
+      if (!b || typeof b.text !== "string") return json({ error: "bad_request" }, 400);
+      const text = b.text.trim().slice(0, MAX_TEXT);
+      if (!text && !b.deleted) return json({ error: "empty_text" }, 400);
+      const tid = b.id === undefined ? crypto.randomUUID() : b.id;
+      if (!validId(tid)) return json({ error: "bad_id" }, 400);
+      const updated = clampTime(b.updatedAt, now);
+      const created = clampTime(b.createdAt, updated);
+      // last-write-wins: بنكتب بس لو updatedAt أحدث أو يساوي القديم
+      await db.prepare(
+        `INSERT INTO todos (id, text, done, deleted, created_at, updated_at, due_date, tag, emoji)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+         ON CONFLICT(id) DO UPDATE SET
+           text = excluded.text, done = excluded.done, deleted = excluded.deleted,
+           updated_at = excluded.updated_at, due_date = excluded.due_date,
+           tag = excluded.tag, emoji = excluded.emoji
+         WHERE excluded.updated_at >= todos.updated_at`
+      ).bind(tid, text, b.done ? 1 : 0, b.deleted ? 1 : 0, created, updated,
+             cleanDate(b.dueDate), cleanTag(b.tag), cleanEmoji(b.emoji)).run();
+      const row = await db.prepare("SELECT * FROM todos WHERE id = ?").bind(tid).first();
+      return json(out(row), 201);
+    }
+
+    if (id && request.method === "PATCH") {
+      const b = await readBody(request);
+      if (!b) return json({ error: "bad_request" }, 400);
+      const row = await db.prepare("SELECT * FROM todos WHERE id = ?").bind(id).first();
+      if (!row || row.deleted) return json({ error: "not_found" }, 404);
+      const text = typeof b.text === "string" ? b.text.trim().slice(0, MAX_TEXT) : row.text;
+      if (!text) return json({ error: "empty_text" }, 400);
+      const done = typeof b.done === "boolean" ? (b.done ? 1 : 0) : row.done;
+      const updated = Math.max(clampTime(b.updatedAt, now), row.updated_at);
+      const due = "dueDate" in b ? cleanDate(b.dueDate) : row.due_date;
+      const tag = "tag" in b ? cleanTag(b.tag) : row.tag;
+      const emoji = "emoji" in b ? cleanEmoji(b.emoji) : row.emoji;
+      await db.prepare("UPDATE todos SET text = ?, done = ?, updated_at = ?, due_date = ?, tag = ?, emoji = ? WHERE id = ?")
+        .bind(text, done, updated, due, tag, emoji, id).run();
+      return json(out(await db.prepare("SELECT * FROM todos WHERE id = ?").bind(id).first()));
+    }
+
+    if (id && request.method === "DELETE") {
+      const res = await db.prepare("UPDATE todos SET deleted = 1, updated_at = ? WHERE id = ? AND deleted = 0")
+        .bind(now, id).run();
+      if (!res.meta.changes) return json({ error: "not_found" }, 404);
+      return json({ ok: true });
+    }
+
+    return json({ error: "method_not_allowed" }, 405);
+  },
+};

@@ -1,6 +1,10 @@
 package com.abdullah.glasstodo
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -8,79 +12,134 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
-/** Shared quick-add sheet, used both inside the app and from the home-screen widget. */
+/** Create-task sheet (name + emoji, category, due date). Used in the app and from the widget "+". */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodoComposerSheet(
     onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
+    initialTag: String = "",
+    initialDate: LocalDate = LocalDate.now(),
+    onSave: (text: String, emoji: String, tag: String, dueDate: String) -> Unit,
 ) {
     var text by remember { mutableStateOf("") }
+    var emoji by remember { mutableStateOf(Emojis.first()) }
+    var pickEmoji by remember { mutableStateOf(false) }
+    var tag by remember { mutableStateOf(initialTag) }
+    var date by remember { mutableStateOf(initialDate) }
+    var showPicker by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scheme = MaterialTheme.colorScheme
+    val today = LocalDate.now()
+
+    fun save() { if (text.isNotBlank()) onSave(text.trim(), emoji, tag, date.toString()) }
 
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = scheme.surfaceContainerLow,
+        containerColor = scheme.surface,
         contentColor = scheme.onSurface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.widthIn(min = 72.dp),
-                ) { Text("Cancel") }
-                Text(
-                    "New To-Do",
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
+            TText("Task Name", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(scheme.surfaceContainerHigh)
+                        .clickable { pickEmoji = !pickEmoji },
+                    contentAlignment = Alignment.Center,
+                ) { Text(emoji, fontSize = 26.sp) }
+                TextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    placeholder = { TText("What needs doing?", color = scheme.outline) },
+                    textStyle = MaterialTheme.typography.bodyLarge.forText(text),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = scheme.surfaceContainerHigh,
+                        unfocusedContainerColor = scheme.surfaceContainerHigh,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                    modifier = Modifier.weight(1f).focusRequester(focus),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { save() }),
                 )
-                TextButton(
-                    onClick = { onSave(text.trim()) },
-                    enabled = text.isNotBlank(),
-                    modifier = Modifier.widthIn(min = 72.dp),
+            }
+            if (pickEmoji) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Emojis.forEach { e ->
+                        Box(
+                            Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+                                .background(if (e == emoji) scheme.surfaceContainerHigh else scheme.surfaceContainerLow)
+                                .clickable { emoji = e; pickEmoji = false },
+                            contentAlignment = Alignment.Center,
+                        ) { Text(e, fontSize = 22.sp) }
+                    }
+                }
+            }
+
+            TText("Choose The Category", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            TagChips(tag, { tag = it })
+
+            TText("Due date", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                @Composable
+                fun opt(label: String, on: Boolean, click: () -> Unit) = Text(
+                    label,
+                    Modifier.clip(RoundedCornerShape(50))
+                        .background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
+                        .clickable(onClick = click).padding(horizontal = 14.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelLarge.forText(label),
+                    color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
+                )
+                opt("Today", date == today) { date = today }
+                opt("Tomorrow", date == today.plusDays(1)) { date = today.plusDays(1) }
+                opt(if (date != today && date != today.plusDays(1)) date.pretty() else "Pick date",
+                    date != today && date != today.plusDays(1)) { showPicker = true }
+            }
+
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = onDismiss, Modifier.weight(1f).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) { Text("Cancel") }
+                Button(
+                    onClick = { save() }, enabled = text.isNotBlank(),
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.surfaceContainerHigh, contentColor = scheme.onSurface),
                 ) { Text("Save") }
             }
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                label = { Text("New to-do") },
-                placeholder = { Text("What needs doing?") },
-                textStyle = TextStyle(
-                    color = scheme.onSurface,
-                    fontSize = MaterialTheme.typography.bodyLarge.fontSize,
-                ),
-                singleLine = true,
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onSave(text.trim()) }),
-            )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
         }
+    }
+
+    if (showPicker) {
+        val st = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    st.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    showPicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancel") } },
+        ) { DatePicker(state = st) }
     }
 }

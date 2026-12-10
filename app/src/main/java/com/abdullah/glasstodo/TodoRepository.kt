@@ -1,0 +1,133 @@
+package com.abdullah.glasstodo
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Keeps the local SharedPreferences list (TodoStore) as the offline cache
+ * and syncs it with the REST API (GET /todos, POST /todos).
+ * Merge rule: per id, the item with the larger updatedAt wins; ties go to the server.
+ */
+object TodoRepository {
+    private const val SYNC_PREFS = "sync_prefs"
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+
+    fun baseUrl(c: Context): String =
+        c.getSharedPreferences(SYNC_PREFS, 0).getString("url", "")!!.trim().trimEnd('/')
+
+    fun token(c: Context): String =
+        c.getSharedPreferences(SYNC_PREFS, 0).getString("token", "")!!.trim()
+
+    fun isConfigured(c: Context) = baseUrl(c).startsWith("https://") && token(c).isNotEmpty()
+
+    fun saveConfig(c: Context, url: String, token: String) {
+        c.getSharedPreferences(SYNC_PREFS, 0).edit()
+            .putString("url", url.trim()).putString("token", token.trim()).apply()
+    }
+
+    /** onDone بيتنادى على الـ main thread، نجحت المزامنة أو فشلت (الكاش المحلي بيفضل شغال). */
+    fun sync(context: Context, onDone: (Boolean) -> Unit = {}) {
+        val c = context.applicationContext
+        if (!isConfigured(c)) {
+            main.post { onDone(false) }
+            return
+        }
+        io.execute {
+            val ok = runCatching { doSync(c) }.isSuccess
+            main.post {
+                TodoWidgetProvider.refresh(c)
+                onDone(ok)
+            }
+        }
+    }
+
+    private fun doSync(c: Context) {
+        val remote = parseList(request(c, "GET", "/todos", null))
+        val remoteById = remote.associateBy { it.id }
+
+        // دمج + كتابة تحت نفس القفل بتاع TodoStore
+        val toPush = TodoStore.locked {
+            val local = TodoStore.loadAll(c)
+            val localById = local.associateBy { it.id }
+            val merged = HashMap<String, Todo>()
+            val push = ArrayList<Todo>()
+            (localById.keys + remoteById.keys).forEach { id ->
+                val l = localById[id]
+                val r = remoteById[id]
+                when {
+                    l == null -> merged[id] = r!!
+                    r == null -> { merged[id] = l; push.add(l) }
+                    l.updatedAt > r.updatedAt -> { merged[id] = l; push.add(l) }
+                    else -> merged[id] = r
+                }
+            }
+            // الأحدث فوق، وبنشيل الـ tombstones اللي السيرفر عارفها فعلًا
+            val result = merged.values
+                .filter { !(it.deleted && remoteById[it.id]?.deleted == true) }
+                .sortedByDescending { it.createdAt }
+            TodoStore.saveAll(c, result)
+            push
+        }
+
+        for (t in toPush) {
+            val body = JSONObject().put("id", t.id).put("text", t.text).put("done", t.done)
+                .put("deleted", t.deleted).put("updatedAt", t.updatedAt).put("createdAt", t.createdAt)
+                .put("dueDate", t.dueDate ?: JSONObject.NULL).put("tag", t.tag).put("emoji", t.emoji)
+            request(c, "POST", "/todos", body.toString())
+        }
+
+        // بعد ما السيرفر استلم الـ tombstones نمسحها من الكاش
+        if (toPush.any { it.deleted }) {
+            TodoStore.locked {
+                val pushedDeleted = toPush.filter { it.deleted }.map { it.id }.toSet()
+                TodoStore.saveAll(c, TodoStore.loadAll(c).filter { !(it.deleted && it.id in pushedDeleted) })
+            }
+        }
+    }
+
+    private fun parseList(json: String): List<Todo> {
+        val a = JSONArray(json)
+        return List(a.length()) {
+            val o = a.getJSONObject(it)
+            Todo(
+                id = o.getString("id"),
+                text = o.getString("text"),
+                done = o.getBoolean("done"),
+                updatedAt = o.getLong("updatedAt"),
+                deleted = o.optBoolean("deleted", false),
+                createdAt = o.optLong("createdAt", 0L),
+                dueDate = if (o.isNull("dueDate")) null else o.optString("dueDate").ifBlank { null },
+                tag = o.optString("tag", ""),
+                emoji = o.optString("emoji", ""),
+            )
+        }
+    }
+
+    private fun request(c: Context, method: String, path: String, body: String?): String {
+        val conn = URL(baseUrl(c) + path).openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = method
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 10_000
+            conn.setRequestProperty("Authorization", "Bearer " + token(c))
+            conn.setRequestProperty("Accept", "application/json")
+            if (body != null) {
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            }
+            val code = conn.responseCode
+            if (code !in 200..299) throw java.io.IOException("HTTP $code")
+            return conn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+}

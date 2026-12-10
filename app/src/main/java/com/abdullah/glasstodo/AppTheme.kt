@@ -18,6 +18,34 @@ import androidx.compose.ui.unit.dp
  * but every colour is now expressed as an MD3 semantic role.
  */
 internal fun colorSchemeFor(theme: ThemeType): ColorScheme = when (theme) {
+    ThemeType.TACTO -> darkColorScheme(
+        primary = Color(0xFFE0E0E0),
+        onPrimary = Color(0xFF121212),
+        primaryContainer = Color(0xFF2E2E2E),
+        onPrimaryContainer = Color(0xFFE0E0E0),
+        secondary = Color(0xFFA0A0A0),
+        onSecondary = Color(0xFF121212),
+        secondaryContainer = Color(0xFF5F5F5F), // FAB
+        onSecondaryContainer = Color.White,
+        tertiary = Color(0xFFA0A0A0),
+        onTertiary = Color(0xFF121212),
+        tertiaryContainer = Color(0xFF2E2E2E),
+        onTertiaryContainer = Color(0xFFE0E0E0),
+        background = Color.Black,
+        onBackground = Color(0xFFE0E0E0),
+        surface = Color(0xFF121212),
+        onSurface = Color(0xFFE0E0E0),
+        surfaceVariant = Color(0xFF2E2E2E),
+        onSurfaceVariant = Color(0xFFA0A0A0),
+        surfaceContainerLowest = Color(0xFF0C0C0C),
+        surfaceContainerLow = Color(0xFF1A1A1A),    // task cards
+        surfaceContainer = Color(0xFF161616),       // bottom bar
+        surfaceContainerHigh = Color(0xFF2E2E2E),   // emoji tile, active day, selected chip
+        surfaceContainerHighest = Color(0xFF2E2E2E),
+        outline = Color(0xFF5F5F5F),
+        outlineVariant = Color(0xFF2E2E2E),
+    )
+
     ThemeType.GLASS -> darkColorScheme(
         primary = Color(0xFFE6EAF2),
         onPrimary = Color(0xFF171B22),
@@ -115,6 +143,7 @@ internal fun backgroundBrushFor(theme: ThemeType, scheme: ColorScheme): Brush {
     val base = scheme.background
     val top = scheme.surfaceVariant
     return when (theme) {
+        ThemeType.TACTO -> Brush.verticalGradient(listOf(Color.Black, Color.Black))
         ThemeType.GLASS -> Brush.verticalGradient(
             listOf(top.copy(alpha = 0.85f), base, Color(0xFF0B0D10))
         )
@@ -129,7 +158,7 @@ fun AppTheme(theme: ThemeType, content: @Composable () -> Unit) {
     val scheme = colorSchemeFor(theme)
     MaterialTheme(
         colorScheme = scheme,
-        typography = Typography(),
+        typography = tactoTypography(),
         shapes = Shapes(
             extraSmall = RoundedCornerShape(4.dp),
             small = RoundedCornerShape(8.dp),
