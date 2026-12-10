@@ -121,14 +121,18 @@ x1, y1, x2, y2 = map(int, re.findall(r"\d+", hit[0].get("bounds")))
 print((x1 + x2) // 2, (y1 + y2) // 2)
 PY
 }
-tap() { # $1 attr $2 value
-  local xy
-  xy=$(UIX="$OUT/ui.xml" center "$1" "$2") || {
-    echo "NOT FOUND: $1=$2"
-    cp "$OUT/ui.xml" "$OUT/ui-missing-$(echo "$2" | tr -c 'A-Za-z0-9' _).xml" 2>/dev/null
-    return 1
-  }
-  adb shell input tap $xy
+tap() { # $1 attr $2 value  (retries: a tap target can lag a beat behind an animation)
+  local xy attempt
+  for attempt in 1 2 3; do
+    if xy=$(UIX="$OUT/ui.xml" center "$1" "$2"); then
+      adb shell input tap $xy
+      return 0
+    fi
+    [ "$attempt" -lt 3 ] && sleep 2
+  done
+  echo "NOT FOUND: $1=$2"
+  cp "$OUT/ui.xml" "$OUT/ui-missing-$(echo "$2" | tr -c 'A-Za-z0-9' _).xml" 2>/dev/null
+  return 1
 }
 swipe_card() { # $1 = card text, $2 = right|left
   local xy cy x1 x2
