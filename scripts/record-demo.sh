@@ -134,6 +134,14 @@ tap() { # $1 attr $2 value  (retries: a tap target can lag a beat behind an anim
   cp "$OUT/ui.xml" "$OUT/ui-missing-$(echo "$2" | tr -c 'A-Za-z0-9' _).xml" 2>/dev/null
   return 1
 }
+close_ime() { # the composer's Save sits under the keyboard, so hide it first
+  local shown
+  shown=$(adb shell dumpsys input_method 2>/dev/null | grep -c 'mInputShown=true' || true)
+  if [ "${shown:-0}" -gt 0 ]; then
+    adb shell input keyevent 4 >/dev/null 2>&1 || true
+    sleep 1
+  fi
+}
 swipe_card() { # $1 = card text, $2 = right|left
   local xy cy x1 x2
   xy=$(UIX="$OUT/ui.xml" center text "$1") || {
@@ -164,6 +172,7 @@ if tap text "Set time"; then
   sleep 2
   if tap text "OK"; then PICKER_SEEN=1; sleep 1; else adb shell input keyevent 4; fi
 fi
+close_ime                                                            # Save hides under the IME
 tap text "Save" || FAILED=$((FAILED+1)); sleep 3                # new card enters
 tap text "Call the dentist" || FAILED=$((FAILED+1)); sleep 2    # task detail
 tap text "Mark done" || FAILED=$((FAILED+1)); sleep 3           # completes
