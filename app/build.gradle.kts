@@ -14,6 +14,23 @@ android {
         versionCode = 6
         versionName = "1.5.0"
     }
+    signingConfigs {
+        create("release") {
+            val ks = System.getenv("GLASSTODO_KEYSTORE")
+            if (ks != null) {
+                storeFile = file(ks)
+                storePassword = System.getenv("GLASSTODO_KEYSTORE_PASSWORD")
+                keyAlias = "glasstodo"
+                keyPassword = System.getenv("GLASSTODO_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     compileOptions {
