@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,16 +47,22 @@ private val BottomClear = 150.dp // الشريط السفلي + الـ FAB، ع�
 
 /* ================= HOME ================= */
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeTab(
     items: List<Todo>,
     name: String,
+    today: LocalDate,
+    sync: SyncStatus,
+    now: Long,
+    onRetry: () -> Unit,
+    onSetup: () -> Unit,
+    onRefresh: (done: () -> Unit) -> Unit,
     onOpen: (Todo) -> Unit,
     onViewAll: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val today = remember { LocalDate.now() }
-    var selected by remember { mutableStateOf(today) }
+    var selected by remember(today) { mutableStateOf(today) }
     var tag by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
@@ -66,6 +74,7 @@ fun HomeTab(
     val total = items.count { it.day(today) == selected }
     val done = items.count { it.day(today) == selected && it.done }
 
+    RefreshBox(onRefresh) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = BottomClear),
@@ -83,6 +92,7 @@ fun HomeTab(
                 }
             }
         }
+        item { SyncBar(sync, now, onRetry, onSetup) }
         if (searching) {
             item {
                 OutlinedTextField(
@@ -104,14 +114,16 @@ fun HomeTab(
         item {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("My Task", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp), color = scheme.onSurface)
-                Text("View all", Modifier.clickable(onClick = onViewAll), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+                Text("View all", Modifier.tapScale(onViewAll), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             }
         }
         item { TagChips(tag, { tag = it }) }
         if (dayItems.isEmpty()) {
             item { EmptyState() }
         } else {
-            items(dayItems, key = { it.id }) { t -> TaskCard(t, onClick = { onOpen(t) }) }
+            itemsIndexed(dayItems, key = { _, t -> t.id }) { i, t ->
+                TaskCard(t, onClick = { onOpen(t) }, modifier = Modifier.animateItemPlacement().staggerIn(t.id, i))
+            }
         }
         item {
             Text("Progress", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp), color = scheme.onSurface)
@@ -132,6 +144,7 @@ fun HomeTab(
                 }
             }
         }
+    }
     }
 }
 
@@ -157,16 +170,17 @@ fun Avatar(name: String, size: androidx.compose.ui.unit.Dp) {
 
 /* ================= ALL LISTS ================= */
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun AllListsTab(
     items: List<Todo>,
+    today: LocalDate,
+    onRefresh: (done: () -> Unit) -> Unit,
     onOpen: (Todo) -> Unit,
     onToggle: (Todo) -> Unit,
     onDelete: (Todo) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val today = remember { LocalDate.now() }
     var seg by remember { mutableIntStateOf(0) }
     var tag by remember { mutableStateOf("") }
     val shown = items.filter { (if (seg == 0) !it.done else it.done) && (tag.isEmpty() || it.tag == tag) }
@@ -174,6 +188,7 @@ fun AllListsTab(
     val weekList = shown.filter { it.day(today) > today && it.day(today) <= today.plusDays(7) }
     val later = shown.filter { it.day(today) > today.plusDays(7) }
 
+    RefreshBox(onRefresh) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = BottomClear),
@@ -187,7 +202,7 @@ fun AllListsTab(
         fun section(title: String, list: List<Todo>) {
             if (list.isEmpty()) return
             item(key = "h-$title") { Text(title, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface) }
-            items(list, key = { it.id }) { t ->
+            itemsIndexed(list, key = { _, t -> t.id }) { idx, t ->
                 val state = rememberSwipeToDismissBoxState(
                     confirmValueChange = { v ->
                         when (v) {
@@ -213,12 +228,14 @@ fun AllListsTab(
                                 Icon(Icons.Outlined.Delete, "Delete", Modifier.align(Alignment.CenterEnd), tint = Color.White)
                         }
                     },
+                    modifier = Modifier.animateItemPlacement().staggerIn(t.id, idx),
                 ) { TaskCard(t, onClick = { onOpen(t) }, showEdit = true) }
             }
         }
         section("Today", todayList)
         section("This Week", weekList)
         section("Later", later)
+    }
     }
 }
 
@@ -227,9 +244,8 @@ fun AllListsTab(
 private data class Note(val emoji: String, val title: String, val sub: String, val time: String, val unread: Boolean, val week: Boolean)
 
 @Composable
-fun NotificationsTab(items: List<Todo>) {
+fun NotificationsTab(items: List<Todo>, today: LocalDate, onRefresh: (done: () -> Unit) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val today = remember { LocalDate.now() }
     var seg by remember { mutableIntStateOf(0) }
     val zone = ZoneId.systemDefault()
     val hm = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
@@ -252,6 +268,7 @@ fun NotificationsTab(items: List<Todo>) {
         }
     }.filter { seg == 0 || it.unread }
 
+    RefreshBox(onRefresh) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = BottomClear),
@@ -287,6 +304,7 @@ fun NotificationsTab(items: List<Todo>) {
         group("Today", notes.filter { !it.week })
         group("This Week", notes.filter { it.week })
     }
+    }
 }
 
 /* ================= PROFILE ================= */
@@ -305,16 +323,17 @@ fun ProfileTab(
     onOpacityFinished: () -> Unit,
     onSynced: () -> Unit,
     onNotesIcon: () -> Unit,
+    initialOpen: Int = -1,
 ) {
     val scheme = MaterialTheme.colorScheme
-    var open by remember { mutableIntStateOf(-1) }
+    var open by remember(initialOpen) { mutableIntStateOf(initialOpen) }
     var editName by remember { mutableStateOf(false) }
 
     @Composable
     fun Panel(idx: Int, icon: ImageVector, title: String, body: @Composable ColumnScope.() -> Unit) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow)) {
             Row(
-                Modifier.fillMaxWidth().clickable { open = if (open == idx) -1 else idx }.padding(16.dp),
+                Modifier.fillMaxWidth().tapScale { open = if (open == idx) -1 else idx }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Icon(icon, null, tint = scheme.onSurfaceVariant)
@@ -340,7 +359,7 @@ fun ProfileTab(
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "Edit Profile",
-                    Modifier.clip(RoundedCornerShape(50)).border(1.dp, scheme.outline, RoundedCornerShape(50)).clickable { editName = true }.padding(horizontal = 18.dp, vertical = 7.dp),
+                    Modifier.clip(RoundedCornerShape(50)).border(1.dp, scheme.outline, RoundedCornerShape(50)).tapScale { editName = true }.padding(horizontal = 18.dp, vertical = 7.dp),
                     style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant,
                 )
             }
@@ -355,7 +374,7 @@ fun ProfileTab(
                             t.label,
                             Modifier.clip(RoundedCornerShape(50)).background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
                                 .border(1.dp, if (on) Color.Transparent else scheme.outlineVariant, RoundedCornerShape(50))
-                                .clickable { onTheme(t) }.semantics { selected = on }.padding(horizontal = 14.dp, vertical = 8.dp),
+                                .tapScale { onTheme(t) }.semantics { selected = on }.padding(horizontal = 14.dp, vertical = 8.dp),
                             style = MaterialTheme.typography.labelLarge, color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
                         )
                     }
@@ -372,7 +391,7 @@ fun ProfileTab(
                         Box(
                             Modifier.size(68.dp).clip(RoundedCornerShape(18.dp))
                                 .border(2.dp, if (on) scheme.onSurface else scheme.outlineVariant, RoundedCornerShape(18.dp))
-                                .clickable { onIcon(st) }.semantics { contentDescription = st.label; selected = on },
+                                .tapScale { onIcon(st) }.semantics { contentDescription = st.label; selected = on },
                             contentAlignment = Alignment.Center,
                         ) { Image(painterResource(st.preview), null, Modifier.size(50.dp)) }
                     }
@@ -435,4 +454,50 @@ fun TaskDetailDialog(t: Todo, onDismiss: () -> Unit, onSaveText: (String) -> Uni
             TextButton(onClick = { onDelete(); onDismiss() }) { Text("Delete", color = Color(0xFFEF5350)) }
         },
     )
+}
+
+
+/* ================= SYNC STATUS ================= */
+
+@Composable
+fun SyncBar(st: SyncStatus, now: Long, onRetry: () -> Unit, onSetup: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val warn = Color(0xFFEF5350)
+    when {
+        !st.configured -> Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Sync is off", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                Text("Tasks added on the web will not show here until you add the API URL and token.", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            }
+            Text("Set up", Modifier.clip(RoundedCornerShape(50)).background(scheme.secondaryContainer).tapScale(onSetup).padding(horizontal = 14.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer)
+        }
+        st.error != null -> Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Sync failed", style = MaterialTheme.typography.titleSmall, color = warn)
+                Text(st.error + if (st.lastOk > 0) "  ·  last synced ${ago(st.lastOk, now)}" else "", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            }
+            Text("Retry", Modifier.clip(RoundedCornerShape(50)).background(scheme.secondaryContainer).tapScale(onRetry).padding(horizontal = 14.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer)
+        }
+        else -> Text(
+            if (st.syncing) "Syncing…" else if (st.lastOk > 0) "Synced ${ago(st.lastOk, now)}" else "Not synced yet",
+            Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelSmall, color = scheme.outline,
+        )
+    }
+}
+
+fun ago(t: Long, now: Long): String {
+    val m = ((now - t) / 60_000).coerceAtLeast(0)
+    return when {
+        m < 1 -> "just now"
+        m < 60 -> "$m min ago"
+        else -> Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
+    }
 }

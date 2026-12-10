@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,15 +56,23 @@ fun TodoComposerSheet(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
+        val rise = remember { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(Unit) {
+            rise.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 380f))
+        }
         Column(
-            Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp)
+                .graphicsLayer {
+                    translationY = (1f - rise.value) * 56.dp.toPx()
+                    alpha = rise.value.coerceIn(0f, 1f)
+                },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             TText("Task Name", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
                     Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(scheme.surfaceContainerHigh)
-                        .clickable { pickEmoji = !pickEmoji },
+                        .tapScale { pickEmoji = !pickEmoji },
                     contentAlignment = Alignment.Center,
                 ) { Text(emoji, fontSize = 26.sp) }
                 TextField(
@@ -90,7 +99,7 @@ fun TodoComposerSheet(
                         Box(
                             Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
                                 .background(if (e == emoji) scheme.surfaceContainerHigh else scheme.surfaceContainerLow)
-                                .clickable { emoji = e; pickEmoji = false },
+                                .tapScale { emoji = e; pickEmoji = false },
                             contentAlignment = Alignment.Center,
                         ) { Text(e, fontSize = 22.sp) }
                     }
@@ -107,7 +116,7 @@ fun TodoComposerSheet(
                     label,
                     Modifier.clip(RoundedCornerShape(50))
                         .background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
-                        .clickable(onClick = click).padding(horizontal = 14.dp, vertical = 8.dp),
+                        .tapScale(click).padding(horizontal = 14.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.labelLarge.forText(label),
                     color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
                 )

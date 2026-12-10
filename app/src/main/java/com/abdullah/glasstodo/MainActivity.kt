@@ -13,17 +13,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.runtime.saveable.rememberSaveable
+import java.time.LocalDate
+import kotlinx.coroutines.delay
 import java.util.UUID
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private var resumeTick by mutableIntStateOf(0)
-
-    override fun onResume() {
-        super.onResume()
-        resumeTick++
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -43,6 +42,13 @@ class MainActivity : ComponentActivity() {
         var tab by remember { mutableIntStateOf(0) }
         var composer by remember { mutableStateOf(false) }
         var detail by remember { mutableStateOf<String?>(null) }
+        var profileOpen by remember { mutableIntStateOf(-1) }
+        var splash by rememberSaveable { mutableStateOf(true) }
+        var ready by rememberSaveable { mutableStateOf(false) }
+        var today by remember { mutableStateOf(LocalDate.now()) }
+        var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+        val view = LocalView.current
+        val sync = TodoRepository.status
         val snackbar = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
 
@@ -56,25 +62,54 @@ class MainActivity : ComponentActivity() {
             syncNow()
         }
 
-        fun toggle(t: Todo) = commit(items.map { if (it.id == t.id) it.copy(done = !it.done) else it })
-        fun delete(t: Todo) = commit(items.filter { it.id != t.id })
+        fun toggle(t: Todo) {
+            if (t.done) Haptics.tick(view) else Haptics.confirm(view)
+            commit(items.map { if (it.id == t.id) it.copy(done = !it.done) else it })
+        }
+        fun delete(t: Todo) {
+            Haptics.reject(view)
+            commit(items.filter { it.id != t.id })
+        }
+        fun refresh(done: () -> Unit) = TodoRepository.sync(ctx.applicationContext) {
+            items = TodoStore.load(ctx); done()
+        }
 
-        // مزامنة أول ما التطبيق يفتح أو يرجع للواجهة
-        LaunchedEffect(resumeTick) { syncNow() }
+        // مزامنة عند كل فتح/رجوع للتطبيق، وبعدها كل 30 ثانية طول ما التطبيق ظاهر قدامه.
+        // نفس الحلقة بتجدد "النهارده" ووقت آخر مزامنة.
+        LaunchedEffect(Unit) {
+            TodoRepository.loadStatus(ctx)
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    today = LocalDate.now()
+                    now = System.currentTimeMillis()
+                    syncNow()
+                    delay(30_000)
+                }
+            }
+        }
+        LaunchedEffect(Unit) { while (true) { delay(20_000); now = System.currentTimeMillis() } }
 
         AppTheme(theme) {
             val scheme = MaterialTheme.colorScheme
+            CompositionLocalProvider(LocalContentReady provides (ready || !splash)) {
             Scaffold(
                 modifier = Modifier.fillMaxSize().background(backgroundBrushFor(theme, scheme)),
                 containerColor = Color.Transparent,
                 snackbarHost = { SnackbarHost(snackbar) },
-                bottomBar = { TactoBottomBar(tab, { tab = it }, { composer = true }) },
+                bottomBar = { TactoBottomBar(tab, { tab = it; if (it != 3) profileOpen = -1 }, { composer = true }) },
             ) { _ ->
                 Box(Modifier.fillMaxSize().statusBarsPadding()) {
                     when (tab) {
-                        0 -> HomeTab(items, name, onOpen = { detail = it.id }, onViewAll = { tab = 1 })
-                        1 -> AllListsTab(items, onOpen = { detail = it.id }, onToggle = ::toggle, onDelete = ::delete)
-                        2 -> NotificationsTab(items)
+                        0 -> HomeTab(
+                            items, name, today, sync, now,
+                            onRetry = { syncNow() },
+                            onSetup = { profileOpen = 1; tab = 3 },
+                            onRefresh = ::refresh,
+                            onOpen = { detail = it.id },
+                            onViewAll = { tab = 1 },
+                        )
+                        1 -> AllListsTab(items, today, ::refresh, onOpen = { detail = it.id }, onToggle = ::toggle, onDelete = ::delete)
+                        2 -> NotificationsTab(items, today, ::refresh)
                         else -> ProfileTab(
                             name = name,
                             onName = { name = it; ctx.getSharedPreferences("profile_prefs", 0).edit().putString("name", it).apply() },
@@ -86,6 +121,7 @@ class MainActivity : ComponentActivity() {
                             onOpacity = { opacity = it; TodoStore.setOpacity(ctx, it) },
                             onOpacityFinished = { refreshWidget() },
                             onSynced = { items = TodoStore.load(ctx) },
+                            initialOpen = profileOpen,
                             onNotesIcon = {
                                 val pkg = NotesIcon.findPackage(ctx)
                                 val bmp = pkg?.let { NotesIcon.loadBitmap(ctx, it) }
@@ -100,6 +136,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+
+            }
+
+            if (splash) SplashOverlay(onReveal = { ready = true }, onDone = { splash = false })
 
             detail?.let { id ->
                 items.firstOrNull { it.id == id }?.let { t ->
@@ -117,6 +157,7 @@ class MainActivity : ComponentActivity() {
                 TodoComposerSheet(
                     onDismiss = { composer = false },
                     onSave = { value, emoji, tag, due ->
+                        Haptics.confirm(view)
                         commit(listOf(Todo(UUID.randomUUID().toString(), value, false, dueDate = due, tag = tag, emoji = emoji)) + items)
                         composer = false
                     },

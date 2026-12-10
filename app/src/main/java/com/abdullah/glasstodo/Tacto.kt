@@ -1,5 +1,7 @@
 package com.abdullah.glasstodo
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -144,7 +146,7 @@ fun WeekStrip(today: LocalDate, selected: LocalDate, onSelect: (LocalDate) -> Un
                     .padding(horizontal = 2.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
-                    .clickable { onSelect(d) }
+                    .tapScale { onSelect(d) }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -182,7 +184,7 @@ fun TagChips(selected: String, onSelect: (String) -> Unit, modifier: Modifier = 
                 Modifier
                     .clip(RoundedCornerShape(50))
                     .background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
-                    .clickable { onSelect(if (on) "" else tag) }
+                    .tapScale { onSelect(if (on) "" else tag) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -205,7 +207,7 @@ fun TaskCard(t: Todo, onClick: () -> Unit, modifier: Modifier = Modifier, showEd
             .height(80.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(scheme.surfaceContainerLow)
-            .clickable(onClick = onClick)
+            .tapScale(onClick)
             .padding(12.dp)
     ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -216,7 +218,7 @@ fun TaskCard(t: Todo, onClick: () -> Unit, modifier: Modifier = Modifier, showEd
                 t.text,
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (t.done) scheme.outline else scheme.onSurface,
+                color = animateColorAsState(if (t.done) scheme.outline else scheme.onSurface, tween(220), label = "c").value,
                 maxLines = 1,
                 textDecoration = if (t.done) TextDecoration.LineThrough else null,
             )
@@ -242,7 +244,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
             Text(
                 o,
                 Modifier.clip(RoundedCornerShape(50)).background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
-                    .clickable { onSelect(i) }.padding(horizontal = 18.dp, vertical = 7.dp),
+                    .tapScale { onSelect(i) }.padding(horizontal = 18.dp, vertical = 7.dp),
                 style = MaterialTheme.typography.labelMedium.forText(o),
                 color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
             )
@@ -267,7 +269,7 @@ fun TactoBottomBar(tab: Int, onTab: (Int) -> Unit, onAdd: () -> Unit) {
                 fun RowScope.slot(i: Int, icon: ImageVector, label: String) {
                     val on = tab == i
                     Column(
-                        Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, null) { onTab(i) },
+                        Modifier.weight(1f).tapScale { onTab(i) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(icon, null, Modifier.size(24.dp), tint = if (on) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = 0.45f))
@@ -285,7 +287,7 @@ fun TactoBottomBar(tab: Int, onTab: (Int) -> Unit, onAdd: () -> Unit) {
         }
         Box(
             Modifier.align(Alignment.TopCenter).size(72.dp).background(scheme.background, CircleShape).padding(7.dp)
-                .clip(CircleShape).background(scheme.secondaryContainer).clickable(onClick = onAdd),
+                .clip(CircleShape).background(scheme.secondaryContainer).tapScale(onAdd),
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Outlined.Add, "New task", Modifier.size(26.dp), tint = scheme.onSecondaryContainer) }
     }
