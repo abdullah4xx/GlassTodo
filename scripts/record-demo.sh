@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Records a real screen recording of the debug APK on a running emulator.
-# Order: cold launch (splash) -> cards enter -> open add sheet -> type -> save -> complete the task
-#        -> All lists -> swipe a card right (complete) -> swipe another left (delete + undo snackbar).
-# Whole run is ~50 s. Output: demo.mp4 (and ui dumps on failure) in $OUT (default ./demo-out).
+# Order: cold launch (splash) -> cards enter -> open add sheet -> type -> set a time in the
+#        time picker -> save -> complete the task -> All lists -> swipe a card right (complete)
+#        -> swipe another left (delete + undo snackbar).
+# The seeded cards include one due ~75 s out, so its countdown visibly ticks during the clip,
+# and one that is already late, so the red "متأخر" state is on screen.
+# Whole run is ~60 s. Output: demo.mp4, a few stills for the README/site (shot-*.png) and
+# ui dumps on failure, all in $OUT (default ./demo-out).
 # Exits non-zero if the app never reaches the foreground or a tap target is missing, so a
-# broken recording can never be published as a good one.
+# broken recording can never be published as a good one. The stills and the widget attempt
+# after the clip are best effort and never fail the run.
 set -u
 PKG=com.abdullah.glasstodo
 # MainActivity is android:exported="false"; the launcher entry point is the enabled
@@ -14,6 +19,8 @@ APK=${APK:-app/build/outputs/apk/debug/GlassTodo-debug.apk}
 OUT=${OUT:-demo-out}
 FAILED=0
 UNDO_SEEN=0
+PICKER_SEEN=0
+WIDGET_SEEN=0
 mkdir -p "$OUT"
 [ -f "$APK" ] || APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
 echo "APK: $APK"
@@ -55,15 +62,22 @@ launch || { echo "app did not start; aborting before recording"; exit 1; }
 sleep 5
 adb shell am force-stop $PKG
 TODAY=$(adb shell date +%F | tr -d '\r')
+DEV_HHMM=$(adb shell date +%H:%M | tr -d '\r')
 NOW_MS=$(($(date +%s) * 1000))
-python3 - "$TODAY" "$NOW_MS" <<'PY'
+# Times are computed from the device's own clock, so no timezone guessing is involved.
+# soon = 75 s out (its countdown drops under a minute early in the clip and then ticks),
+# late = 10 min ago (the red "متأخر" state).
+SOON_HHMM=$(python3 -c "import datetime,sys; print((datetime.datetime.strptime(sys.argv[1],'%H:%M')+datetime.timedelta(seconds=75)).strftime('%H:%M'))" "$DEV_HHMM")
+LATE_HHMM=$(python3 -c "import datetime,sys; print((datetime.datetime.strptime(sys.argv[1],'%H:%M')-datetime.timedelta(minutes=10)).strftime('%H:%M'))" "$DEV_HHMM")
+echo "device time $DEV_HHMM -> soon=$SOON_HHMM late=$LATE_HHMM"
+python3 - "$TODAY" "$NOW_MS" "$SOON_HHMM" "$LATE_HHMM" <<'PY'
 import json, sys, html
-today, now = sys.argv[1], int(sys.argv[2])
+today, now, soon, late = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
 items = [
- dict(id="d1", text="Fix widget refresh bug", done=False, updatedAt=now-4000, deleted=False, createdAt=now-4000, dueDate=today, tag="work", emoji="\U0001F6E0"),
- dict(id="d2", text="اشتري لبن وعيش", done=False, updatedAt=now-3000, deleted=False, createdAt=now-3000, dueDate=today, tag="groceries", emoji="\U0001F95B"),
- dict(id="d3", text="Push GlassTodo release", done=False, updatedAt=now-2000, deleted=False, createdAt=now-2000, dueDate=today, tag="work", emoji="\U0001F4E6"),
- dict(id="d4", text="Read the Compose docs", done=True, updatedAt=now-1000, deleted=False, createdAt=now-1000, dueDate=today, tag="personal", emoji="\U0001F4DA"),
+ dict(id="d1", text="Fix widget refresh bug", done=False, updatedAt=now-4000, deleted=False, createdAt=now-4000, dueDate=today, tag="work", emoji="\U0001F6E0", time=soon),
+ dict(id="d2", text="اشتري لبن وعيش", done=False, updatedAt=now-3000, deleted=False, createdAt=now-3000, dueDate=today, tag="groceries", emoji="\U0001F95B", time=None),
+ dict(id="d3", text="Push GlassTodo release", done=False, updatedAt=now-2000, deleted=False, createdAt=now-2000, dueDate=today, tag="work", emoji="\U0001F4E6", time=late),
+ dict(id="d4", text="Read the Compose docs", done=True, updatedAt=now-1000, deleted=False, createdAt=now-1000, dueDate=today, tag="personal", emoji="\U0001F4DA", time=None),
 ]
 xml = '<?xml version=\'1.0\' encoding=\'utf-8\' standalone=\'yes\' ?>\n<map>\n    <string name="items">%s</string>\n</map>\n' % html.escape(json.dumps(items, ensure_ascii=False), quote=True)
 open("/tmp/todo_prefs.xml", "w", encoding="utf-8").write(xml)
@@ -116,7 +130,7 @@ swipe_card() { # $1 = card text, $2 = right|left
 
 # --- record ---
 adb shell rm -f /sdcard/demo.mp4
-adb shell screenrecord --time-limit 70 --size 720x1600 --bit-rate 6000000 /sdcard/demo.mp4 &
+adb shell screenrecord --time-limit 80 --size 720x1600 --bit-rate 6000000 /sdcard/demo.mp4 &
 REC=$!
 sleep 2
 adb shell am start -n "$LAUNCH" >/dev/null          # cold start: splash plays
@@ -125,6 +139,12 @@ sleep 4                                             # splash + cards enter
 sleep 3                                             # let the home settle
 tap content-desc "New task" || FAILED=$((FAILED+1)); sleep 2    # sheet rises
 adb shell input text "Call%sthe%sdentist"; sleep 2              # sheet auto-focuses the name field
+# best effort: show the new time picker. If the dialog is not there, close it and carry on
+# so the rest of the clip is never left stuck behind a dialog.
+if tap text "Set time"; then
+  sleep 2
+  if tap text "OK"; then PICKER_SEEN=1; sleep 1; else adb shell input keyevent 4; fi
+fi
 tap text "Save" || FAILED=$((FAILED+1)); sleep 3                # new card enters
 tap text "Call the dentist" || FAILED=$((FAILED+1)); sleep 2    # task detail
 tap text "Mark done" || FAILED=$((FAILED+1)); sleep 3           # completes
@@ -137,11 +157,43 @@ grep -q 'text="Undo"' "$OUT/ui.xml" && UNDO_SEEN=1 || UNDO_SEEN=0
 sleep 10                                            # tail: undo snackbar stays on screen
 wait $REC
 adb pull /sdcard/demo.mp4 "$OUT/demo.mp4"
+
+# --- stills for the README and the docs site (after the clip, so they cannot disturb it) ---
+still() { # $1 = file name
+  adb exec-out screencap -p > "$OUT/$1" 2>/dev/null
+  echo "still $1: $(wc -c < "$OUT/$1" 2>/dev/null) bytes"
+}
+tap text "Home" >/dev/null 2>&1 || true; sleep 2; still shot-home.png
+tap text "All lists" >/dev/null 2>&1 || true; sleep 2; still shot-lists.png
+tap content-desc "New task" >/dev/null 2>&1 || true; sleep 2; still shot-add.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true   # close the sheet
+
+# --- best effort: put the 4x2 widget on the launcher and grab it ---
+adb shell input keyevent 3 >/dev/null 2>&1 || true   # HOME
+sleep 3
+adb shell input swipe 360 1150 360 1150 1200 >/dev/null 2>&1 || true   # long press empty area
+sleep 3
+tap text "Widgets" >/dev/null 2>&1 || true
+sleep 3
+tap text "GlassTodo" >/dev/null 2>&1 || true
+sleep 4
+adb shell input swipe 360 900 360 1100 1400 >/dev/null 2>&1 || true     # drag the preview down
+sleep 4
+adb shell input keyevent 3 >/dev/null 2>&1 || true
+sleep 3
+still shot-widget.png
+adb shell uiautomator dump /sdcard/ui2.xml >/dev/null 2>&1
+adb pull /sdcard/ui2.xml "$OUT/ui-widget.xml" >/dev/null 2>&1
+grep -q 'Fix widget refresh bug\|GlassTodo' "$OUT/ui-widget.xml" 2>/dev/null && WIDGET_SEEN=1 || WIDGET_SEEN=0
+
 ls -la "$OUT"
 {
   echo "failed_tap_targets=$FAILED"
   echo "undo_snackbar=$UNDO_SEEN"
+  echo "time_picker=$PICKER_SEEN"
+  echo "widget_on_launcher=$WIDGET_SEEN"
   echo "seeded_cards_visible=$(grep -c 'Fix widget refresh bug' "$OUT/ui.xml" 2>/dev/null || echo 0)"
+  echo "device_time=$DEV_HHMM soon=$SOON_HHMM late=$LATE_HHMM"
 } > "$OUT/notes.txt"
 cat "$OUT/notes.txt"
 test -s "$OUT/demo.mp4" || { echo "no video was pulled"; exit 1; }
