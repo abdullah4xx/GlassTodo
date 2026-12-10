@@ -56,13 +56,26 @@ class TodoWidgetService : RemoteViewsService() {
             // نقطة لون التصنيف
             rv.setInt(R.id.dot, "setColorFilter", tagColor(t.tag))
 
-            // الوقت بيظهر بس لو المهمة ليها وقت، وعلى نفس السطر
-            if (!t.time.isNullOrBlank()) {
-                rv.setViewVisibility(R.id.tm, View.VISIBLE)
-                rv.setTextViewText(R.id.tm, t.time)
-                rv.setTextColor(R.id.tm, palette.sub.toArgb())
-            } else {
-                rv.setViewVisibility(R.id.tm, View.GONE)
+            // العد التنازلي جوه الودجت: Chronometer بيعد لوحده جوه اللانشر (مش محتاج تحديث كل ثانية)،
+            // وبعد ما الوقت يعدي بنبدله بـ"متأخر" أحمر في أول تحديث للودجت.
+            val target = t.dueMillis()
+            when {
+                target == null -> {
+                    rv.setViewVisibility(R.id.cd, View.GONE)
+                    rv.setViewVisibility(R.id.tm, View.GONE)
+                }
+                target > System.currentTimeMillis() -> {
+                    rv.setViewVisibility(R.id.cd, View.VISIBLE)
+                    rv.setChronometer(R.id.cd, target, null, true)
+                    rv.setInt(R.id.cd, "setTextColor", palette.sub.toArgb())
+                    rv.setViewVisibility(R.id.tm, View.GONE)
+                }
+                else -> {
+                    rv.setViewVisibility(R.id.cd, View.GONE)
+                    rv.setViewVisibility(R.id.tm, View.VISIBLE)
+                    rv.setTextViewText(R.id.tm, OVERDUE)
+                    rv.setTextColor(R.id.tm, GtColors.overdueArgb)
+                }
             }
 
             rv.setOnClickFillInIntent(R.id.item, Intent().putExtra("id", t.id))

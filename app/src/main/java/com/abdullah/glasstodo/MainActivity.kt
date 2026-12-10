@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
 
         AppTheme(theme) {
             val scheme = MaterialTheme.colorScheme
-            CompositionLocalProvider(LocalContentReady provides (ready || !splash)) {
+            CompositionLocalProvider(LocalNow provides rememberNow(), LocalContentReady provides (ready || !splash)) {
             Scaffold(
                 modifier = Modifier.fillMaxSize().background(backgroundBrushFor(theme, scheme)),
                 containerColor = Color.Transparent,
@@ -169,9 +169,9 @@ class MainActivity : ComponentActivity() {
             if (composer) {
                 TodoComposerSheet(
                     onDismiss = { composer = false },
-                    onSave = { value, emoji, tag, due ->
+                    onSave = { value, emoji, tag, due, at ->
                         Haptics.confirm(view)
-                        commit(listOf(Todo(UUID.randomUUID().toString(), value, false, dueDate = due, tag = tag, emoji = emoji)) + items)
+                        commit(listOf(Todo(UUID.randomUUID().toString(), value, false, dueDate = due, tag = tag, emoji = emoji, time = at)) + items)
                         composer = false
                     },
                 )

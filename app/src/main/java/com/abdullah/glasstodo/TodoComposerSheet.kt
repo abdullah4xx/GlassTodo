@@ -31,20 +31,22 @@ fun TodoComposerSheet(
     onDismiss: () -> Unit,
     initialTag: String = "",
     initialDate: LocalDate = LocalDate.now(),
-    onSave: (text: String, emoji: String, tag: String, dueDate: String) -> Unit,
+    onSave: (text: String, emoji: String, tag: String, dueDate: String, time: String?) -> Unit,
 ) {
     var text by remember { mutableStateOf("") }
     var emoji by remember { mutableStateOf(Emojis.first()) }
     var pickEmoji by remember { mutableStateOf(false) }
     var tag by remember { mutableStateOf(initialTag) }
     var date by remember { mutableStateOf(initialDate) }
+    var time by remember { mutableStateOf<String?>(null) }
+    var showTime by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scheme = MaterialTheme.colorScheme
     val today = LocalDate.now()
 
-    fun save() { if (text.isNotBlank()) onSave(text.trim(), emoji, tag, date.toString()) }
+    fun save() { if (text.isNotBlank()) onSave(text.trim(), emoji, tag, date.toString(), time) }
 
     LaunchedEffect(Unit) { focus.requestFocus() }
 
@@ -124,6 +126,38 @@ fun TodoComposerSheet(
                 opt("Tomorrow", date == today.plusDays(1)) { date = today.plusDays(1) }
                 opt(if (date != today && date != today.plusDays(1)) date.pretty() else "Pick date",
                     date != today && date != today.plusDays(1)) { showPicker = true }
+            }
+
+            TText("Time", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                @Composable
+                fun tOpt(label: String, on: Boolean, click: () -> Unit) = Text(
+                    label,
+                    Modifier.clip(RoundedCornerShape(50))
+                        .background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
+                        .tapScale(click).padding(horizontal = 14.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelLarge.forText(label),
+                    color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
+                )
+                tOpt("No time", time == null) { time = null }
+                tOpt(time ?: "Set time", time != null) { showTime = true }
+            }
+
+            if (showTime) {
+                val st = rememberTimePickerState(initialHour = 9, initialMinute = 0, is24Hour = true)
+                AlertDialog(
+                    onDismissRequest = { showTime = false },
+                    containerColor = scheme.surfaceContainerLow,
+                    title = { Text("Time") },
+                    text = { TimePicker(st) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            time = "%02d:%02d".format(st.hour, st.minute)
+                            showTime = false
+                        }) { Text("OK") }
+                    },
+                    dismissButton = { TextButton(onClick = { showTime = false }) { Text("Cancel") } },
+                )
             }
 
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

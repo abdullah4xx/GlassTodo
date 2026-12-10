@@ -244,6 +244,17 @@ fun TaskCard(t: Todo, onClick: () -> Unit, modifier: Modifier = Modifier, showEd
             )
         }
         Row(Modifier.align(Alignment.BottomEnd).padding(end = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            val target = t.dueMillis()
+            if (target != null) {
+                val now = LocalNow.current
+                val late = isOverdue(target, now)
+                Text(
+                    countdownText(target, now),
+                    style = MaterialTheme.typography.labelSmall.forText("0"),
+                    color = if (late) GtColors.overdue else scheme.onSurfaceVariant,
+                )
+                Text("·", style = MaterialTheme.typography.labelSmall, color = scheme.outline)
+            }
             Icon(Icons.Outlined.CalendarMonth, null, Modifier.size(11.dp), tint = scheme.outline)
             Text(t.day().pretty(), style = MaterialTheme.typography.labelSmall.forText("0"), color = scheme.outline)
         }

@@ -1,0 +1,168 @@
+package com.abdullah.glasstodo
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
+
+
+/* ================= HOME ================= */
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ProfileTab(
+    name: String,
+    onName: (String) -> Unit,
+    theme: ThemeType,
+    onTheme: (ThemeType) -> Unit,
+    icon: IconStyle,
+    onIcon: (IconStyle) -> Unit,
+    opacity: Int?,
+    onOpacity: (Int?) -> Unit,
+    onOpacityFinished: () -> Unit,
+    onSynced: () -> Unit,
+    onNotesIcon: () -> Unit,
+    initialOpen: Int = -1,
+) {
+    val scheme = MaterialTheme.colorScheme
+    var open by remember(initialOpen) { mutableIntStateOf(initialOpen) }
+    var editName by remember { mutableStateOf(false) }
+
+    @Composable
+    fun Panel(idx: Int, icon: ImageVector, title: String, body: @Composable ColumnScope.() -> Unit) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow)) {
+            Row(
+                Modifier.fillMaxWidth().tapScale { open = if (open == idx) -1 else idx }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Icon(icon, null, tint = scheme.onSurfaceVariant)
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+                Icon(Icons.Outlined.ChevronRight, null, tint = scheme.outline)
+            }
+            if (open == idx) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = body)
+        }
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = Space.bottomClear),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { Text("Profile", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
+        item {
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Avatar(name, 96.dp)
+                Spacer(Modifier.height(12.dp))
+                TText(name, style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp), color = scheme.onSurface)
+                Text("@abdullah4xx", style = MaterialTheme.typography.labelSmall, color = scheme.outline)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Edit Profile",
+                    Modifier.clip(RoundedCornerShape(50)).border(1.dp, scheme.outline, RoundedCornerShape(50)).tapScale { editName = true }.padding(horizontal = 18.dp, vertical = 7.dp),
+                    style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant,
+                )
+            }
+        }
+        item { Text("Customize", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface) }
+        item {
+            Panel(0, Icons.Outlined.Brush, "Appearance") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeType.entries.forEach { t ->
+                        val on = t == theme
+                        Text(
+                            t.label,
+                            Modifier.clip(RoundedCornerShape(50)).background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
+                                .border(1.dp, if (on) Color.Transparent else scheme.outlineVariant, RoundedCornerShape(50))
+                                .tapScale { onTheme(t) }.semantics { selected = on }.padding(horizontal = 14.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.labelLarge, color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        item { Panel(1, Icons.Outlined.Sync, "Sync & Account") { SyncSettings(onSynced = onSynced) } }
+        item {
+            Panel(2, Icons.Outlined.Notifications, "Widget & App Icon") {
+                Text("App icon", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    IconStyle.entries.forEach { st ->
+                        val on = st == icon
+                        Box(
+                            Modifier.size(68.dp).clip(RoundedCornerShape(18.dp))
+                                .border(2.dp, if (on) scheme.onSurface else scheme.outlineVariant, RoundedCornerShape(18.dp))
+                                .tapScale { onIcon(st) }.semantics { contentDescription = st.label; selected = on },
+                            contentAlignment = Alignment.Center,
+                        ) { Image(painterResource(st.preview), null, Modifier.size(50.dp)) }
+                    }
+                }
+                val eff = opacity ?: paletteOf(theme).widgetOpacityPct()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Widget transparency ${100 - eff}%", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+                    if (opacity != null) TextButton(onClick = { onOpacity(null); onOpacityFinished() }) { Text("Reset") }
+                }
+                Slider(
+                    value = (100 - eff) / 100f,
+                    onValueChange = { onOpacity(((1f - it) * 100).roundToInt()) },
+                    onValueChangeFinished = onOpacityFinished,
+                    colors = SliderDefaults.colors(thumbColor = scheme.onSurface, activeTrackColor = scheme.onSurface, inactiveTrackColor = scheme.surfaceContainerHigh),
+                    modifier = Modifier.semantics { contentDescription = "Widget transparency" },
+                )
+                OutlinedButton(onClick = onNotesIcon, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Use Notes app icon") }
+            }
+        }
+    }
+
+    if (editName) {
+        var v by remember { mutableStateOf(name) }
+        AlertDialog(
+            onDismissRequest = { editName = false },
+            title = { Text("Edit Profile") },
+            text = { OutlinedTextField(v, { v = it }, singleLine = true, label = { Text("Name") }) },
+            confirmButton = { TextButton(onClick = { if (v.isNotBlank()) onName(v.trim()); editName = false }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { editName = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+/* ================= TASK DETAIL ================= */
+

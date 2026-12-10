@@ -5,13 +5,13 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingTop="5dp"
-    android:paddingBottom="5dp">
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp">
 
     <ViewFlipper
         android:id="@+id/flip"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
         android:inAnimation="@anim/w_check_in"
         android:outAnimation="@anim/w_check_out">
 
@@ -34,9 +34,9 @@
 
     <ImageView
         android:id="@+id/dot"
-        android:layout_width="5dp"
-        android:layout_height="5dp"
-        android:layout_marginStart="9dp"
+        android:layout_width="4dp"
+        android:layout_height="4dp"
+        android:layout_marginStart="8dp"
         android:contentDescription="@null"
         android:src="@drawable/w_dot" />
 
@@ -44,11 +44,21 @@
         android:id="@+id/t"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="9dp"
+        android:layout_marginStart="8dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textSize="14sp" />
+        android:textSize="13sp" />
+
+    <Chronometer
+        android:id="@+id/cd"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:countDown="true"
+        android:includeFontPadding="false"
+        android:textSize="9.5sp"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/tm"
@@ -56,6 +66,6 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="6dp"
         android:includeFontPadding="false"
-        android:textSize="10sp"
+        android:textSize="9.5sp"
         android:visibility="gone" />
 </LinearLayout>
