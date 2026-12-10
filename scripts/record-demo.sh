@@ -29,25 +29,40 @@ focus_now() {
   adb shell dumpsys window 2>/dev/null | grep -m1 -E 'mCurrentFocus|mFocusedApp' | tr -d '\r'
 }
 
-wait_foreground() { # waits until the app owns the focused window
-  local i f
-  for i in $(seq 1 25); do
-    f=$(focus_now)
-    case "$f" in
-      *"$PKG"*) echo "foreground: $f"; return 0 ;;
-    esac
+# The window-focus line is not reliable on a cold emulator (a first launch can take
+# 20-40 s while the APK is dexopted, and the focus line can still name the launcher
+# while the app is already drawing). What the taps actually need is the app's own UI
+# hierarchy, so wait for that instead.
+ui_has_app() {
+  adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q "package=\"$PKG\""
+}
+
+wait_ui() { # waits until the app's own UI is the thing on screen
+  local i
+  for i in $(seq 1 60); do
+    if ui_has_app; then
+      echo "app UI on screen after ${i} checks"
+      adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+      return 0
+    fi
     sleep 1
   done
-  echo "APP NEVER REACHED FOREGROUND (last focus: ${f:-unknown})"
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  echo "APP UI NEVER APPEARED (last focus: $(focus_now))"
   adb pull /sdcard/ui.xml "$OUT/ui-not-foreground.xml" >/dev/null 2>&1
   return 1
 }
 
-launch() { # cold start the app and confirm it is on screen
+launch() { # cold start the app and confirm its UI is on screen
   adb shell am force-stop $PKG >/dev/null 2>&1
-  adb shell am start -n "$LAUNCH" 2>&1 | tail -2
-  wait_foreground || { adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; wait_foreground; }
+  adb shell am start -W -n "$LAUNCH" 2>&1 | tail -3
+  wait_ui && return 0
+  echo "retrying with the launcher intent"
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  wait_ui && return 0
+  adb shell am start -W -n "$LAUNCH" 2>&1 | tail -3
+  wait_ui
 }
 
 adb wait-for-device
@@ -133,8 +148,8 @@ adb shell rm -f /sdcard/demo.mp4
 adb shell screenrecord --time-limit 80 --size 720x1600 --bit-rate 6000000 /sdcard/demo.mp4 &
 REC=$!
 sleep 2
-adb shell am start -n "$LAUNCH" >/dev/null          # cold start: splash plays
-wait_foreground || FAILED=$((FAILED+1))
+adb shell am start -W -n "$LAUNCH" >/dev/null 2>&1  # cold start: splash plays
+wait_ui || FAILED=$((FAILED+1))
 sleep 4                                             # splash + cards enter
 sleep 3                                             # let the home settle
 tap content-desc "New task" || FAILED=$((FAILED+1)); sleep 2    # sheet rises
