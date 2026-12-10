@@ -1,23 +1,55 @@
 #!/usr/bin/env bash
 # Records a real screen recording of the debug APK on a running emulator.
 # Order: cold launch (splash) -> cards enter -> open add sheet -> type -> save -> complete the task.
-# Whole run is ~45 s. Output: demo.mp4 (and ui dumps on failure) in $OUT (default ./demo-out).
+# Whole run is ~50 s. Output: demo.mp4 (and ui dumps on failure) in $OUT (default ./demo-out).
+# Exits non-zero if the app never reaches the foreground or a tap target is missing, so a
+# broken recording can never be published as a good one.
 set -u
 PKG=com.abdullah.glasstodo
+# MainActivity is android:exported="false"; the launcher entry point is the enabled
+# activity-alias .IconGt, so adb must start that component, not .MainActivity.
+LAUNCH=$PKG/.IconGt
 APK=${APK:-app/build/outputs/apk/debug/GlassTodo-debug.apk}
 OUT=${OUT:-demo-out}
+FAILED=0
 mkdir -p "$OUT"
 [ -f "$APK" ] || APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+echo "APK: $APK"
+
+focus_now() {
+  adb shell dumpsys window 2>/dev/null | grep -m1 -E 'mCurrentFocus|mFocusedApp' | tr -d '\r'
+}
+
+wait_foreground() { # waits until the app owns the focused window
+  local i f
+  for i in $(seq 1 25); do
+    f=$(focus_now)
+    case "$f" in
+      *"$PKG"*) echo "foreground: $f"; return 0 ;;
+    esac
+    sleep 1
+  done
+  echo "APP NEVER REACHED FOREGROUND (last focus: ${f:-unknown})"
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml "$OUT/ui-not-foreground.xml" >/dev/null 2>&1
+  return 1
+}
+
+launch() { # cold start the app and confirm it is on screen
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  adb shell am start -n "$LAUNCH" 2>&1 | tail -2
+  wait_foreground || { adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; wait_foreground; }
+}
 
 adb wait-for-device
 adb shell input keyevent 82 >/dev/null 2>&1 || true
 adb shell settings put global window_animation_scale 1
 adb shell settings put global transition_animation_scale 1
 adb shell settings put global animator_duration_scale 1
-adb install -r "$APK"
+adb install -r "$APK" || { echo "install failed"; exit 1; }
 
 # --- seed a few tasks (first launch creates the prefs dir, then we overwrite and relaunch) ---
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1 || adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
+launch || { echo "app did not start; aborting before recording"; exit 1; }
 sleep 5
 adb shell am force-stop $PKG
 TODAY=$(adb shell date +%F | tr -d '\r')
@@ -35,7 +67,9 @@ xml = '<?xml version=\'1.0\' encoding=\'utf-8\' standalone=\'yes\' ?>\n<map>\n  
 open("/tmp/todo_prefs.xml", "w", encoding="utf-8").write(xml)
 PY
 adb push /tmp/todo_prefs.xml /data/local/tmp/todo_prefs.xml >/dev/null
-adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/todo_prefs.xml shared_prefs/todo_prefs.xml'"
+adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/todo_prefs.xml shared_prefs/todo_prefs.xml'" \
+  || echo "WARN: seeding the task list failed"
+echo "seeded prefs: $(adb shell "run-as $PKG cat shared_prefs/todo_prefs.xml" 2>/dev/null | wc -c) bytes"
 
 # --- helpers: tap by visible text / content description using uiautomator bounds ---
 center() { # $1 = attr (text|content-desc) $2 = value
@@ -58,7 +92,11 @@ PY
 }
 tap() { # $1 attr $2 value
   local xy
-  xy=$(UIX="$OUT/ui.xml" center "$1" "$2") || { echo "NOT FOUND: $1=$2"; cp "$OUT/ui.xml" "$OUT/ui-missing-$(echo "$2" | tr -c 'A-Za-z0-9' _).xml" 2>/dev/null; return 1; }
+  xy=$(UIX="$OUT/ui.xml" center "$1" "$2") || {
+    echo "NOT FOUND: $1=$2"
+    cp "$OUT/ui.xml" "$OUT/ui-missing-$(echo "$2" | tr -c 'A-Za-z0-9' _).xml" 2>/dev/null
+    return 1
+  }
   adb shell input tap $xy
 }
 
@@ -67,17 +105,25 @@ adb shell rm -f /sdcard/demo.mp4
 adb shell screenrecord --time-limit 55 --size 720x1600 --bit-rate 6000000 /sdcard/demo.mp4 &
 REC=$!
 sleep 2
-adb shell am start -n $PKG/.MainActivity >/dev/null          # cold start: splash plays
-sleep 4                                                         # splash + cards enter
-sleep 3                                                         # let the home settle
-tap content-desc "New task"; sleep 2                            # sheet rises
-adb shell input text "Call%sthe%sdentist"; sleep 2             # sheet auto-focuses the name field
-tap text "Save"; sleep 3                                        # new card enters
-tap text "Call the dentist"; sleep 2                            # task detail
-tap text "Mark done"; sleep 3                                   # completes
-tap text "All lists"; sleep 3                                   # All Lists tab
-sleep 20                                                        # tail so nothing is cut off
+adb shell am start -n "$LAUNCH" >/dev/null          # cold start: splash plays
+wait_foreground || FAILED=$((FAILED+1))
+sleep 4                                             # splash + cards enter
+sleep 3                                             # let the home settle
+tap content-desc "New task" || FAILED=$((FAILED+1)); sleep 2    # sheet rises
+adb shell input text "Call%sthe%sdentist"; sleep 2              # sheet auto-focuses the name field
+tap text "Save" || FAILED=$((FAILED+1)); sleep 3                # new card enters
+tap text "Call the dentist" || FAILED=$((FAILED+1)); sleep 2    # task detail
+tap text "Mark done" || FAILED=$((FAILED+1)); sleep 3           # completes
+tap text "All lists" || FAILED=$((FAILED+1)); sleep 3           # All Lists tab
+sleep 20                                            # tail so nothing is cut off
 wait $REC
 adb pull /sdcard/demo.mp4 "$OUT/demo.mp4"
 ls -la "$OUT"
-test -s "$OUT/demo.mp4"
+{
+  echo "failed_tap_targets=$FAILED"
+  echo "seeded_cards_visible=$(grep -c 'Fix widget refresh bug' "$OUT/ui.xml" 2>/dev/null || echo 0)"
+} > "$OUT/notes.txt"
+cat "$OUT/notes.txt"
+test -s "$OUT/demo.mp4" || { echo "no video was pulled"; exit 1; }
+[ "$FAILED" -eq 0 ] || { echo "$FAILED step(s) failed; see ui-missing-*.xml"; exit 1; }
+echo "demo recorded"
