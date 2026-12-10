@@ -2,6 +2,16 @@ package com.abdullah.glasstodo
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -120,15 +130,21 @@ fun GtMark(s: Dp, modifier: Modifier = Modifier) {
 @Composable
 fun Donut(p: Float, dia: Dp = 72.dp) {
     val scheme = MaterialTheme.colorScheme
+    // الرينج بيتحرك لرقمه الجديد بسبرينج ناعم بدل ما ينط
+    val a by animateFloatAsState(
+        p.coerceIn(0f, 1f),
+        spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessLow),
+        label = "ring",
+    )
     Box(Modifier.size(dia), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val sw = 6.dp.toPx()
             val d = Size(size.width - sw, size.height - sw)
             val tl = Offset(sw / 2, sw / 2)
             drawArc(scheme.surfaceContainerHigh, 0f, 360f, false, tl, d, style = Stroke(sw))
-            if (p > 0f) drawArc(scheme.secondary, -90f, 360f * p.coerceIn(0f, 1f), false, tl, d, style = Stroke(sw, cap = StrokeCap.Round))
+            if (a > 0f) drawArc(scheme.secondary, -90f, 360f * a, false, tl, d, style = Stroke(sw, cap = StrokeCap.Round))
         }
-        Text("${(p * 100).toInt()}%", style = MaterialTheme.typography.labelLarge.forText("0"), color = scheme.onSurface)
+        Text("${(a * 100).toInt()}%", style = MaterialTheme.typography.labelLarge.forText("0"), color = scheme.onSurface)
     }
 }
 
@@ -180,10 +196,14 @@ fun TagChips(selected: String, onSelect: (String) -> Unit, modifier: Modifier = 
     ) {
         Tags.all.forEach { (tag, label) ->
             val on = tag == selected
+            // الاختيار بييجي بسبرينج خفيف: الخلفية بتدخل والكبسولة بتكبر شوية وترجع
+            val bg by animateColorAsState(if (on) scheme.surfaceContainerHigh else Color.Transparent, tween(160), label = "chipbg")
+            val pop by animateFloatAsState(if (on) 1.05f else 1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "chippop")
             Row(
                 Modifier
+                    .graphicsLayer { scaleX = pop; scaleY = pop }
                     .clip(RoundedCornerShape(50))
-                    .background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
+                    .background(bg)
                     .tapScale { onSelect(if (on) "" else tag) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -264,6 +284,21 @@ fun TactoBottomBar(tab: Int, onTab: (Int) -> Unit, onAdd: () -> Unit) {
             color = scheme.surfaceContainer,
             shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
         ) {
+            // مؤشر بيتزحلق بين التابات بدل ما ينور ويطفي
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val fr = when (tab) { 0 -> 0.5f; 1 -> 1.5f; 2 -> 2.65f; else -> 3.8f } / 4.3f
+            val ind by animateFloatAsState(if (rtl) 1f - fr else fr, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow), label = "navind")
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val w = maxWidth
+                Box(
+                    Modifier
+                        .offset(x = w * ind - 9.dp, y = 0.dp)
+                        .padding(top = 40.dp)
+                        .size(width = 18.dp, height = 3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(scheme.onSurface.copy(alpha = 0.85f)),
+                )
+            }
             Row(Modifier.padding(top = 14.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
                 @Composable
                 fun RowScope.slot(i: Int, icon: ImageVector, label: String) {

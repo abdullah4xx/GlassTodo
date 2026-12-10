@@ -2,6 +2,8 @@ package com.abdullah.glasstodo
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -47,7 +49,7 @@ private val BottomClear = 150.dp // الشريط السفلي + الـ FAB، ع�
 
 /* ================= HOME ================= */
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun HomeTab(
     items: List<Todo>,
@@ -58,6 +60,8 @@ fun HomeTab(
     onRetry: () -> Unit,
     onSetup: () -> Unit,
     onRefresh: (done: () -> Unit) -> Unit,
+    onToggle: (Todo) -> Unit,
+    onDelete: (Todo) -> Unit,
     onOpen: (Todo) -> Unit,
     onViewAll: () -> Unit,
 ) {
@@ -66,6 +70,14 @@ fun HomeTab(
     var tag by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
+
+    val listState = rememberLazyListState()
+    val collapse by remember {
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex > 1) 1f
+            else (listState.firstVisibleItemScrollOffset / 200f).coerceIn(0f, 1f)
+        }
+    }
 
     val hour = java.time.LocalTime.now().hour
     val greet = when { hour < 12 -> "Good Morning"; hour < 17 -> "Good Afternoon"; else -> "Good Evening" }
@@ -77,8 +89,9 @@ fun HomeTab(
     RefreshBox(onRefresh) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = BottomClear),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        state = listState,
+        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = BottomClear),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -103,11 +116,18 @@ fun HomeTab(
             }
         }
         item {
+            // العنوان بيكبر ويصغر مع السكرول، فالمساحة بتفضل للمهام
+            val size = (40f - 16f * collapse).sp
             Text(
                 "Simplify\nYour Task ✏️",
-                Modifier.padding(top = 16.dp, bottom = 12.dp),
-                style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Light),
-                color = scheme.onSurface,
+                Modifier.padding(top = (16f - 10f * collapse).dp, bottom = (12f - 6f * collapse).dp),
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontSize = size,
+                    lineHeight = (size.value * 1.15f).sp,
+                    fontWeight = FontWeight.Light,
+                    letterSpacing = (-0.2f + 0.1f * collapse).sp,
+                ),
+                color = scheme.onSurface.copy(alpha = 1f - 0.25f * collapse),
             )
         }
         item { WeekStrip(today, selected) { selected = it } }
@@ -122,7 +142,34 @@ fun HomeTab(
             item { EmptyState() }
         } else {
             itemsIndexed(dayItems, key = { _, t -> t.id }) { i, t ->
-                TaskCard(t, onClick = { onOpen(t) }, modifier = Modifier.animateItemPlacement().staggerIn(t.id, i))
+                // يمين = خلصت، شمال = اتمسحت (مع تراجع)
+                val st = rememberSwipeToDismissBoxState(
+                    confirmValueChange = { v ->
+                        when (v) {
+                            SwipeToDismissBoxValue.StartToEnd -> { onToggle(t); false }
+                            SwipeToDismissBoxValue.EndToStart -> { onDelete(t); false }
+                            else -> false
+                        }
+                    }
+                )
+                SwipeToDismissBox(
+                    state = st,
+                    backgroundContent = {
+                        val dir = st.dismissDirection
+                        val bg = when (dir) {
+                            SwipeToDismissBoxValue.StartToEnd -> Color(0xFF2E7D32)
+                            SwipeToDismissBoxValue.EndToStart -> Color(0xFFC62828)
+                            else -> Color.Transparent
+                        }
+                        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(bg).padding(horizontal = 22.dp)) {
+                            if (dir == SwipeToDismissBoxValue.StartToEnd)
+                                Icon(Icons.Outlined.Check, "Complete", Modifier.align(Alignment.CenterStart), tint = Color.White)
+                            if (dir == SwipeToDismissBoxValue.EndToStart)
+                                Icon(Icons.Outlined.Delete, "Delete", Modifier.align(Alignment.CenterEnd), tint = Color.White)
+                        }
+                    },
+                    modifier = Modifier.animateItemPlacement().staggerIn(t.id, i),
+                ) { TaskCard(t, onClick = { onOpen(t) }) }
             }
         }
         item {
@@ -151,11 +198,26 @@ fun HomeTab(
 @Composable
 fun EmptyState() {
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(84.dp).clip(RoundedCornerShape(22.dp)).background(scheme.surfaceContainerLow), contentAlignment = Alignment.Center) { Text("🗒️", fontSize = 40.sp) }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).border(1.dp, scheme.outlineVariant, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(6.dp).clip(CircleShape).background(scheme.outlineVariant))
+        }
+        Spacer(Modifier.height(16.dp))
+        Text("Nothing here yet", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
         Spacer(Modifier.height(6.dp))
-        Text("Nothing on your plate", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-        Text("Tap + to add your first task.\nIt shows up on your widget too.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(
+            "Add a task and it shows up here\nand on your widget.",
+            style = MaterialTheme.typography.labelSmall,
+            color = scheme.outline,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            lineHeight = 18.sp,
+        )
     }
 }
 
@@ -191,8 +253,8 @@ fun AllListsTab(
     RefreshBox(onRefresh) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = BottomClear),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = BottomClear),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item { Text("All Lists", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
         item { Segmented(listOf("Ongoing", "Completed"), seg) { seg = it } }
@@ -271,8 +333,8 @@ fun NotificationsTab(items: List<Todo>, today: LocalDate, onRefresh: (done: () -
     RefreshBox(onRefresh) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = BottomClear),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = BottomClear),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item { Text("Notifications", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
         item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Segmented(listOf("All", "Unread"), seg) { seg = it } } }
@@ -346,7 +408,7 @@ fun ProfileTab(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = BottomClear),
+        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = BottomClear),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Text("Profile", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
@@ -438,7 +500,7 @@ fun TaskDetailDialog(t: Todo, onDismiss: () -> Unit, onSaveText: (String) -> Uni
             Text(t.emoji.ifBlank { "📝" }, fontSize = 26.sp); Text("Task")
         } },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), textStyle = MaterialTheme.typography.bodyLarge.forText(text))
                 val tg = Tags.label(t.tag)
                 Text(listOf(t.day().pretty(), tg).filter { it.isNotEmpty() }.joinToString("  ·  "), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
@@ -465,15 +527,12 @@ fun SyncBar(st: SyncStatus, now: Long, onRetry: () -> Unit, onSetup: () -> Unit)
     val warn = Color(0xFFEF5350)
     when {
         !st.configured -> Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().tapScale(onSetup).padding(horizontal = 2.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(Modifier.weight(1f)) {
-                Text("Sync is off", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
-                Text("Tasks added on the web will not show here until you add the API URL and token.", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
-            }
-            Text("Set up", Modifier.clip(RoundedCornerShape(50)).background(scheme.secondaryContainer).tapScale(onSetup).padding(horizontal = 14.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer)
+            Text("Sync is off", style = MaterialTheme.typography.labelSmall, color = scheme.outline)
+            Text("·", style = MaterialTheme.typography.labelSmall, color = scheme.outline)
+            Text("Set up", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
         }
         st.error != null -> Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 10.dp),

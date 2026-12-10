@@ -18,6 +18,7 @@ data class Todo(
     val dueDate: String? = null, // yyyy-MM-dd
     val tag: String = "",        // work | shopping | personal | groceries | ""
     val emoji: String = "",
+    val time: String? = null,   // HH:mm, اختياري
 )
 
 object TodoStore {
@@ -41,6 +42,7 @@ object TodoStore {
                 dueDate = if (o.isNull("dueDate")) null else o.optString("dueDate").ifBlank { null },
                 tag = o.optString("tag", ""),
                 emoji = o.optString("emoji", ""),
+                time = if (o.isNull("time")) null else o.optString("time").ifBlank { null },
             )
         }
     }
@@ -54,6 +56,7 @@ object TodoStore {
                     .put("createdAt", it.createdAt)
                     .put("dueDate", it.dueDate ?: JSONObject.NULL)
                     .put("tag", it.tag).put("emoji", it.emoji)
+                    .put("time", it.time ?: JSONObject.NULL)
             )
         }
         c.getSharedPreferences(PREFS, 0).edit().putString("items", a.toString()).apply()
@@ -74,7 +77,7 @@ object TodoStore {
             when {
                 o == null -> t.copy(updatedAt = now, createdAt = if (t.createdAt == 0L) now else t.createdAt, deleted = false)
                 o.deleted || o.text != t.text || o.done != t.done ||
-                    o.dueDate != t.dueDate || o.tag != t.tag || o.emoji != t.emoji ->
+                    o.dueDate != t.dueDate || o.tag != t.tag || o.emoji != t.emoji || o.time != t.time ->
                     t.copy(updatedAt = now, createdAt = o.createdAt, deleted = false)
                 else -> o
             }

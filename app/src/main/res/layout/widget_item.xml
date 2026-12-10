@@ -5,25 +5,57 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp">
+    android:paddingTop="5dp"
+    android:paddingBottom="5dp">
 
-    <TextView
-        android:id="@+id/c"
-        android:layout_width="28dp"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:includeFontPadding="false"
-        android:text="○"
-        android:textSize="18sp" />
+    <ViewFlipper
+        android:id="@+id/flip"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:inAnimation="@anim/w_check_in"
+        android:outAnimation="@anim/w_check_out">
+
+        <ImageView
+            android:id="@+id/c"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="centerInside"
+            android:src="@drawable/w_ring" />
+
+        <ImageView
+            android:id="@+id/ck"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="centerInside"
+            android:src="@drawable/w_check" />
+    </ViewFlipper>
+
+    <ImageView
+        android:id="@+id/dot"
+        android:layout_width="5dp"
+        android:layout_height="5dp"
+        android:layout_marginStart="9dp"
+        android:contentDescription="@null"
+        android:src="@drawable/w_dot" />
 
     <TextView
         android:id="@+id/t"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="9dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textSize="15sp" />
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/tm"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:includeFontPadding="false"
+        android:textSize="10sp"
+        android:visibility="gone" />
 </LinearLayout>

@@ -6,8 +6,19 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.StrikethroughSpan
 import android.widget.RemoteViews
+import android.util.TypedValue
+import android.view.View
 import android.widget.RemoteViewsService
 import androidx.compose.ui.graphics.toArgb
+
+/** لون هادي لكل تصنيف */
+private fun tagColor(tag: String): Int = when (tag) {
+    "work" -> 0xFF7F9BC4.toInt()
+    "shopping", "groceries" -> 0xFFC4A87F.toInt()
+    "personal" -> 0xFFA98FC4.toInt()
+    "home" -> 0xFF7FC4A8.toInt()
+    else -> 0xFF5A5A60.toInt()
+}
 
 class TodoWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
@@ -28,13 +39,31 @@ class TodoWidgetService : RemoteViewsService() {
         override fun getViewAt(position: Int): RemoteViews {
             val t = items[position]
             val rv = RemoteViews(c.packageName, R.layout.widget_item)
-            rv.setTextViewText(R.id.c, t.emoji.ifBlank { if (t.done) "●" else "○" })
-            rv.setTextColor(R.id.c, (if (t.done) palette.sub else palette.text).toArgb())
+            val done = t.done
+            // دايرة رفيعة، والعلامة بتدخل بأنيميشن (ViewFlipper)
+            rv.setInt(R.id.flip, "setDisplayedChild", if (done) 1 else 0)
+            rv.setInt(R.id.c, "setColorFilter", (if (done) palette.sub else palette.text).toArgb())
+            rv.setInt(R.id.ck, "setColorFilter", palette.text.toArgb())
 
             val s = SpannableString(t.text)
-            if (t.done) s.setSpan(StrikethroughSpan(), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (done) s.setSpan(StrikethroughSpan(), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             rv.setCharSequence(R.id.t, "setText", s)
-            rv.setTextColor(R.id.t, (if (t.done) palette.sub else palette.text).toArgb())
+            rv.setTextColor(R.id.t, (if (done) palette.sub else palette.text).toArgb())
+            // أول مهمة أقوى شوية من الباقي
+            val first = position == 0
+            rv.setTextViewTextSize(R.id.t, TypedValue.COMPLEX_UNIT_SP, if (first) 15.5f else 13.5f)
+
+            // نقطة لون التصنيف
+            rv.setInt(R.id.dot, "setColorFilter", tagColor(t.tag))
+
+            // الوقت بيظهر بس لو المهمة ليها وقت، وعلى نفس السطر
+            if (!t.time.isNullOrBlank()) {
+                rv.setViewVisibility(R.id.tm, View.VISIBLE)
+                rv.setTextViewText(R.id.tm, t.time)
+                rv.setTextColor(R.id.tm, palette.sub.toArgb())
+            } else {
+                rv.setViewVisibility(R.id.tm, View.GONE)
+            }
 
             rv.setOnClickFillInIntent(R.id.item, Intent().putExtra("id", t.id))
             return rv

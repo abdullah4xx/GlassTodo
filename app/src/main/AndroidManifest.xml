@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application
+        android:name=".GtApp"
         android:label="Glass Todo"
         android:icon="@mipmap/ic_gt"
         android:supportsRtl="true"

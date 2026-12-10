@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.toArgb
 
@@ -50,12 +51,16 @@ class TodoWidgetProvider : AppWidgetProvider() {
             rv.setInt(R.id.bg, "setColorFilter", argb or (0xFF shl 24))
             val alpha = TodoStore.opacity(c)?.let { it * 255 / 100 } ?: ((argb ushr 24) and 0xFF)
             rv.setInt(R.id.bg, "setImageAlpha", alpha)
-            val left = items.count { !it.done }
-            rv.setTextViewText(R.id.count, "$left")
-            rv.setTextColor(R.id.count, p.text.toArgb())
-            rv.setTextViewText(R.id.label, if (left == 1) "task left" else "tasks left")
-            rv.setTextColor(R.id.label, p.sub.toArgb())
+            // مفيش عدّاد كبير: القايمة بتاخد المساحة كلها
             rv.setTextColor(R.id.plus, p.text.toArgb())
+            val empty = items.isEmpty()
+            rv.setViewVisibility(R.id.list, if (empty) View.GONE else View.VISIBLE)
+            rv.setViewVisibility(R.id.empty, if (empty) View.VISIBLE else View.GONE)
+            if (empty) {
+                rv.setTextColor(R.id.empty_title, p.text.toArgb())
+                rv.setTextColor(R.id.empty_sub, p.sub.toArgb())
+                rv.setInt(R.id.empty_ring, "setColorFilter", p.sub.toArgb())
+            }
 
             rv.setOnClickPendingIntent(
                 R.id.plus,

@@ -68,7 +68,18 @@ class MainActivity : ComponentActivity() {
         }
         fun delete(t: Todo) {
             Haptics.reject(view)
-            commit(items.filter { it.id != t.id })
+            val before = items
+            commit(before.filter { it.id != t.id })
+            // تراجع: بيرجع القايمة زي ما كانت
+            scope.launch {
+                val r = snackbar.showSnackbar(
+                    message = "Task deleted",
+                    actionLabel = "Undo",
+                    withDismissAction = false,
+                    duration = SnackbarDuration.Short,
+                )
+                if (r == SnackbarResult.ActionPerformed) commit(before)
+            }
         }
         fun refresh(done: () -> Unit) = TodoRepository.sync(ctx.applicationContext) {
             items = TodoStore.load(ctx); done()
@@ -105,6 +116,8 @@ class MainActivity : ComponentActivity() {
                             onRetry = { syncNow() },
                             onSetup = { profileOpen = 1; tab = 3 },
                             onRefresh = ::refresh,
+                            onToggle = ::toggle,
+                            onDelete = ::delete,
                             onOpen = { detail = it.id },
                             onViewAll = { tab = 1 },
                         )

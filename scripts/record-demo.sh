@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Records a real screen recording of the debug APK on a running emulator.
-# Order: cold launch (splash) -> cards enter -> open add sheet -> type -> save -> complete the task.
+# Order: cold launch (splash) -> cards enter -> open add sheet -> type -> save -> complete the task
+#        -> All lists -> swipe a card right (complete) -> swipe another left (delete + undo snackbar).
 # Whole run is ~50 s. Output: demo.mp4 (and ui dumps on failure) in $OUT (default ./demo-out).
 # Exits non-zero if the app never reaches the foreground or a tap target is missing, so a
 # broken recording can never be published as a good one.
@@ -12,6 +13,7 @@ LAUNCH=$PKG/.IconGt
 APK=${APK:-app/build/outputs/apk/debug/GlassTodo-debug.apk}
 OUT=${OUT:-demo-out}
 FAILED=0
+UNDO_SEEN=0
 mkdir -p "$OUT"
 [ -f "$APK" ] || APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
 echo "APK: $APK"
@@ -99,10 +101,22 @@ tap() { # $1 attr $2 value
   }
   adb shell input tap $xy
 }
+swipe_card() { # $1 = card text, $2 = right|left
+  local xy cy x1 x2
+  xy=$(UIX="$OUT/ui.xml" center text "$1") || {
+    echo "SWIPE TARGET NOT FOUND: $1"
+    cp "$OUT/ui.xml" "$OUT/ui-missing-swipe-$(echo "$1" | tr -c 'A-Za-z0-9' _).xml" 2>/dev/null
+    return 1
+  }
+  cy=$(echo "$xy" | awk '{print $2}')
+  if [ "$2" = right ]; then x1=90; x2=650; else x1=650; x2=90; fi
+  echo "swipe $2 on \"$1\" at y=$cy"
+  adb shell input swipe $x1 $cy $x2 $cy 260
+}
 
 # --- record ---
 adb shell rm -f /sdcard/demo.mp4
-adb shell screenrecord --time-limit 55 --size 720x1600 --bit-rate 6000000 /sdcard/demo.mp4 &
+adb shell screenrecord --time-limit 70 --size 720x1600 --bit-rate 6000000 /sdcard/demo.mp4 &
 REC=$!
 sleep 2
 adb shell am start -n "$LAUNCH" >/dev/null          # cold start: splash plays
@@ -115,12 +129,18 @@ tap text "Save" || FAILED=$((FAILED+1)); sleep 3                # new card enter
 tap text "Call the dentist" || FAILED=$((FAILED+1)); sleep 2    # task detail
 tap text "Mark done" || FAILED=$((FAILED+1)); sleep 3           # completes
 tap text "All lists" || FAILED=$((FAILED+1)); sleep 3           # All Lists tab
-sleep 20                                            # tail so nothing is cut off
+swipe_card "Fix widget refresh bug" right || FAILED=$((FAILED+1)); sleep 3   # swipe right completes
+swipe_card "Push GlassTodo release" left || FAILED=$((FAILED+1)); sleep 1    # swipe left deletes
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+grep -q 'text="Undo"' "$OUT/ui.xml" && UNDO_SEEN=1 || UNDO_SEEN=0
+sleep 10                                            # tail: undo snackbar stays on screen
 wait $REC
 adb pull /sdcard/demo.mp4 "$OUT/demo.mp4"
 ls -la "$OUT"
 {
   echo "failed_tap_targets=$FAILED"
+  echo "undo_snackbar=$UNDO_SEEN"
   echo "seeded_cards_visible=$(grep -c 'Fix widget refresh bug' "$OUT/ui.xml" 2>/dev/null || echo 0)"
 } > "$OUT/notes.txt"
 cat "$OUT/notes.txt"

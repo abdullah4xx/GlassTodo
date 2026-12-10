@@ -70,6 +70,18 @@ object TodoRepository {
     }
 
     /** onDone بيتنادى على الـ main thread، نجحت المزامنة أو فشلت (الكاش المحلي بيفضل شغال). */
+    /** نفس المزامنة بس متزامنة، للـ WorkManager (بيشتغل على ثريد مش الـ main). */
+    fun syncBlocking(c: Context): Boolean {
+        if (!isConfigured(c)) return false
+        val res = runCatching { TodoStore.locked { doSync(c) } }
+        val now = System.currentTimeMillis()
+        val p = c.getSharedPreferences(SYNC_PREFS, 0)
+        if (res.isSuccess) p.edit().putLong("last_ok", now).remove("last_err").apply()
+        else p.edit().putString("last_err", explain(res.exceptionOrNull()!!)).apply()
+        TodoWidgetProvider.refresh(c)
+        return res.isSuccess
+    }
+
     fun sync(context: Context, onDone: (Boolean) -> Unit = {}) {
         val c = context.applicationContext
         if (!isConfigured(c)) {
