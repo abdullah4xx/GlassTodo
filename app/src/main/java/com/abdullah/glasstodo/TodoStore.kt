@@ -26,6 +26,8 @@ object TodoStore {
                 tag = o.optString("tag", ""),
                 emoji = o.optString("emoji", ""),
                 time = if (o.isNull("time")) null else o.optString("time").ifBlank { null },
+                durationMin = if (o.isNull("durationMin")) null else o.optInt("durationMin", 0).takeIf { it > 0 },
+                repeat = if (o.isNull("repeat")) null else o.optString("repeat").ifBlank { null },
             )
         }
     }
@@ -40,6 +42,8 @@ object TodoStore {
                     .put("dueDate", it.dueDate ?: JSONObject.NULL)
                     .put("tag", it.tag).put("emoji", it.emoji)
                     .put("time", it.time ?: JSONObject.NULL)
+                    .put("durationMin", it.durationMin ?: JSONObject.NULL)
+                    .put("repeat", it.repeat ?: JSONObject.NULL)
             )
         }
         c.getSharedPreferences(PREFS, 0).edit().putString("items", a.toString()).apply()
@@ -60,7 +64,8 @@ object TodoStore {
             when {
                 o == null -> t.copy(updatedAt = now, createdAt = if (t.createdAt == 0L) now else t.createdAt, deleted = false)
                 o.deleted || o.text != t.text || o.done != t.done ||
-                    o.dueDate != t.dueDate || o.tag != t.tag || o.emoji != t.emoji || o.time != t.time ->
+                    o.dueDate != t.dueDate || o.tag != t.tag || o.emoji != t.emoji || o.time != t.time ||
+                    o.durationMin != t.durationMin || o.repeat != t.repeat ->
                     t.copy(updatedAt = now, createdAt = o.createdAt, deleted = false)
                 else -> o
             }

@@ -6,7 +6,16 @@ Entries are written from the actual commit history, not from plans. Versions wit
 
 ## [Unreleased]
 
-Nothing shipped under 1.6.0 yet. Work in progress on branches: sync diagnostics on the device, a design-token refactor, and Google sign-in.
+Nothing shipped under 1.6.0 yet. Work in progress on branches: sync diagnostics on the device and a design-token refactor.
+
+### Added
+- The `+` button opens an add field at the top of the home screen: it slides in, the keyboard comes up on its own, and the task is created without leaving the list.
+- Checking a task off dissolves its card into dust (the card breaks into cells that crumble and fly off) instead of just fading, and the task moves to the collapsible `Done` section.
+- Tapping a task opens a full edit sheet: name, emoji, category, schedule, time and duration.
+- Scheduling a task: one day, every day, a set number of days, or chosen days of the week.
+- A task's time now raises an on-screen `Due now` bar in the app and a local notification when the app is closed, with a `Mark done` action.
+- The worker stores `time`, `repeat` and `durationMin` (migration `0003`), and keeps them when a client that does not send them (the web page) updates a task.
+
 
 ## [1.5.1] - 2026-12-10
 

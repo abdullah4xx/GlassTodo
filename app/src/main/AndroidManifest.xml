@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- تنبيه المهمة لما معادها يجي -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".GtApp"
@@ -83,6 +87,14 @@
             android:taskAffinity=""
             android:theme="@style/Theme.GlassTodo.Sheet"
             android:windowSoftInputMode="stateVisible|adjustResize" />
+        <receiver android:name=".ReminderReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="com.abdullah.glasstodo.action.DUE" />
+                <action android:name="com.abdullah.glasstodo.action.DONE" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".TodoWidgetProvider" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

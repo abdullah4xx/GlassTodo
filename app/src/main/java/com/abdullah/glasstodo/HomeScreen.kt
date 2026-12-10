@@ -1,11 +1,15 @@
 package com.abdullah.glasstodo
 
-import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,24 +21,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material.icons.outlined.Brush
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,7 +39,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 
 /* ================= HOME ================= */
@@ -57,6 +53,9 @@ fun HomeTab(
     today: LocalDate,
     sync: SyncStatus,
     now: Long,
+    composing: Boolean,
+    onComposingClose: () -> Unit,
+    onCreate: (text: String, emoji: String, tag: String, schedule: Schedule) -> Unit,
     onRetry: () -> Unit,
     onSetup: () -> Unit,
     onRefresh: (done: () -> Unit) -> Unit,
@@ -70,6 +69,10 @@ fun HomeTab(
     var tag by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
+    var showDone by remember { mutableStateOf(false) }
+    var dissolving by remember { mutableStateOf(setOf<String>()) }
+    // الخانة بتفضل مركّبة لحد ما أنيميشن القفل يخلص، وبعدها بتتشال من القايمة
+    var composerMounted by remember { mutableStateOf(composing) }
 
     val listState = rememberLazyListState()
     val collapse by remember {
@@ -79,12 +82,24 @@ fun HomeTab(
         }
     }
 
+    LaunchedEffect(composing) {
+        if (composing) {
+            composerMounted = true
+            listState.animateScrollToItem(0)
+        } else {
+            delay(220)
+            composerMounted = false
+        }
+    }
+
     val hour = java.time.LocalTime.now().hour
     val greet = when { hour < 12 -> "Good Morning"; hour < 17 -> "Good Afternoon"; else -> "Good Evening" }
-    val dayItems = items.filter { it.day(today) == selected && (tag.isEmpty() || it.tag == tag) }
+    val dayAll = items.filter { it.occursOn(selected, today) && (tag.isEmpty() || it.tag == tag) }
         .filter { query.isBlank() || it.text.contains(query, ignoreCase = true) }
-    val total = items.count { it.day(today) == selected }
-    val done = items.count { it.day(today) == selected && it.done }
+    val dayItems = dayAll.filter { !it.done }
+    val doneItems = dayAll.filter { it.done }
+    val total = items.count { it.occursOn(selected, today) }
+    val done = items.count { it.occursOn(selected, today) && it.done }
 
     RefreshBox(onRefresh) {
     LazyColumn(
@@ -103,6 +118,17 @@ fun HomeTab(
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                     Icon(Icons.Outlined.Search, "Search", tint = scheme.onSurface)
                 }
+            }
+        }
+        if (composerMounted) {
+            item(key = "add-field") {
+                InlineAddField(
+                    visible = composing,
+                    initialDate = selected,
+                    initialTag = tag,
+                    onClose = onComposingClose,
+                    onCreate = onCreate,
+                )
             }
         }
         item { SyncBar(sync, now, onRetry, onSetup) }
@@ -142,11 +168,11 @@ fun HomeTab(
             item { EmptyState() }
         } else {
             itemsIndexed(dayItems, key = { _, t -> t.id }) { i, t ->
-                // يمين = خلصت، شمال = اتمسحت (مع تراجع)
+                // يمين = خلصت (الكارت بيدوب)، شمال = اتمسحت (مع تراجع)
                 val st = rememberSwipeToDismissBoxState(
                     confirmValueChange = { v ->
                         when (v) {
-                            SwipeToDismissBoxValue.StartToEnd -> { onToggle(t); false }
+                            SwipeToDismissBoxValue.StartToEnd -> { dissolving = dissolving + t.id; false }
                             SwipeToDismissBoxValue.EndToStart -> { onDelete(t); false }
                             else -> false
                         }
@@ -169,7 +195,38 @@ fun HomeTab(
                         }
                     },
                     modifier = Modifier.animateItemPlacement().staggerIn(t.id, i),
-                ) { TaskCard(t, onClick = { onOpen(t) }) }
+                ) {
+                    TaskCard(
+                        t,
+                        onClick = { onOpen(t) },
+                        dissolving = t.id in dissolving,
+                        onDissolveDone = { dissolving = dissolving - t.id; onToggle(t) },
+                        onCheck = { dissolving = dissolving + t.id },
+                    )
+                }
+            }
+        }
+        if (doneItems.isNotEmpty()) {
+            item(key = "done-header") {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Done · ${doneItems.size}",
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Text(
+                        if (showDone) "Hide" else "Show",
+                        Modifier.tapScale { showDone = !showDone },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (showDone) {
+                items(doneItems, key = { "done-" + it.id }) { t ->
+                    TaskCard(t, onClick = { onOpen(t) }, onCheck = { onToggle(t) })
+                }
             }
         }
         item {
@@ -192,6 +249,54 @@ fun HomeTab(
             }
         }
     }
+    }
+}
+
+/**
+ * شريط "معادها جه": بيطلع من فوق بأنيميشن لما وقت المهمة يوصل، وفيه تعليم خلصت
+ * أو قفل الشريط أو فتح المهمة نفسها.
+ */
+@Composable
+fun DueBanner(
+    t: Todo?,
+    onDone: (Todo) -> Unit,
+    onDismiss: (Todo) -> Unit,
+    onOpen: (Todo) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    var shown by remember { mutableStateOf<Todo?>(null) }
+    LaunchedEffect(t) { if (t != null) shown = t }
+    AnimatedVisibility(
+        visible = t != null,
+        enter = fadeIn(tween(180)) + slideInVertically(tween(240)) { -it },
+        exit = fadeOut(tween(140)) + slideOutVertically(tween(200)) { -it },
+    ) {
+        val task = shown ?: return@AnimatedVisibility
+        Row(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(scheme.surfaceContainerHigh)
+                .tapScale { onOpen(task) }
+                .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(Icons.Outlined.NotificationsActive, null, Modifier.size(20.dp), tint = GtColors.overdue)
+            Column(Modifier.weight(1f)) {
+                TText("Due now", style = MaterialTheme.typography.labelSmall, color = GtColors.overdue)
+                TText(task.text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
+            }
+            Text(
+                "Done",
+                Modifier.clip(RoundedCornerShape(50)).background(scheme.secondaryContainer)
+                    .tapScale { onDone(task) }.padding(horizontal = 12.dp, vertical = 7.dp),
+                style = MaterialTheme.typography.labelLarge.forText("Done"),
+                color = scheme.onSecondaryContainer,
+            )
+            IconButton(onClick = { onDismiss(task) }, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Outlined.Close, "Dismiss", Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
@@ -275,4 +380,3 @@ fun ago(t: Long, now: Long): String {
         else -> Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
     }
 }
-

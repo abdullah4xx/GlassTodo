@@ -1,12 +1,20 @@
 package com.abdullah.glasstodo
 
-import android.content.Context
-import org.json.JSONArray
-import org.json.JSONObject
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 
 /**
  * id: UUID string (old numeric ids are kept as strings).
  * updatedAt / createdAt: epoch millis. deleted: tombstone so deletes can sync.
+ *
+ * repeat: how the task repeats, as a short string so it survives prefs and sync:
+ *   null / ""      يوم واحد بس (dueDate)
+ *   "all"          كل يوم من dueDate ورايح
+ *   "count:N"      عدد أيام محدد من dueDate (N من 2 لـ 60)
+ *   "dow:1,3,5"    أيام محددة من الأسبوع، كل أسبوع (1 = الاتنين … 7 = الحد)
  */
 data class Todo(
     val id: String,
@@ -18,15 +26,103 @@ data class Todo(
     val dueDate: String? = null, // yyyy-MM-dd
     val tag: String = "",        // work | shopping | personal | groceries | ""
     val emoji: String = "",
-    val time: String? = null,   // HH:mm, اختياري
+    val time: String? = null,    // HH:mm, اختياري
+    val durationMin: Int? = null, // مدة المهمة بالدقايق، اختياري
+    val repeat: String? = null,  // شكل التكرار
 )
+
+/* ---------- التكرار ---------- */
+
+object Repeat {
+    const val ALL = "all"
+    const val ONCE = ""
+
+    fun count(n: Int) = "count:${n.coerceIn(2, 60)}"
+    fun days(dows: Collection<Int>): String {
+        val clean = dows.filter { it in 1..7 }.distinct().sorted()
+        return if (clean.isEmpty()) ONCE else "dow:" + clean.joinToString(",")
+    }
+
+    fun countOf(rule: String?): Int? {
+        if (rule == null || !rule.startsWith("count:")) return null
+        return rule.removePrefix("count:").toIntOrNull()?.takeIf { it in 2..60 }
+    }
+
+    fun daysOf(rule: String?): Set<Int> {
+        if (rule == null || !rule.startsWith("dow:")) return emptySet()
+        return rule.removePrefix("dow:").split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it in 1..7 }.toSet()
+    }
+
+    /** وصف قصير للعرض في الكارت والشيت. */
+    fun label(rule: String?): String = when {
+        rule.isNullOrBlank() -> "One day"
+        rule == ALL -> "Every day"
+        countOf(rule) != null -> "${countOf(rule)} days"
+        daysOf(rule).isNotEmpty() -> daysOf(rule).sorted().joinToString(" ") { shortDay(it) }
+        else -> "One day"
+    }
+
+    fun shortDay(dow: Int) = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[(dow - 1).coerceIn(0, 6)]
+    fun day(dow: Int): DayOfWeek = DayOfWeek.of(dow.coerceIn(1, 7))
+}
+
+/* ---------- التكرار على يوم معيّن ---------- */
+
+/**
+ * المهمة بتحصل في اليوم ده ولا لأ.
+ * المهمة من غير تاريخ بتظهر في يوم النهاردة (زي الأول بالظبط).
+ */
+fun Todo.occursOn(date: LocalDate, today: LocalDate = LocalDate.now()): Boolean {
+    val start = parseDate(dueDate) ?: return date == today
+    val rule = repeat.orEmpty()
+    return when {
+        rule.isBlank() -> date == start
+        rule == Repeat.ALL -> !date.isBefore(start)
+        Repeat.countOf(rule) != null -> !date.isBefore(start) && date.isBefore(start.plusDays(Repeat.countOf(rule)!!.toLong()))
+        Repeat.daysOf(rule).isNotEmpty() -> !date.isBefore(start) && date.dayOfWeek.value in Repeat.daysOf(rule)
+        else -> date == start
+    }
+}
+
+/** أول يوم من التكرار (أو النهاردة لو مفيش تاريخ). */
+fun Todo.startDate(today: LocalDate = LocalDate.now()): LocalDate = parseDate(dueDate) ?: today
+
+/** معاد المهمة في يوم معيّن، أو null لو ملهاش وقت. */
+fun Todo.dueAt(date: LocalDate): Long? {
+    val t = time ?: return null
+    return runCatching {
+        date.atTime(LocalTime.parse(t)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }.getOrNull()
+}
 
 /** الوقت المطلوب كـ epoch millis، أو null لو المهمة من غير وقت. */
 fun Todo.dueMillis(): Long? {
-    val t = time ?: return null
-    val d = dueDate ?: java.time.LocalDate.now().toString()
-    return runCatching {
-        java.time.LocalDate.parse(d).atTime(java.time.LocalTime.parse(t))
-            .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-    }.getOrNull()
+    val d = parseDate(dueDate) ?: LocalDate.now()
+    return dueAt(d)
+}
+
+/**
+ * أول معاد للمهمة من لحظة معيّنة، بندوّر 14 يوم قدام. null = مفيش معاد جاي.
+ * بتتستخدم للتنبيه: الألارم بيتظبط على الرقم ده.
+ */
+fun Todo.nextDueAfter(fromMillis: Long, horizonDays: Int = 14): Long? {
+    if (done || deleted || time == null) return null
+    val zone = ZoneId.systemDefault()
+    val from = Instant.ofEpochMilli(fromMillis).atZone(zone).toLocalDate()
+    val today = LocalDate.now(zone)
+    for (i in 0..horizonDays) {
+        val d = from.plusDays(i.toLong())
+        if (!occursOn(d, today)) continue
+        val at = dueAt(d) ?: return null
+        if (at >= fromMillis) return at
+    }
+    return null
+}
+
+/** نص المدة: 45 min / 2 h / 1 h 30 min. */
+fun durationLabel(min: Int?): String = when {
+    min == null || min <= 0 -> "No duration"
+    min < 60 -> "$min min"
+    min % 60 == 0 -> "${min / 60} h"
+    else -> "${min / 60} h ${min % 60} min"
 }

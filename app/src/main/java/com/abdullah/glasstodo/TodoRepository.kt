@@ -163,6 +163,7 @@ object TodoRepository {
         if (res.isSuccess) p.edit().putLong("last_ok", now).remove("last_err").apply()
         else p.edit().putString("last_err", explain(res.exceptionOrNull()!!)).apply()
         TodoWidgetProvider.refresh(c)
+        Reminders.schedule(c)
         return res.isSuccess
     }
 
@@ -190,6 +191,7 @@ object TodoRepository {
                     configured = true,
                 )
                 TodoWidgetProvider.refresh(c)
+                Reminders.schedule(c)
                 onDone(res.isSuccess)
             }
         }
@@ -199,7 +201,8 @@ object TodoRepository {
     private fun doSync(c: Context) {
         val base = baseUrl(c)
         val tk = token(c)
-        val remote = parseList(request(base, tk, "GET", "/todos", null).body)
+        val parsed = parseList(request(base, tk, "GET", "/todos", null).body)
+        val remote = parsed.items
         val remoteById = remote.associateBy { it.id }
 
         // دمج + كتابة تحت نفس القفل بتاع TodoStore
@@ -215,6 +218,8 @@ object TodoRepository {
                     l == null -> merged[id] = r!!
                     r == null -> { merged[id] = l; push.add(l) }
                     l.updatedAt > r.updatedAt -> { merged[id] = l; push.add(l) }
+                    // سيرفر قديم مش بيرجّع الحقول الجديدة: بنحافظ على اللي عندنا بدل ما نضيّعه
+                    id in parsed.withoutExtras -> merged[id] = keepLocalExtras(l, r)
                     else -> merged[id] = r
                 }
             }
@@ -230,6 +235,8 @@ object TodoRepository {
             val body = JSONObject().put("id", t.id).put("text", t.text).put("done", t.done)
                 .put("deleted", t.deleted).put("updatedAt", t.updatedAt).put("createdAt", t.createdAt)
                 .put("dueDate", t.dueDate ?: JSONObject.NULL).put("tag", t.tag).put("emoji", t.emoji)
+                .put("time", t.time ?: JSONObject.NULL).put("repeat", t.repeat ?: JSONObject.NULL)
+                .put("durationMin", t.durationMin ?: JSONObject.NULL)
             request(base, tk, "POST", "/todos", body.toString())
         }
 
@@ -242,23 +249,42 @@ object TodoRepository {
         }
     }
 
-    private fun parseList(json: String): List<Todo> {
+    /** الرد بعد التحليل + معرفات العناصر اللي ردت من سيرفر قديم من غير الحقول الجديدة. */
+    private class Parsed(val items: List<Todo>, val withoutExtras: Set<String>)
+
+    private fun parseList(json: String): Parsed {
         val a = JSONArray(json)
-        return List(a.length()) {
-            val o = a.getJSONObject(it)
-            Todo(
-                id = o.getString("id"),
-                text = o.getString("text"),
-                done = o.getBoolean("done"),
-                updatedAt = o.getLong("updatedAt"),
-                deleted = o.optBoolean("deleted", false),
-                createdAt = o.optLong("createdAt", 0L),
-                dueDate = if (o.isNull("dueDate")) null else o.optString("dueDate").ifBlank { null },
-                tag = o.optString("tag", ""),
-                emoji = o.optString("emoji", ""),
+        val items = ArrayList<Todo>(a.length())
+        val without = HashSet<String>()
+        for (i in 0 until a.length()) {
+            val o = a.getJSONObject(i)
+            val id = o.getString("id")
+            if (!o.has("time") && !o.has("repeat") && !o.has("durationMin")) without.add(id)
+            items.add(
+                Todo(
+                    id = id,
+                    text = o.getString("text"),
+                    done = o.getBoolean("done"),
+                    updatedAt = o.getLong("updatedAt"),
+                    deleted = o.optBoolean("deleted", false),
+                    createdAt = o.optLong("createdAt", 0L),
+                    dueDate = if (o.isNull("dueDate")) null else o.optString("dueDate").ifBlank { null },
+                    tag = o.optString("tag", ""),
+                    emoji = o.optString("emoji", ""),
+                    time = if (o.isNull("time")) null else o.optString("time").ifBlank { null },
+                    durationMin = if (o.isNull("durationMin")) null else o.optInt("durationMin", 0).takeIf { it > 0 },
+                    repeat = if (o.isNull("repeat")) null else o.optString("repeat").ifBlank { null },
+                )
             )
         }
+        return Parsed(items, without)
     }
+
+    private fun keepLocalExtras(l: Todo, r: Todo) = r.copy(
+        time = r.time ?: l.time,
+        repeat = r.repeat ?: l.repeat,
+        durationMin = r.durationMin ?: l.durationMin,
+    )
 
     private fun request(base: String, tk: String, method: String, path: String, body: String?): Resp {
         val url = base.trimEnd('/') + path

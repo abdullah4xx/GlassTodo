@@ -14,7 +14,7 @@ You can expect an acknowledgement within a few days. This is a personal project 
 
 - The Android app in this repository (including the widget and the background sync worker).
 - The Cloudflare Worker and the web page it serves.
-- Credential handling: how the sync token and the Google ID token are stored, sent and cleared.
+- Credential handling: how the sync token is stored, sent and cleared.
 
 ## What is not in scope
 
@@ -24,10 +24,10 @@ You can expect an acknowledgement within a few days. This is a personal project 
 
 ## How the app handles secrets today
 
-- The sync token (or the Google ID token) is stored in the app's private `SharedPreferences` and sent only to the worker URL you configured, in an `Authorization: Bearer` header.
+- The sync token is stored in the app's private `SharedPreferences` and sent only to the worker URL you configured, in an `Authorization: Bearer` header.
 - The web page stores the token in `localStorage` for its own origin and talks only to the same worker.
 - Nothing is logged. There is no analytics and no third-party SDK.
-- The worker compares the token against a secret in constant time, and verifies Google ID tokens (signature, audience, issuer, expiry) before trusting them.
+- The worker compares the token against a secret in constant time.
 
 ## Supported versions
 

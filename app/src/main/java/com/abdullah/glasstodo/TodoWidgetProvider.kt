@@ -24,6 +24,7 @@ class TodoWidgetProvider : AppWidgetProvider() {
             val id = intent.getStringExtra("id") ?: return
             TodoStore.toggle(context, id)
             refresh(context)
+            Reminders.schedule(context)
             val pending = goAsync()
             TodoRepository.sync(context.applicationContext) { pending.finish() }
         }

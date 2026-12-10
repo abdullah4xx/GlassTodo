@@ -23,6 +23,7 @@ class AddTodoActivity : ComponentActivity() {
                                 listOf(Todo(UUID.randomUUID().toString(), value, false, dueDate = due, tag = tag, emoji = emoji, time = at)) + TodoStore.load(activity),
                             )
                             TodoWidgetProvider.refresh(activity.applicationContext)
+                            Reminders.schedule(activity.applicationContext)
                             TodoRepository.sync(activity.applicationContext)
                         }
                         activity.finish()

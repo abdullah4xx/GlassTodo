@@ -56,28 +56,28 @@ footer a:hover{color:var(--text)}
 
   <h2>١. حاجات بتتخزن على جهازك</h2>
   <ul>
-    <li>المهام نفسها: نص المهمة، الإيموجي، التصنيف (شغل/تسوّق/شخصي/بقالة)، تاريخ الاستحقاق، حالة الإنجاز، ووقت آخر تعديل.</li>
+    <li>المهام نفسها: نص المهمة، الإيموجي، التصنيف (شغل/تسوّق/شخصي/بقالة)، تاريخ الاستحقاق، وقت المهمة، مدتها، شكل تكرارها، حالة الإنجاز، ووقت آخر تعديل.</li>
     <li>إعدادات التطبيق: الثيم المختار، وإعدادات الودجت.</li>
-    <li>لو فعّلت المزامنة: رابط الـ Worker، والتوكن (أو الباسورد) اللي كتبته، أو توكن تسجيل الدخول بجوجل لو استخدمته.</li>
+    <li>لو فعّلت المزامنة: رابط الـ Worker، والتوكن (أو الباسورد) اللي كتبته.</li>
   </ul>
   <p>كل ده في مساحة التطبيق الخاصة على الجهاز (SharedPreferences)، ومحدش بيوصله غير التطبيق والودجت. مفيش قاعدة بيانات على الجهاز ولا نسخ احتياطي سحابي من عندنا.</p>
 
-  <h2>٢. المزامنة اختيارية وانت اللي بتشغّلها</h2>
+  <h2>٢. التنبيهات بتتحسب على جهازك</h2>
+  <p>لما تحدد وقت لمهمة، التطبيق بيحسب التنبيه على الجهاز نفسه (AlarmManager) وبيطلّع إشعار محلي. مفيش سيرفر بيبعتلك إشعار، ومفيش أي بيانات بتطلع من الجهاز علشان التنبيه.</p>
+
+  <h2>٣. المزامنة اختيارية وانت اللي بتشغّلها</h2>
   <p>المزامنة مطفية لحد ما تحط رابط Worker وتوكن. الـ Worker ده انت اللي بتنشره، على حساب Cloudflare بتاعك، مع قاعدة D1 بتاعتك. يعني المهام وقتها بتتخزن في حسابك انت، وانت المسؤول عنه؛ احنا معندناش سيرفر ولا قاعدة بيانات بنجمع فيها بيانات المستخدمين.</p>
   <p>الطلبات بتروح على العنوان اللي انت حاططه بس (مثال: <span dir="ltr">https://glasstodo.&lt;حسابك&gt;.workers.dev/todos</span>) ومحمية بتوكن في الهيدر. أي حد معاه التوكن يقدر يقرا المهام، فخليه سر.</p>
 
-  <h2>٣. صفحة الويب</h2>
+  <h2>٤. صفحة الويب</h2>
   <p>نفس الـ Worker بيقدّم صفحة ويب بسيطة. الصفحة دي بتسألك التوكن وبتخزنه في <span dir="ltr">localStorage</span> المتصفح بتاعك، وبتكلم نفس الـ Worker. مفيش كوكيز تتبّع ولا سكربتات من مواقع تانية على الصفحة.</p>
-
-  <h2>٤. تسجيل الدخول بجوجل</h2>
-  <p>لو سجّلت دخول بجوجل، التطبيق بياخد من جوجل توكن تعريف (ID token) فيه بريدك واسمك ومعرّف حسابك. التطبيق بيبعت التوكن للـ Worker بتاعك، والـ Worker بيتأكد منه وبيحفظ معرّف الحساب والبريد والاسم في قاعدة البيانات بتاعتك — وده كل اللي بيوصله. مفيش وصول للبريد ولا للملفات ولا للتقويم، ومفيش أي صلاحية تانية من جوجل.</p>
 
   <h2>٥. اللي مش بنعمله</h2>
   <ul>
     <li>مفيش تحليلات ولا تتبّع ولا إعلانات، ومفيش SDK من طرف تالت جوه التطبيق.</li>
     <li>مفيش بيع ولا مشاركة بيانات مع أي حد.</li>
     <li>مفيش قراءة لجهات الاتصال ولا للموقع ولا للصور ولا لأي حاجة على الجهاز.</li>
-    <li>مفيش رفع لبياناتك لأي مكان غير الـ Worker اللي انت حاططه، وجوجل لو استخدمت تسجيل الدخول.</li>
+    <li>مفيش رفع لبياناتك لأي مكان غير الـ Worker اللي انت حاططه.</li>
   </ul>
 
   <h2>٦. مسح بياناتك</h2>
@@ -85,7 +85,6 @@ footer a:hover{color:var(--text)}
     <li>مهمة واحدة: امسحها من التطبيق — بتتشال من الجهاز، وبتتعلّم كمحذوفة على الـ Worker لو المزامنة شغالة.</li>
     <li>كل حاجة على الجهاز: امسح بيانات التطبيق من إعدادات أندرويد، أو شيل التطبيق.</li>
     <li>كل حاجة على السيرفر: امسح صفوف جدول <span dir="ltr">todos</span> في قاعدة D1 بتاعتك، أو امسح قاعدة البيانات نفسها من لوحة Cloudflare. انت مالك البيانات، فالمسح في إيدك.</li>
-    <li>تسجيل الخروج من جوجل بيمسح التوكن من الجهاز.</li>
   </ul>
 
   <h2>٧. الأطفال والتغييرات والتواصل</h2>
@@ -93,12 +92,12 @@ footer a:hover{color:var(--text)}
 
   <div class="en">
     <h2>English summary</h2>
-    <p>GlassTodo keeps your tasks (text, emoji, category, due date, done state, last edit time) and your app settings in the app's private storage on your device. Nothing leaves the phone unless you turn sync on.</p>
+    <p>GlassTodo keeps your tasks (text, emoji, category, due date, time, duration, repeat rule, done state, last edit time) and your app settings in the app's private storage on your device. Nothing leaves the phone unless you turn sync on.</p>
+    <p>Task reminders are scheduled on the device itself and show as a local notification. No server sends them and nothing leaves the phone to make one work.</p>
     <p>Sync is off by default. When you enable it, the app sends your tasks to a Cloudflare Worker with a D1 database that you deploy yourself, in your own Cloudflare account. The operator of that instance is you; we run no server and collect no user data. Requests go only to the URL you enter and carry your token in a header, so keep that token private.</p>
     <p>The web page served by that same Worker stores your token in your browser's localStorage and talks to the same Worker. There are no tracking cookies and no third-party scripts on it.</p>
-    <p>If you sign in with Google, the app receives an ID token containing your email, name and account id, and sends it to your Worker, which verifies it and stores only that account id, email and name in your database. No Gmail, Drive, Calendar or other Google data is requested or accessed.</p>
     <p>No analytics, no tracking, no ads, no third-party SDKs, no selling or sharing of data, and no access to contacts, location, photos or other device data.</p>
-    <p>To delete data: delete a task in the app (removed locally, marked deleted on your Worker); clear app data or uninstall to remove everything on the device; delete rows in your D1 todos table or drop the database to remove everything on the server; sign out of Google to clear the token on the device.</p>
+    <p>To delete data: delete a task in the app (removed locally, marked deleted on your Worker); clear app data or uninstall to remove everything on the device; delete rows in your D1 todos table or drop the database to remove everything on the server.</p>
     <p>Not directed at children. Questions or deletion requests: open an issue on <a href="https://github.com/abdullah4xx/GlassTodo/issues" target="_blank" rel="noopener">GitHub</a>.</p>
   </div>
 

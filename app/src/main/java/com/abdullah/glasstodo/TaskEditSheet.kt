@@ -1,0 +1,220 @@
+package com.abdullah.glasstodo
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/**
+ * تعديل شامل للمهمة: الاسم، الإيموجي، التصنيف، الجدولة (يوم / كل يوم / عدد أيام / أيام محددة)،
+ * الوقت، المدة، وكمان تعليمها خلصت أو مسحها.
+ *
+ * على الموبايل بيطلع كشيت من تحت، وعلى التابلت/العرضي بيبقى بانل جنب القايمة
+ * (نفس المحتوى بالظبط، [TaskEditPanel]).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TaskEditSheet(
+    t: Todo,
+    onDismiss: () -> Unit,
+    onSave: (Todo) -> Unit,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        TaskEditPanel(t, onDismiss, onSave, onToggle, onDelete, inSheet = true)
+    }
+}
+
+/** البانل نفسه: بيستخدم جوه الشيت على الموبايل، وكمحتوى البانل اليمين على الشاشات الواسعة. */
+@Composable
+fun TaskEditPanel(
+    t: Todo,
+    onDismiss: () -> Unit,
+    onSave: (Todo) -> Unit,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit,
+    inSheet: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    var text by remember(t.id) { mutableStateOf(t.text) }
+    var emoji by remember(t.id) { mutableStateOf(t.emoji.ifBlank { Emojis.first() }) }
+    var tag by remember(t.id) { mutableStateOf(t.tag) }
+    var schedule by remember(t.id) { mutableStateOf(t.toSchedule()) }
+    var emojiOpen by remember { mutableStateOf(false) }
+    val fmt = remember { DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH) }
+
+    fun save() {
+        if (text.isBlank()) return
+        onSave(t.withSchedule(schedule).copy(text = text.trim(), emoji = emoji, tag = tag))
+    }
+
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .then(if (inSheet) Modifier.imePadding().navigationBarsPadding() else Modifier.imePadding())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TText(
+                "Edit task",
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                color = scheme.onSurface,
+            )
+            if (!inSheet) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Outlined.Close, "Close", Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(scheme.surfaceContainerHigh)
+                    .tapScale { emojiOpen = !emojiOpen },
+                contentAlignment = Alignment.Center,
+            ) { Text(emoji, fontSize = 26.sp) }
+            TextField(
+                value = text,
+                onValueChange = { text = it },
+                textStyle = MaterialTheme.typography.bodyLarge.forText(text),
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = scheme.surfaceContainerHigh,
+                    unfocusedContainerColor = scheme.surfaceContainerHigh,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        if (emojiOpen) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Emojis.forEach { e ->
+                    Box(
+                        Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+                            .background(if (e == emoji) scheme.surfaceContainerHigh else scheme.surfaceContainerLow)
+                            .tapScale { emoji = e; emojiOpen = false },
+                        contentAlignment = Alignment.Center,
+                    ) { Text(e, fontSize = 22.sp) }
+                }
+            }
+        }
+
+        SectionLabel("Category")
+        TagChips(tag, { tag = it })
+
+        ScheduleEditor(schedule) { schedule = it }
+
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            TText(
+                "Created " + Instant.ofEpochMilli(if (t.createdAt == 0L) t.updatedAt else t.createdAt)
+                    .atZone(ZoneId.systemDefault()).format(fmt),
+                style = MaterialTheme.typography.labelSmall, color = scheme.outline,
+            )
+            TText(
+                if (t.done) "Done" else "Not done yet",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (t.done) scheme.onSurfaceVariant else scheme.outline,
+                textDecoration = if (t.done) TextDecoration.LineThrough else null,
+            )
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = { onToggle(); onDismiss() },
+                Modifier.weight(1f).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp),
+            ) { Text(if (t.done) "Mark undone" else "Mark done") }
+            OutlinedButton(
+                onClick = { onDelete(); onDismiss() },
+                Modifier.weight(1f).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp),
+            ) { Text("Delete", color = GtColors.overdue) }
+        }
+
+        Button(
+            onClick = { save() },
+            enabled = text.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = scheme.surfaceContainerHigh, contentColor = scheme.onSurface),
+        ) { Text("Save changes") }
+
+        Spacer(Modifier.height(10.dp))
+    }
+}
+
+/** اللي بيبان في البانل اليمين على الشاشات الواسعة لما مفيش مهمة مفتوحة. */
+@Composable
+fun EmptyDetailPane() {
+    val scheme = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(
+                Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(scheme.outlineVariant))
+            }
+            TText("Nothing selected", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+            TText(
+                "Tap a task to edit it here.",
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.outline,
+            )
+        }
+    }
+}

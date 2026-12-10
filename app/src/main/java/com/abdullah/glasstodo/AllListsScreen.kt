@@ -62,9 +62,10 @@ fun AllListsTab(
     var seg by remember { mutableIntStateOf(0) }
     var tag by remember { mutableStateOf("") }
     val shown = items.filter { (if (seg == 0) !it.done else it.done) && (tag.isEmpty() || it.tag == tag) }
-    val todayList = shown.filter { it.day(today) <= today }
-    val weekList = shown.filter { it.day(today) > today && it.day(today) <= today.plusDays(7) }
-    val later = shown.filter { it.day(today) > today.plusDays(7) }
+    val todayList = shown.filter { it.startDate(today) <= today }
+    val weekList = shown.filter { it.startDate(today) > today && it.startDate(today) <= today.plusDays(7) }
+    val later = shown.filter { it.startDate(today) > today.plusDays(7) }
+    var dissolving by remember { mutableStateOf(setOf<String>()) }
 
     RefreshBox(onRefresh) {
     LazyColumn(
@@ -84,7 +85,7 @@ fun AllListsTab(
                 val state = rememberSwipeToDismissBoxState(
                     confirmValueChange = { v ->
                         when (v) {
-                            SwipeToDismissBoxValue.StartToEnd -> { onToggle(t); false }
+                            SwipeToDismissBoxValue.StartToEnd -> { dissolving = dissolving + t.id; false }
                             SwipeToDismissBoxValue.EndToStart -> { onDelete(t); true }
                             else -> false
                         }
@@ -107,7 +108,16 @@ fun AllListsTab(
                         }
                     },
                     modifier = Modifier.animateItemPlacement().staggerIn(t.id, idx),
-                ) { TaskCard(t, onClick = { onOpen(t) }, showEdit = true) }
+                ) {
+                    TaskCard(
+                        t,
+                        onClick = { onOpen(t) },
+                        showEdit = true,
+                        dissolving = t.id in dissolving,
+                        onDissolveDone = { dissolving = dissolving - t.id; onToggle(t) },
+                        onCheck = { dissolving = dissolving + t.id },
+                    )
+                }
             }
         }
         section("Today", todayList)

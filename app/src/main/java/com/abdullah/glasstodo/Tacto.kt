@@ -9,11 +9,13 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -21,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
@@ -31,6 +34,8 @@ import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -219,48 +224,79 @@ fun TagChips(selected: String, onSelect: (String) -> Unit, modifier: Modifier = 
 /* ---------- task card ---------- */
 
 @Composable
-fun TaskCard(t: Todo, onClick: () -> Unit, modifier: Modifier = Modifier, showEdit: Boolean = false) {
+fun TaskCard(
+    t: Todo,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showEdit: Boolean = false,
+    dissolving: Boolean = false,
+    onDissolveDone: () -> Unit = {},
+    onCheck: (() -> Unit)? = null,
+) {
     val scheme = MaterialTheme.colorScheme
+    val seed = remember(t.id) { t.id.hashCode() }
+    val dustP = rememberDustProgress(dissolving, onDissolveDone)
+    val cell = with(LocalDensity.current) { 2.2.dp.toPx() }
     Box(
         modifier
             .fillMaxWidth()
-            .height(80.dp)
+            .height(84.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(scheme.surfaceContainerLow)
+            .dust(dustP, seed, scheme.onSurfaceVariant, cell)
             .tapScale(onClick)
             .padding(12.dp)
     ) {
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(56.dp).clip(RoundedCornerShape(13.dp)).background(scheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-                Text(t.emoji.ifBlank { "📝" }, fontSize = 28.sp)
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(scheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+                Text(t.emoji.ifBlank { "📝" }, fontSize = 26.sp)
             }
-            TText(
-                t.text,
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyLarge,
-                color = animateColorAsState(if (t.done) scheme.outline else scheme.onSurface, tween(220), label = "c").value,
-                maxLines = 1,
-                textDecoration = if (t.done) TextDecoration.LineThrough else null,
-            )
-        }
-        Row(Modifier.align(Alignment.BottomEnd).padding(end = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            val target = t.dueMillis()
-            if (target != null) {
-                val now = LocalNow.current
-                val late = isOverdue(target, now)
-                Text(
-                    countdownText(target, now),
-                    style = MaterialTheme.typography.labelSmall.forText("0"),
-                    color = if (late) GtColors.overdue else scheme.onSurfaceVariant,
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                TText(
+                    t.text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = animateColorAsState(if (t.done) scheme.outline else scheme.onSurface, tween(220), label = "c").value,
+                    maxLines = 1,
+                    textDecoration = if (t.done) TextDecoration.LineThrough else null,
                 )
-                Text("·", style = MaterialTheme.typography.labelSmall, color = scheme.outline)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val meta = buildList {
+                        add(t.day().pretty())
+                        if (t.time != null) add(t.time)
+                        if (!t.repeat.isNullOrBlank()) add(Repeat.label(t.repeat))
+                    }.joinToString("  ·  ")
+                    TText(meta, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = scheme.outline, maxLines = 1)
+                    val target = t.dueMillis()
+                    if (target != null) {
+                        val now = LocalNow.current
+                        val late = isOverdue(target, now)
+                        Text(
+                            countdownText(target, now),
+                            style = MaterialTheme.typography.labelSmall.forText("0"),
+                            color = if (late) GtColors.overdue else scheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
-            Icon(Icons.Outlined.CalendarMonth, null, Modifier.size(11.dp), tint = scheme.outline)
-            Text(t.day().pretty(), style = MaterialTheme.typography.labelSmall.forText("0"), color = scheme.outline)
+            if (onCheck != null) CheckRing(t.done, onCheck)
+            else if (showEdit) {
+                Text("Edit", style = MaterialTheme.typography.labelMedium.forText("a"), color = scheme.outline)
+            }
         }
-        if (showEdit) {
-            Text("Edit", Modifier.align(Alignment.TopEnd).padding(end = 2.dp), style = MaterialTheme.typography.labelMedium.forText("a"), color = scheme.outline)
-        }
+    }
+}
+
+/** دايرة صغيرة على يمين الكارت: دوسة واحدة بتعلّم المهمة خلصت، والكارت بيتحوّل لغبار. */
+@Composable
+fun CheckRing(done: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier.size(30.dp).clip(CircleShape)
+            .border(1.5.dp, if (done) scheme.secondary else scheme.outline, CircleShape)
+            .tapScale(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (done) Icon(Icons.Outlined.Check, "Done", Modifier.size(16.dp), tint = scheme.secondary)
     }
 }
 
@@ -336,5 +372,38 @@ fun TactoBottomBar(tab: Int, onTab: (Int) -> Unit, onAdd: () -> Unit) {
                 .clip(CircleShape).background(scheme.secondaryContainer).tapScale(onAdd),
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Outlined.Add, "New task", Modifier.size(26.dp), tint = scheme.onSecondaryContainer) }
+    }
+}
+
+/* ---------- navigation rail for tablets and landscape ---------- */
+
+/**
+ * على الشاشات الواسعة الشريط السفلي بيبقى غلط، فالتنقل بيبقى ريل على الشمال،
+ * وزرار الإضافة فوقه في نفس مكانه الوظيفي.
+ */
+@Composable
+fun TactoNavRail(tab: Int, onTab: (Int) -> Unit, onAdd: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    NavigationRail(
+        containerColor = scheme.surfaceContainer,
+        header = {
+            Box(
+                Modifier.padding(top = 8.dp, bottom = 12.dp).size(56.dp)
+                    .clip(CircleShape).background(scheme.secondaryContainer).tapScale(onAdd),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Outlined.Add, "New task", Modifier.size(24.dp), tint = scheme.onSecondaryContainer) }
+        },
+    ) {
+        @Composable
+        fun rail(i: Int, icon: ImageVector, label: String) = NavigationRailItem(
+            selected = tab == i,
+            onClick = { onTab(i) },
+            icon = { Icon(icon, null, Modifier.size(24.dp)) },
+            label = { Text(label, style = MaterialTheme.typography.labelSmall.forText("a"), maxLines = 1) },
+        )
+        rail(0, Icons.Outlined.Home, "Home")
+        rail(1, Icons.AutoMirrored.Outlined.List, "All lists")
+        rail(2, Icons.Outlined.Notifications, "Alerts")
+        rail(3, Icons.Outlined.Person, "Profile")
     }
 }
