@@ -25,6 +25,35 @@ data class SyncStatus(
     val configured: Boolean = true,
 )
 
+/** نتيجة اختبار الاتصال: سبب واحد واضح، وكود الـ HTTP معاه مش تخمين. */
+sealed class ConnectionResult {
+    data class Ok(val code: Int) : ConnectionResult()
+    data class InvalidUrl(val reason: String) : ConnectionResult()
+    data object NoInternet : ConnectionResult()
+    data object Timeout : ConnectionResult()
+    data class Unauthorized(val code: Int) : ConnectionResult()
+    data class NotFound(val code: Int) : ConnectionResult()
+    data class ServerMisconfigured(val code: Int) : ConnectionResult()
+    data class ServerError(val code: Int) : ConnectionResult()
+    data class Unexpected(val code: Int) : ConnectionResult()
+    data object NotJson : ConnectionResult()
+    data class Failed(val reason: String) : ConnectionResult()
+
+    fun text(): String = when (this) {
+        is Ok -> "متصل ✓ (HTTP $code)"
+        is InvalidUrl -> "رابط غلط: $reason"
+        NoInternet -> "مفيش إنترنت أو اسم السيرفر مش موجود (DNS)"
+        Timeout -> "السيرفر ماردّش في 10 ثواني"
+        is Unauthorized -> "الباسورد/التوكن غلط (HTTP $code)"
+        is NotFound -> "مفيش API على المسار ده (HTTP $code)"
+        is ServerMisconfigured -> "سيرفر المزامنة مش بيرد صح (HTTP $code): بيرد بصفحة مش API، اتأكد إن الـ Worker منشور بكوده"
+        is ServerError -> "خطأ في السيرفر (HTTP $code)"
+        is Unexpected -> "رد غير متوقع (HTTP $code)"
+        NotJson -> "الرد مش JSON: العنوان بيرد بصفحة عادية مش API"
+        is Failed -> "مش عارف يوصل: $reason"
+    }
+}
+
 object TodoRepository {
     private const val SYNC_PREFS = "sync_prefs"
     var status by mutableStateOf(SyncStatus())
@@ -41,35 +70,90 @@ object TodoRepository {
         )
     }
 
-    private fun explain(e: Throwable): String = when {
-        e is HttpException && e.code == 401 -> "Wrong token (401)"
-        e is HttpException && e.code == 404 -> "Wrong URL (404)"
-        e is HttpException -> "Server error (${e.code})"
-        e is java.net.UnknownHostException -> "No internet or wrong URL"
-        e is java.net.SocketTimeoutException -> "Timed out"
-        e is org.json.JSONException -> "Unexpected reply, check the URL"
-        else -> "Could not connect"
+    /** الرد بتاع الـ Worker دايمًا JSON فيه error؛ صفحة HTML أو رد فاضي معناها إن طبقة الملفات الثابتة هي اللي بترد. */
+    private fun looksLikeApiJson(body: String): Boolean {
+        val t = body.trim()
+        return t.startsWith("{") && t.contains("\"error\"")
     }
 
-    private class HttpException(val code: Int) : java.io.IOException("HTTP $code")
+    private fun classify(e: Throwable): ConnectionResult = when (e) {
+        is HttpException -> when {
+            e.code == 401 || e.code == 403 -> ConnectionResult.Unauthorized(e.code)
+            e.code == 404 && !looksLikeApiJson(e.body) -> ConnectionResult.ServerMisconfigured(e.code)
+            e.code == 404 -> ConnectionResult.NotFound(e.code)
+            e.code in 500..599 -> ConnectionResult.ServerError(e.code)
+            else -> ConnectionResult.Unexpected(e.code)
+        }
+        is org.json.JSONException -> ConnectionResult.NotJson
+        is java.net.MalformedURLException -> ConnectionResult.InvalidUrl("الرابط مش صالح")
+        is java.net.UnknownHostException -> ConnectionResult.NoInternet
+        is java.net.SocketTimeoutException -> ConnectionResult.Timeout
+        is java.net.ConnectException -> ConnectionResult.NoInternet
+        is javax.net.ssl.SSLException -> ConnectionResult.Failed("HTTPS مش متظبط")
+        is java.io.IOException -> ConnectionResult.NoInternet
+        else -> ConnectionResult.Failed(e.javaClass.simpleName)
+    }
+
+    private fun explain(e: Throwable): String = classify(e).text()
+
+    private class HttpException(val code: Int, val body: String = "") : java.io.IOException("HTTP $code")
+    private class Resp(val code: Int, val body: String)
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
-    fun baseUrl(c: Context): String =
-        c.getSharedPreferences(SYNC_PREFS, 0).getString("url", "")!!.trim().trimEnd('/')
+    /** الرابط المتخزن، بينضف كل مرة يتقرا فيها (بيصلّح أي قيمة قديمة اتخزنت قبل التنضيف). */
+    fun baseUrl(c: Context): String {
+        val raw = c.getSharedPreferences(SYNC_PREFS, 0).getString("url", "") ?: ""
+        return when (val v = SyncUrl.normalize(raw)) {
+            is UrlCheck.Ok -> v.base
+            is UrlCheck.Bad -> SyncUrl.clean(raw).trimEnd('/')
+        }
+    }
 
     fun token(c: Context): String =
-        c.getSharedPreferences(SYNC_PREFS, 0).getString("token", "")!!.trim()
+        SyncUrl.clean(c.getSharedPreferences(SYNC_PREFS, 0).getString("token", "") ?: "")
 
     fun isConfigured(c: Context) = baseUrl(c).startsWith("https://") && token(c).isNotEmpty()
 
-    fun saveConfig(c: Context, url: String, token: String) {
+    /** بينضّف ويحفظ. بيرجع سبب واضح لو الرابط مرفوض، ومش بيحفظ حاجة في الحالة دي. */
+    fun saveConfig(c: Context, url: String, token: String): UrlCheck {
+        val check = SyncUrl.normalize(url)
+        if (check is UrlCheck.Bad) {
+            status = status.copy(configured = isConfigured(c), error = "رابط غلط: ${check.reason}")
+            return check
+        }
+        val base = (check as UrlCheck.Ok).base
         c.getSharedPreferences(SYNC_PREFS, 0).edit()
-            .putString("url", url.trim()).putString("token", token.trim()).apply()
+            .putString("url", base).putString("token", SyncUrl.clean(token)).apply()
         status = status.copy(configured = isConfigured(c), error = null)
+        return check
     }
 
-    /** onDone بيتنادى على الـ main thread، نجحت المزامنة أو فشلت (الكاش المحلي بيفضل شغال). */
+    /** بيجرب الرابط والتوكن من غير ما يحفظهم ومن غير ما يلمس المهام المحلية. */
+    fun testConnection(c: Context, rawUrl: String, rawToken: String, onDone: (ConnectionResult) -> Unit) {
+        val check = SyncUrl.normalize(rawUrl)
+        if (check is UrlCheck.Bad) {
+            main.post { onDone(ConnectionResult.InvalidUrl(check.reason)) }
+            return
+        }
+        val base = (check as UrlCheck.Ok).base
+        val tk = SyncUrl.clean(rawToken)
+        if (tk.isEmpty()) {
+            main.post { onDone(ConnectionResult.InvalidUrl("التوكن فاضي")) }
+            return
+        }
+        io.execute {
+            val res = try {
+                val resp = request(base, tk, "GET", "/todos", null)
+                parseList(resp.body) // لو الرد HTML مش JSON بيرمي JSONException
+                ConnectionResult.Ok(resp.code)
+            } catch (e: Throwable) {
+                classify(e)
+            }
+            main.post { onDone(res) }
+        }
+    }
+
     /** نفس المزامنة بس متزامنة، للـ WorkManager (بيشتغل على ثريد مش الـ main). */
     fun syncBlocking(c: Context): Boolean {
         if (!isConfigured(c)) return false
@@ -111,8 +195,11 @@ object TodoRepository {
         }
     }
 
+    /** لو الطلب الأول (GET) فشل بنطلع استثناء قبل أي كتابة، فالمهام المحلية بتفضل زي ما هي. */
     private fun doSync(c: Context) {
-        val remote = parseList(request(c, "GET", "/todos", null))
+        val base = baseUrl(c)
+        val tk = token(c)
+        val remote = parseList(request(base, tk, "GET", "/todos", null).body)
         val remoteById = remote.associateBy { it.id }
 
         // دمج + كتابة تحت نفس القفل بتاع TodoStore
@@ -143,7 +230,7 @@ object TodoRepository {
             val body = JSONObject().put("id", t.id).put("text", t.text).put("done", t.done)
                 .put("deleted", t.deleted).put("updatedAt", t.updatedAt).put("createdAt", t.createdAt)
                 .put("dueDate", t.dueDate ?: JSONObject.NULL).put("tag", t.tag).put("emoji", t.emoji)
-            request(c, "POST", "/todos", body.toString())
+            request(base, tk, "POST", "/todos", body.toString())
         }
 
         // بعد ما السيرفر استلم الـ tombstones نمسحها من الكاش
@@ -173,13 +260,14 @@ object TodoRepository {
         }
     }
 
-    private fun request(c: Context, method: String, path: String, body: String?): String {
-        val conn = URL(baseUrl(c) + path).openConnection() as HttpURLConnection
+    private fun request(base: String, tk: String, method: String, path: String, body: String?): Resp {
+        val url = base.trimEnd('/') + path
+        val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = method
             conn.connectTimeout = 10_000
             conn.readTimeout = 10_000
-            conn.setRequestProperty("Authorization", "Bearer " + token(c))
+            conn.setRequestProperty("Authorization", "Bearer " + tk)
             conn.setRequestProperty("Accept", "application/json")
             if (body != null) {
                 conn.doOutput = true
@@ -187,8 +275,14 @@ object TodoRepository {
                 conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             }
             val code = conn.responseCode
-            if (code !in 200..299) throw HttpException(code)
-            return conn.inputStream.bufferedReader().use { it.readText() }
+            if (code !in 200..299) {
+                val err = runCatching {
+                    conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                }.getOrDefault("")
+                throw HttpException(code, err)
+            }
+            val text = conn.inputStream.bufferedReader().use { it.readText() }
+            return Resp(code, text)
         } finally {
             conn.disconnect()
         }
