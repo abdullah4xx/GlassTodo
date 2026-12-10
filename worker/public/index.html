@@ -11,20 +11,28 @@
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700&family=Noto+Kufi+Arabic:wght@300;500;700&family=IBM+Plex+Sans+Arabic:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#000; --card:#1A1A1A; --tile:#2E2E2E; --line:#222; --t1:#E0E0E0; --t2:#A0A0A0; --t3:#5F5F5F; --fab:#5F5F5F;
+    --bg:#000; --card:#1A1A1A; --tile:#2E2E2E; --line:#222; --line2:#2A2A2A; --t1:#E0E0E0; --t2:#A0A0A0; --t3:#5F5F5F; --fab:#5F5F5F;
     --red:#C62828; --green:#2E7D32;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;min-height:100%;background:var(--bg)}
   body{font-family:Urbanist,"IBM Plex Sans Arabic","Noto Kufi Arabic",system-ui,sans-serif;color:var(--t1);line-height:1.5;
        padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-  .wrap{max-width:520px;margin:0 auto;padding:18px 20px 140px}
   button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
   svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .hidden{display:none!important}
+
+  /* ---------- shell: mobile first, sidebar appears on desktop ---------- */
+  .mainIn{max-width:520px;margin:0 auto;padding:18px 20px 140px}
+  .side{display:none}
+  .newbtn{display:none}
+
   .greet{display:flex;align-items:center;gap:10px}
   .av{width:34px;height:34px;border-radius:50%;background:var(--tile);display:grid;place-items:center;font-weight:600}
   .g1{font-size:13px;font-weight:600;line-height:1.3}.g2{font-size:11px;color:var(--t3)}
-  .greet .icon{margin-inline-start:auto;padding:6px;color:var(--t1)}
+  .top{display:flex;align-items:center;gap:12px}
+  .topActions{margin-inline-start:auto;display:flex;align-items:center;gap:10px}
+  .greet .icon{padding:6px;color:var(--t1)}
   h1{font-family:"Noto Kufi Arabic",Urbanist,sans-serif;font-weight:300;font-size:40px;line-height:1.5;letter-spacing:0;margin:18px 0 12px}
   .week{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
   .week::-webkit-scrollbar{display:none}
@@ -45,7 +53,7 @@
   .ct{flex:1;font-size:16px;overflow-wrap:anywhere;padding-bottom:14px}
   li.done .ct{color:var(--t3);text-decoration:line-through}
   li.done .tile{opacity:.5}
-  .dt{position:absolute;inset-inline-end:14px;bottom:10px;font-size:10px;color:var(--t3);display:flex;gap:4px;align-items:center}
+  .dt{position:absolute;inset-inline-end:14px;bottom:10px;font-size:10px;color:#6E6E6E;display:flex;gap:4px;align-items:center}
   .dt svg{width:11px;height:11px}
   .del{position:absolute;inset-inline-end:8px;top:6px;padding:4px 6px;color:var(--t3);font-size:14px}
   .del:hover{color:var(--red)}
@@ -58,6 +66,8 @@
   .empty b{display:block;font-size:18px;font-family:"Noto Kufi Arabic",sans-serif;font-weight:500;margin-bottom:4px}.empty span{font-size:13px;color:var(--t3)}
   .note{margin-top:26px;padding:14px 16px;border-radius:16px;background:var(--card);color:var(--t3);font-size:12px;line-height:1.8}
   .note b{color:var(--t2)}
+  .note .row{display:flex;gap:16px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .note .row button{font-size:12px;color:var(--t3);text-decoration:underline dotted}
   .fab{position:fixed;bottom:calc(26px + env(safe-area-inset-bottom));left:50%;margin-left:-29px;width:58px;height:58px;border-radius:50%;
        background:var(--fab);display:grid;place-items:center;box-shadow:0 0 0 7px #000;color:#fff}
   .fab svg{width:26px;height:26px;stroke-width:2}
@@ -72,7 +82,6 @@
   .emojis button{flex:none;width:40px;height:40px;border-radius:10px;font-size:20px;background:#1d1d1d}.emojis button.s{background:var(--tile)}
   .btns{display:flex;gap:14px;margin-top:20px}.btns button{flex:1;height:44px;border-radius:7px;background:#2A2A2A;color:var(--t2);font-size:14px}
   .btns .p{background:#3a3a3a;color:var(--t1)}
-  .hidden{display:none!important}
   .login{max-width:400px;margin:14vh auto 0;padding:0 24px}
   .login h1{font-size:32px}.login p{color:var(--t3);font-size:13px;line-height:1.9}
   .login label{display:block;margin:16px 0 6px;font-size:12px;color:var(--t2)}
@@ -80,7 +89,86 @@
   .login .go{width:100%;height:48px;margin-top:22px;border-radius:7px;background:#3a3a3a;font-size:15px}
   .status{position:fixed;inset-inline:0;top:calc(8px + env(safe-area-inset-top));text-align:center;font-size:12px;color:var(--t3);pointer-events:none;z-index:9}
   .status.err{color:#ff8a8a}
-  .logout{font-size:12px;color:var(--t3);text-decoration:underline dotted;margin-top:14px}
+
+  /* ---------- about ---------- */
+  .modalWrap{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px}
+  .modal{position:relative;z-index:6;width:100%;max-width:500px;background:#141414;border:1px solid var(--line2);border-radius:24px;padding:26px 24px 22px;max-height:86vh;overflow:auto}
+  .modal .mhead{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  .modal .mhead svg{width:44px;height:44px}
+  .modal .mhead b{display:block;font-size:18px;font-family:"Noto Kufi Arabic",sans-serif;font-weight:500}
+  .modal .mhead small{color:var(--t3);font-size:11px}
+  .modal p{margin:0 0 12px;font-size:13px;line-height:1.9;color:var(--t2)}
+  .modal .links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 4px}
+  .modal .links a{font-size:12px;color:var(--t2);text-decoration:none;padding:10px 12px;border-radius:10px;background:#1f1f1f;border:1px solid var(--line2);text-align:center}
+  .modal .links a:hover{background:#262626;color:var(--t1)}
+  .modal .fine{font-size:11px;color:var(--t3);margin-top:16px;padding-top:14px;border-top:1px solid var(--line);line-height:1.8}
+  .modal .x{position:absolute;inset-inline-end:14px;top:12px;color:var(--t3);font-size:18px;padding:6px}
+
+  /* ---------- desktop ---------- */
+  @media (min-width:980px){
+    html,body{height:100%}
+    body{overflow:hidden}
+    #shell{display:grid;grid-template-columns:292px minmax(0,1fr);height:100vh}
+    .side{display:flex;flex-direction:column;gap:4px;padding:26px 20px;border-inline-end:1px solid var(--line);overflow-y:auto;background:#050505}
+    .brand{display:flex;align-items:center;gap:12px;padding:0 6px 22px}
+    .brand svg{width:38px;height:38px}
+    .brand b{display:block;font-size:15px;font-weight:600;letter-spacing:.2px}
+    .brand small{display:block;font-size:11px;color:var(--t3);margin-top:1px}
+    .nav{display:flex;flex-direction:column;gap:2px}
+    .navbtn{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:11px;font-size:14px;color:var(--t2);text-align:start}
+    .navbtn svg{width:17px;height:17px;color:var(--t3)}
+    .navbtn:hover{background:#121212;color:var(--t1)}
+    .navbtn.on{background:var(--tile);color:#fff}
+    .navbtn.on svg{color:#fff}
+    .sideLab{font-size:11px;color:var(--t3);margin:22px 12px 8px;letter-spacing:.4px}
+    .sideTags{display:flex;flex-direction:column;gap:1px}
+    .tagbtn{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;font-size:13px;color:var(--t2);text-align:start}
+    .tagbtn svg{width:14px;height:14px;color:var(--t3)}
+    .tagbtn i{margin-inline-start:auto;font-style:normal;font-size:11px;color:var(--t3)}
+    .tagbtn:hover{background:#121212;color:var(--t1)}
+    .tagbtn.on{color:#fff;background:#151515}
+    .tagbtn.on svg{color:#fff}
+    .sideFoot{margin-top:auto;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+    .miniProg{display:flex;align-items:center;gap:12px;padding:10px 12px 16px}
+    .miniProg .ring{width:46px;height:46px}
+    .miniProg .ring svg{width:46px;height:46px}
+    .miniProg .ring b{font-size:11px}
+    .miniProg .pt{font-size:12px}
+    .miniProg .ps{font-size:11px;margin-top:1px}
+    .sideLink{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;font-size:13px;color:var(--t3);text-align:start}
+    .sideLink svg{width:16px;height:16px}
+    .sideLink:hover{background:#121212;color:var(--t2)}
+    .main{overflow-y:auto}
+    .mainIn{max-width:860px;padding:46px 52px 90px}
+    .fab{display:none!important}
+    .newbtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:11px;background:var(--tile);color:#fff;font-size:13px;font-weight:500}
+    .newbtn svg{width:16px;height:16px;stroke-width:2}
+    .newbtn:hover{background:#383838}
+    .top{padding-bottom:6px}
+    .av{width:38px;height:38px}
+    h1{font-size:46px;margin:26px 0 18px;line-height:1.35}
+    .week{gap:8px;overflow:visible}
+    .day{flex:1 1 0;padding:9px 0;border-radius:11px}
+    .day:hover{background:#151515}
+    .day.a:hover{background:var(--tile)}
+    .day b{font-size:21px}
+    .sec{margin:30px 0 14px}
+    .sec h2{font-size:19px}
+    .chips{gap:8px;overflow:visible;flex-wrap:wrap}
+    li{min-height:64px;padding:13px 16px;transition:background .15s ease}
+    .ct{padding-bottom:0}
+    .dt{position:static;inset:auto;bottom:auto;margin-inline-start:auto;padding-inline-start:14px;white-space:nowrap;font-size:11px}
+    li:hover{background:#1f1f1f}
+    .del{opacity:0;transition:opacity .15s ease,color .15s ease}
+    li:hover .del,li:focus-within .del{opacity:1;color:var(--t2)}
+    .ct{font-size:15px}
+    .progCard{display:none}
+    .note{margin-top:34px}
+    .login{max-width:420px;margin:12vh auto 0;background:var(--card);border:1px solid var(--line2);border-radius:26px;padding:34px 30px}
+    .login h1{font-size:28px;margin:14px 0 8px}
+    .status{top:14px}
+    .modal{padding:30px 28px 24px}
+  }
 </style>
 </head>
 <body>
@@ -98,30 +186,63 @@
   </form>
 </section>
 
-<main id="app" class="wrap hidden">
-  <div class="greet">
-    <div class="av">A</div>
-    <div><div class="g1">أهلاً بيك</div><div class="g2">يلا نخطط يومك</div></div>
-    <button class="icon" id="searchBtn" type="button" aria-label="بحث"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-  </div>
-  <input id="search" class="hidden" type="search" placeholder="دوّر في مهامك">
-  <h1>بسّط<br>مهامك ✏️</h1>
-  <div class="week" id="week"></div>
+<div id="shell" class="hidden">
+  <aside class="side">
+    <div class="brand">
+      <svg viewBox="0 0 100 100" style="stroke:none"><polygon points="14,50 40,8 56,8 30,50 56,92 40,92" fill="#E0E0E0"/><polygon points="62,8 86,8 86,36 74,36 74,22 62,22" fill="#A0A0A0"/><polygon points="46,52 86,52 86,92 70,92 70,66 46,66" fill="#5F5F5F"/></svg>
+      <div><b>GlassTodo</b><small>نسخة الويب</small></div>
+    </div>
+    <nav class="nav">
+      <button class="navbtn on" id="navToday" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>اليوم</button>
+      <button class="navbtn" id="navAll" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>كل المهام</button>
+    </nav>
+    <div class="sideLab">التصنيفات</div>
+    <div class="sideTags" id="sideTags"></div>
+    <div class="sideFoot">
+      <div class="miniProg">
+        <div class="ring"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="#2E2E2E" stroke-width="7"/><circle id="arcSide" cx="36" cy="36" r="30" fill="none" stroke="#A0A0A0" stroke-width="7" stroke-dasharray="0 189" transform="rotate(-90 36 36)"/></svg><b id="pctSide">0%</b></div>
+        <div><div class="pt" id="ptSide">مفيش مهام</div><div class="ps" id="psSide"></div></div>
+      </div>
+      <button class="sideLink" id="aboutBtn" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>عن التطبيق</button>
+      <button class="sideLink" id="logout" type="button"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M11 8l-4 4 4 4M7 12h9"/></svg>تسجيل الخروج</button>
+    </div>
+  </aside>
 
-  <div class="sec"><h2 id="secTitle">مهامي</h2><button id="viewAll" type="button">عرض الكل</button></div>
-  <div class="chips" id="chips"></div>
-  <ul id="list"></ul>
-  <div class="empty hidden" id="empty"><div class="big">🗒️</div><b>مفيش حاجة على طبقك</b><span>دوس + وضيف أول مهمة.<br>هتظهر في التطبيق والودجت.</span></div>
+  <main class="main">
+    <div class="mainIn">
+      <div class="top">
+        <div class="greet">
+          <div class="av">A</div>
+          <div><div class="g1">أهلاً بيك</div><div class="g2">يلا نخطط يومك</div></div>
+        </div>
+        <div class="topActions">
+          <button class="icon" id="searchBtn" type="button" aria-label="بحث"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+          <button class="newbtn" id="newBtn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>مهمة جديدة</button>
+        </div>
+      </div>
+      <input id="search" class="hidden" type="search" placeholder="دوّر في مهامك">
+      <h1>بسّط<br>مهامك ✏️</h1>
+      <div class="week" id="week"></div>
 
-  <div class="sec"><h2>التقدّم</h2></div>
-  <div class="prog">
-    <div class="ring"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="#2E2E2E" stroke-width="6"/><circle id="arc" cx="36" cy="36" r="30" fill="none" stroke="#A0A0A0" stroke-width="6" stroke-dasharray="0 189" transform="rotate(-90 36 36)"/></svg><b id="pct">0%</b></div>
-    <div><div class="pt" id="pt"></div><div class="ps" id="ps"></div></div>
-  </div>
+      <div class="sec"><h2 id="secTitle">مهامي</h2><button id="viewAll" type="button">عرض الكل</button></div>
+      <div class="chips" id="chips"></div>
+      <ul id="list"></ul>
+      <div class="empty hidden" id="empty"><div class="big">🗒️</div><b>مفيش حاجة على طبقك</b><span>دوس + وضيف أول مهمة.<br>هتظهر في التطبيق والودجت.</span></div>
 
-  <div class="note"><b>بيانات خاصة.</b> المهام دي بتاعتك انت بس، متشاركش الرابط ولا التوكن مع حد، ولو التوكن اتسرّب غيّره بـ <span dir="ltr">wrangler secret put API_TOKEN</span>. التطبيق بيزامن لما تفتحه وبعد كل تعديل.
-    <div><button class="logout" id="logout" type="button">تسجيل الخروج</button></div></div>
-</main>
+      <div class="sec progCard"><h2>التقدّم</h2></div>
+      <div class="prog progCard">
+        <div class="ring"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="#2E2E2E" stroke-width="6"/><circle id="arc" cx="36" cy="36" r="30" fill="none" stroke="#A0A0A0" stroke-width="6" stroke-dasharray="0 189" transform="rotate(-90 36 36)"/></svg><b id="pct">0%</b></div>
+        <div><div class="pt" id="pt"></div><div class="ps" id="ps"></div></div>
+      </div>
+
+      <div class="note"><b>بيانات خاصة.</b> المهام دي بتاعتك انت بس، متشاركش الرابط ولا التوكن مع حد، ولو التوكن اتسرّب غيّره بـ <span dir="ltr">wrangler secret put API_TOKEN</span>. التطبيق بيزامن لما تفتحه وبعد كل تعديل.
+        <div class="row">
+          <button id="aboutBtn2" type="button">عن التطبيق</button>
+          <button id="logout2" type="button">تسجيل الخروج</button>
+        </div></div>
+    </div>
+  </main>
+</div>
 
 <button class="fab hidden" id="fab" type="button" aria-label="مهمة جديدة"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 
@@ -139,6 +260,26 @@
   </form>
 </div>
 
+<div id="aboutWrap" class="modalWrap hidden">
+  <div class="scrim" id="aboutScrim" style="background:rgba(0,0,0,.78)"></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <button class="x" id="aboutClose" type="button" aria-label="اقفل">✕</button>
+    <div class="mhead">
+      <svg viewBox="0 0 100 100" style="stroke:none"><polygon points="14,50 40,8 56,8 30,50 56,92 40,92" fill="#E0E0E0"/><polygon points="62,8 86,8 86,36 74,36 74,22 62,22" fill="#A0A0A0"/><polygon points="46,52 86,52 86,92 70,92 70,66 46,66" fill="#5F5F5F"/></svg>
+      <div><b id="aboutTitle">GlassTodo</b><small>نسخة الويب</small></div>
+    </div>
+    <p>قايمة مهام هادية: كل يوم لوحده، مهام بسيطة من غير زحمة، وتصنيفات صغيرة تساعدك تلاقي حاجتك بسرعة. الصفحة دي نسخة ويب من تطبيق أندرويد، والاتنين بيقروا نفس المهام من الـ Worker بتاعك.</p>
+    <p>الدخول بالتوكن بتاع الـ Worker. مفيش حساب على السيرفر، ومفيش تتبّع، والتوكن بيتحفظ في المتصفح ده بس.</p>
+    <div class="links">
+      <a href="https://github.com/abdullah4xx/GlassTodo" target="_blank" rel="noopener">الكود على GitHub</a>
+      <a href="https://github.com/abdullah4xx/GlassTodo/releases/latest" target="_blank" rel="noopener">آخر إصدار للتطبيق</a>
+      <a href="https://abdullah4xx.github.io/GlassTodo/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a>
+      <a href="https://abdullah4xx.github.io/GlassTodo/terms.html" target="_blank" rel="noopener">شروط الاستخدام</a>
+    </div>
+    <div class="fine">لو حابب تشارك ملاحظة أو تلاقي مشكلة، افتح Issue على GitHub. الصفحة دي مش بتجمع أي حاجة عنك.</div>
+  </div>
+</div>
+
 <div class="status" id="status"></div>
 
 <script>
@@ -151,7 +292,7 @@
   let token = localStorage.getItem(LS.token) || "";
   let api = (localStorage.getItem(LS.api) || "").replace(/\/+$/, "");
   let todos = [], timer = null;
-  let selDay = dkey(new Date()), tagF = "", q = "", all = false;
+  let selDay = dkey(new Date()), tagF = "", q = "", view = "today";
   let nTag = "", nDay = selDay, nEmoji = EMOJIS[0];
 
   const base = () => api || location.origin;
@@ -177,7 +318,7 @@
 
   function show(on) {
     $("login").classList.toggle("hidden", on);
-    $("app").classList.toggle("hidden", !on);
+    $("shell").classList.toggle("hidden", !on);
     $("fab").classList.toggle("hidden", !on);
   }
   function logout(expired) {
@@ -193,14 +334,24 @@
     }
   }
 
+  function setView(v) {
+    view = v;
+    $("navToday").classList.toggle("on", v === "today");
+    $("navAll").classList.toggle("on", v === "all");
+    render();
+  }
+
   function render() {
+    const all = view === "all";
     // الأسبوع: 7 أيام من يومين قبل النهارده
     const wk = $("week"); wk.textContent = "";
-    for (let i = -2; i < 12; i++) {
+    const wide = window.matchMedia("(min-width:980px)").matches;
+    const from = wide ? -3 : -2, to = wide ? 4 : 12;
+    for (let i = from; i < to; i++) {
       const d = addDays(i), k = dkey(d);
       const b = document.createElement("button"); b.type = "button"; b.className = "day" + (!all && k === selDay ? " a" : "");
       b.innerHTML = "<small>" + d.toLocaleDateString("ar-EG", { weekday: "short" }) + "</small><b>" + String(d.getDate()).padStart(2, "0") + "</b>";
-      b.onclick = () => { selDay = k; all = false; render(); };
+      b.onclick = () => { selDay = k; view = "today"; $("navToday").classList.add("on"); $("navAll").classList.remove("on"); render(); };
       wk.append(b);
     }
     const today = dkey(new Date());
@@ -213,14 +364,30 @@
     $("viewAll").textContent = all ? "اليوم بس" : "عرض الكل";
     chipsHtml($("chips"), tagF, (k) => { tagF = k; render(); });
 
+    // تصنيفات السايدبار (ديسكتوب)
+    const st = $("sideTags"); st.textContent = "";
+    const counts = {};
+    for (const t of dayItems) if (t.tag) counts[t.tag] = (counts[t.tag] || 0) + 1;
+    const rows = [["", "كل التصنيفات", ""], ...TAGS.map(([k, label, d]) => [k, label, d])];
+    for (const [k, label, d] of rows) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "tagbtn" + (tagF === k ? " on" : "");
+      b.innerHTML = (d ? icon(d) : "") + "<span>" + label + "</span><i>" + (k ? (counts[k] || 0) : dayItems.length) + "</i>";
+      b.onclick = () => { tagF = k; render(); };
+      st.append(b);
+    }
+
     const ul = $("list"); ul.textContent = "";
     for (const t of shown) {
       const li = document.createElement("li"); li.className = t.done ? "done" : "";
       const tile = document.createElement("div"); tile.className = "tile"; tile.textContent = t.emoji || "📝";
       const ct = document.createElement("div"); ct.className = "ct"; ct.textContent = t.text;
+      // التاريخ بيتعرض بس لما المهمة مش على اليوم المختار، أو في عرض كل المهام
+      const showDate = all || (t.dueDate || today) !== selDay;
       const dt = document.createElement("div"); dt.className = "dt";
-      dt.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
-      dt.append(fmtDay(t.dueDate || today));
+      if (showDate) {
+        dt.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+        dt.append(fmtDay(t.dueDate || today));
+      }
       const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.setAttribute("aria-label", "امسح"); del.textContent = "✕";
       del.onclick = (e) => { e.stopPropagation(); remove(t); };
       li.onclick = () => toggle(t);
@@ -229,14 +396,18 @@
     $("empty").classList.toggle("hidden", shown.length > 0);
 
     const done = dayItems.filter(t => t.done).length, total = dayItems.length, pct = total ? Math.round(done / total * 100) : 0;
+    const dash = (188.5 * pct / 100).toFixed(1) + " 188.5";
     $("pct").textContent = pct + "%";
-    $("arc").setAttribute("stroke-dasharray", (188.5 * pct / 100).toFixed(1) + " 188.5");
-    $("pt").textContent = total ? done + " من " + total + " اتعملت" : "مفيش مهام";
-    $("ps").textContent = total && done < total ? "فاضل " + (total - done) : (total ? "خلّصت كل حاجة" : "");
+    $("arc").setAttribute("stroke-dasharray", dash);
+    const label = total ? done + " من " + total + " اتعملت" : "مفيش مهام";
+    const sub = total && done < total ? "فاضل " + (total - done) : (total ? "خلّصت كل حاجة" : "");
+    $("pt").textContent = label; $("ps").textContent = sub;
+    $("pctSide").textContent = pct + "%"; $("arcSide").setAttribute("stroke-dasharray", dash);
+    $("ptSide").textContent = label; $("psSide").textContent = sub;
   }
 
   function openSheet() {
-    nTag = tagF; nDay = all ? dkey(new Date()) : selDay; nEmoji = EMOJIS[0];
+    nTag = tagF; nDay = view === "all" ? dkey(new Date()) : selDay; nEmoji = EMOJIS[0];
     $("newText").value = ""; $("sheetWrap").classList.remove("hidden"); drawSheet(); setTimeout(() => $("newText").focus(), 50);
   }
   function drawSheet() {
@@ -251,6 +422,8 @@
     });
   }
   const closeSheet = () => $("sheetWrap").classList.add("hidden");
+  const openAbout = () => $("aboutWrap").classList.remove("hidden");
+  const closeAbout = () => $("aboutWrap").classList.add("hidden");
 
   async function load() {
     try { todos = await call("GET", "/todos"); render(); setStatus(""); }
@@ -288,11 +461,18 @@
     } catch (err) { if (err.message !== "unauthorized") setStatus("مش قادر أوصل للسيرفر", true); }
   };
   $("addForm").onsubmit = (e) => { e.preventDefault(); const v = $("newText").value.trim(); if (!v) return; closeSheet(); add(v); };
-  $("fab").onclick = openSheet; $("scrim").onclick = closeSheet; $("cancel").onclick = closeSheet;
-  $("viewAll").onclick = () => { all = !all; render(); };
+  $("fab").onclick = openSheet; $("newBtn").onclick = openSheet;
+  $("scrim").onclick = closeSheet; $("cancel").onclick = closeSheet;
+  $("viewAll").onclick = () => setView(view === "all" ? "today" : "all");
+  $("navToday").onclick = () => setView("today");
+  $("navAll").onclick = () => setView("all");
   $("searchBtn").onclick = () => { const s = $("search"); s.classList.toggle("hidden"); if (s.classList.contains("hidden")) { q = ""; s.value = ""; render(); } else s.focus(); };
   $("search").oninput = (e) => { q = e.target.value.trim().toLowerCase(); render(); };
   $("logout").onclick = () => logout(false);
+  $("logout2").onclick = () => logout(false);
+  $("aboutBtn").onclick = openAbout; $("aboutBtn2").onclick = openAbout;
+  $("aboutClose").onclick = closeAbout; $("aboutScrim").onclick = closeAbout;
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeAbout(); closeSheet(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && token) load(); });
   token ? start() : show(false);
 })();
