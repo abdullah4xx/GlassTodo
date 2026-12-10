@@ -14,7 +14,7 @@ class TodoWidgetService : RemoteViewsService() {
 
     private class Factory(private val c: Context) : RemoteViewsFactory {
         private var items: List<Todo> = emptyList()
-        private var palette = paletteOf(ThemeType.GLASS)
+        private var palette = paletteOf(ThemeType.TACTO)
 
         override fun onCreate() { onDataSetChanged() }
 
@@ -28,8 +28,8 @@ class TodoWidgetService : RemoteViewsService() {
         override fun getViewAt(position: Int): RemoteViews {
             val t = items[position]
             val rv = RemoteViews(c.packageName, R.layout.widget_item)
-            rv.setTextViewText(R.id.c, if (t.done) "●" else "○")
-            rv.setTextColor(R.id.c, (if (t.done) palette.accent else palette.sub).toArgb())
+            rv.setTextViewText(R.id.c, t.emoji.ifBlank { if (t.done) "●" else "○" })
+            rv.setTextColor(R.id.c, (if (t.done) palette.sub else palette.text).toArgb())
 
             val s = SpannableString(t.text)
             if (t.done) s.setSpan(StrikethroughSpan(), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -42,7 +42,7 @@ class TodoWidgetService : RemoteViewsService() {
 
         override fun getLoadingView(): RemoteViews? = null
         override fun getViewTypeCount() = 1
-        override fun getItemId(position: Int) = items[position].id
+        override fun getItemId(position: Int) = items[position].id.hashCode().toLong()
         override fun hasStableIds() = true
     }
 }

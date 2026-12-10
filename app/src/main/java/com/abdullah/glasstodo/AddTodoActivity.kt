@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import java.util.UUID
 
 class AddTodoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -15,13 +16,14 @@ class AddTodoActivity : ComponentActivity() {
             AppTheme(TodoStore.theme(activity)) {
                 TodoComposerSheet(
                     onDismiss = { activity.finish() },
-                    onSave = { value ->
+                    onSave = { value, emoji, tag, due ->
                         if (value.isNotEmpty()) {
                             TodoStore.save(
                                 activity,
-                                listOf(Todo(System.currentTimeMillis(), value, false)) + TodoStore.load(activity),
+                                listOf(Todo(UUID.randomUUID().toString(), value, false, dueDate = due, tag = tag, emoji = emoji)) + TodoStore.load(activity),
                             )
                             TodoWidgetProvider.refresh(activity.applicationContext)
+                            TodoRepository.sync(activity.applicationContext)
                         }
                         activity.finish()
                     },

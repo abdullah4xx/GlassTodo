@@ -1,0 +1,16 @@
+name = "glasstodo"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# الصفحة (public/index.html) بتتقدم من نفس الـWorker، والـAPI على /todos
+[assets]
+directory = "./public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "glasstodo-db"
+# الصق هنا الـ database_id اللي بيطلع من: npx wrangler d1 create glasstodo-db
+database_id = "PUT-YOUR-DATABASE-ID-HERE"
+migrations_dir = "migrations"
+
+# التوكن مش هنا. بنحطه كـsecret: npx wrangler secret put API_TOKEN

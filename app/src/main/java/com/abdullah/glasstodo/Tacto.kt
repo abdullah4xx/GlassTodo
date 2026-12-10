@@ -1,0 +1,292 @@
+package com.abdullah.glasstodo
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.ShoppingBasket
+import androidx.compose.material.icons.outlined.Work
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
+import java.util.Locale
+
+/* ---------- helpers ---------- */
+
+object Tags {
+    val all = listOf("work" to "Work", "shopping" to "Shopping", "personal" to "Personal", "groceries" to "Groceries")
+    fun label(tag: String) = all.firstOrNull { it.first == tag }?.second ?: ""
+    fun icon(tag: String): ImageVector = when (tag) {
+        "work" -> Icons.Outlined.Work
+        "shopping" -> Icons.Outlined.ShoppingBag
+        "personal" -> Icons.Outlined.Person
+        else -> Icons.Outlined.ShoppingBasket
+    }
+}
+
+val Emojis = listOf("📝", "🛠", "🥛", "📦", "📚", "💼", "🛒", "🏃", "💊", "📞", "🎯", "✈️", "🍳", "💡")
+
+private val dateFmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
+
+fun parseDate(s: String?): LocalDate? = s?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+/** المهمة من غير تاريخ بتظهر في يوم النهاردة. */
+fun Todo.day(today: LocalDate = LocalDate.now()): LocalDate = parseDate(dueDate) ?: today
+
+fun LocalDate.pretty(): String = format(dateFmt)
+
+fun weekOf(today: LocalDate): List<LocalDate> {
+    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    return List(7) { monday.plusDays(it.toLong()) }
+}
+
+@Composable
+fun TText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    color: Color = Color.Unspecified,
+    maxLines: Int = Int.MAX_VALUE,
+    textDecoration: TextDecoration? = null,
+    textAlign: TextAlign? = null,
+) = Text(
+    text = text,
+    modifier = modifier,
+    color = color,
+    style = style.forText(text),
+    maxLines = maxLines,
+    overflow = TextOverflow.Ellipsis,
+    textDecoration = textDecoration,
+    textAlign = textAlign,
+)
+
+/* ---------- GlassTodo mark (original, not the TACTO logo) ---------- */
+
+@Composable
+fun GtMark(s: Dp, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(s)) {
+        val k = size.width / 100f
+        fun poly(color: Color, vararg p: Pair<Float, Float>) {
+            val path = Path()
+            p.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(x * k, y * k) else path.lineTo(x * k, y * k) }
+            path.close()
+            drawPath(path, color)
+        }
+        poly(Color(0xFFE0E0E0), 14f to 50f, 40f to 8f, 56f to 8f, 30f to 50f, 56f to 92f, 40f to 92f)
+        poly(Color(0xFFA0A0A0), 62f to 8f, 86f to 8f, 86f to 36f, 74f to 36f, 74f to 22f, 62f to 22f)
+        poly(Color(0xFF5F5F5F), 46f to 52f, 86f to 52f, 86f to 92f, 70f to 92f, 70f to 66f, 46f to 66f)
+    }
+}
+
+/* ---------- donut ---------- */
+
+@Composable
+fun Donut(p: Float, dia: Dp = 72.dp) {
+    val scheme = MaterialTheme.colorScheme
+    Box(Modifier.size(dia), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val sw = 6.dp.toPx()
+            val d = Size(size.width - sw, size.height - sw)
+            val tl = Offset(sw / 2, sw / 2)
+            drawArc(scheme.surfaceContainerHigh, 0f, 360f, false, tl, d, style = Stroke(sw))
+            if (p > 0f) drawArc(scheme.secondary, -90f, 360f * p.coerceIn(0f, 1f), false, tl, d, style = Stroke(sw, cap = StrokeCap.Round))
+        }
+        Text("${(p * 100).toInt()}%", style = MaterialTheme.typography.labelLarge.forText("0"), color = scheme.onSurface)
+    }
+}
+
+/* ---------- week strip ---------- */
+
+@Composable
+fun WeekStrip(today: LocalDate, selected: LocalDate, onSelect: (LocalDate) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        weekOf(today).forEach { d ->
+            val on = d == selected
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 2.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
+                    .clickable { onSelect(d) }
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH),
+                    style = MaterialTheme.typography.labelSmall.forText("a"),
+                    color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
+                )
+                Text(
+                    "%02d".format(d.dayOfMonth),
+                    style = MaterialTheme.typography.titleLarge.forText("0").copy(
+                        fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Light,
+                        fontSize = 22.sp,
+                    ),
+                    color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/* ---------- category chips ---------- */
+
+@Composable
+fun TagChips(selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Tags.all.forEach { (tag, label) ->
+            val on = tag == selected
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
+                    .clickable { onSelect(if (on) "" else tag) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(Tags.icon(tag), null, Modifier.size(15.dp), tint = if (on) scheme.onSurface else scheme.onSurfaceVariant)
+                Text(label, style = MaterialTheme.typography.labelMedium.forText(label), color = if (on) scheme.onSurface else scheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    }
+}
+
+/* ---------- task card ---------- */
+
+@Composable
+fun TaskCard(t: Todo, onClick: () -> Unit, modifier: Modifier = Modifier, showEdit: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(80.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(scheme.surfaceContainerLow)
+            .clickable(onClick = onClick)
+            .padding(12.dp)
+    ) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(56.dp).clip(RoundedCornerShape(13.dp)).background(scheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+                Text(t.emoji.ifBlank { "📝" }, fontSize = 28.sp)
+            }
+            TText(
+                t.text,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (t.done) scheme.outline else scheme.onSurface,
+                maxLines = 1,
+                textDecoration = if (t.done) TextDecoration.LineThrough else null,
+            )
+        }
+        Row(Modifier.align(Alignment.BottomEnd).padding(end = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(Icons.Outlined.CalendarMonth, null, Modifier.size(11.dp), tint = scheme.outline)
+            Text(t.day().pretty(), style = MaterialTheme.typography.labelSmall.forText("0"), color = scheme.outline)
+        }
+        if (showEdit) {
+            Text("Edit", Modifier.align(Alignment.TopEnd).padding(end = 2.dp), style = MaterialTheme.typography.labelMedium.forText("a"), color = scheme.outline)
+        }
+    }
+}
+
+/* ---------- segmented toggle ---------- */
+
+@Composable
+fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.clip(RoundedCornerShape(50)).background(scheme.surfaceContainerLow).padding(3.dp)) {
+        options.forEachIndexed { i, o ->
+            val on = i == selected
+            Text(
+                o,
+                Modifier.clip(RoundedCornerShape(50)).background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
+                    .clickable { onSelect(i) }.padding(horizontal = 18.dp, vertical = 7.dp),
+                style = MaterialTheme.typography.labelMedium.forText(o),
+                color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/* ---------- bottom bar with centre FAB ---------- */
+
+@Composable
+fun TactoBottomBar(tab: Int, onTab: (Int) -> Unit, onAdd: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Box(Modifier.fillMaxWidth().height(111.dp + nav)) {
+        Surface(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(86.dp + nav),
+            color = scheme.surfaceContainer,
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+        ) {
+            Row(Modifier.padding(top = 14.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
+                @Composable
+                fun RowScope.slot(i: Int, icon: ImageVector, label: String) {
+                    val on = tab == i
+                    Column(
+                        Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, null) { onTab(i) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(icon, null, Modifier.size(24.dp), tint = if (on) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = 0.45f))
+                        Spacer(Modifier.height(4.dp))
+                        Text(label, style = MaterialTheme.typography.labelSmall.forText("a"), maxLines = 1, softWrap = false,
+                            color = if (on) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = 0.45f))
+                    }
+                }
+                slot(0, Icons.Outlined.Home, "Home")
+                slot(1, Icons.AutoMirrored.Outlined.List, "All lists")
+                Spacer(Modifier.weight(1.3f))
+                slot(2, Icons.Outlined.Notifications, "Notification")
+                slot(3, Icons.Outlined.Person, "Profile")
+            }
+        }
+        Box(
+            Modifier.align(Alignment.TopCenter).size(72.dp).background(scheme.background, CircleShape).padding(7.dp)
+                .clip(CircleShape).background(scheme.secondaryContainer).clickable(onClick = onAdd),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Outlined.Add, "New task", Modifier.size(26.dp), tint = scheme.onSecondaryContainer) }
+    }
+}
