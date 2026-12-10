@@ -11,8 +11,26 @@ android {
         applicationId = "com.abdullah.glasstodo"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
+    }
+    signingConfigs {
+        create("release") {
+            val ks = System.getenv("GLASSTODO_KEYSTORE")
+            if (ks != null) {
+                storeFile = file(ks)
+                storePassword = System.getenv("GLASSTODO_KEYSTORE_PASSWORD")
+                keyAlias = "glasstodo"
+                keyPassword = System.getenv("GLASSTODO_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (System.getenv("GLASSTODO_KEYSTORE") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
