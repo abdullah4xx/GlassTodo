@@ -401,7 +401,8 @@
       const tile = document.createElement("div"); tile.className = "tile"; tile.textContent = t.emoji || "📝";
       const ct = document.createElement("div"); ct.className = "ct"; ct.textContent = t.text;
       // التاريخ بيتعرض بس لما المهمة مش على اليوم المختار، أو في عرض كل المهام
-      const showDate = all || !covers(t, selDay);
+      // المهمة الممتدة بتعرض فترتها في كل يوم، حتى لو اليوم ده داخل الفترة
+      const showDate = all || !covers(t, selDay) || !!t.endDate;
       const dt = document.createElement("div"); dt.className = "dt";
       if (showDate) {
         dt.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
