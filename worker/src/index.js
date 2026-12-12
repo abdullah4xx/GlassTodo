@@ -1,6 +1,7 @@
 // GlassTodo API: Cloudflare Worker + D1.
 // الحقول: id, text, done, deleted, createdAt, updatedAt, dueDate (yyyy-MM-dd أو null), tag, emoji,
-//        time (HH:mm أو null), repeat (null | all | count:N | dow:1,3,5), durationMin (دقايق أو null)
+//        time (HH:mm أو null), repeat (null | all | count:N | dow:1,3,5), durationMin (دقايق أو null),
+//        allDay (true لو المهمة واخدة يومها كله), endDate (آخر يوم لو ممتدة من يوم ليوم، أو null)
 // GET /todos            -> كل المهام (بما فيها المحذوفة deleted=true علشان الموبايل يعرف)
 // POST /todos           -> upsert بمعرّف من العميل (id, text, done, deleted, updatedAt, createdAt)
 // PATCH /todos/:id      -> تعديل جزئي (text / done)
@@ -36,6 +37,8 @@ const out = (r) => ({
   time: r.time || null,
   repeat: r.repeat_rule || null,
   durationMin: r.duration_min == null ? null : Number(r.duration_min),
+  allDay: !!r.all_day,
+  endDate: r.end_date || null,
 });
 
 const TAGS = new Set(["", "work", "shopping", "personal", "groceries"]);
@@ -55,6 +58,11 @@ const cleanRepeat = (v) => {
 const cleanDuration = (v) => {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 && n <= 24 * 60 ? Math.round(n) : null;
+};
+// آخر يوم في المهمة: لازم يكون بعد أول يوم، وإلا معناها إنها في يوم واحد
+const cleanEnd = (due, end) => {
+  const e = cleanDate(end);
+  return e && due && e > due ? e : null;
 };
 
 // مقارنة بوقت ثابت علشان التوكن
@@ -118,21 +126,28 @@ export default {
       // last-write-wins: بنكتب بس لو updatedAt أحدث أو يساوي القديم
       // الحقول الاختيارية بتتكتب بس لو العميل بعتها، فعميل قديم (أو الصفحة) مش بيمسح وقت مهمة موجود
       const has = (k) => Object.prototype.hasOwnProperty.call(b, k);
+      const due = cleanDate(b.dueDate);
+      const endDate = cleanEnd(due, b.endDate);
+      const allDay = b.allDay ? 1 : 0;
       await db.prepare(
-        `INSERT INTO todos (id, text, done, deleted, created_at, updated_at, due_date, tag, emoji, time, repeat_rule, duration_min)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+        `INSERT INTO todos (id, text, done, deleted, created_at, updated_at, due_date, tag, emoji, time, repeat_rule, duration_min, all_day, end_date)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
          ON CONFLICT(id) DO UPDATE SET
            text = excluded.text, done = excluded.done, deleted = excluded.deleted,
            updated_at = excluded.updated_at, due_date = excluded.due_date,
            tag = excluded.tag, emoji = excluded.emoji,
-           time = CASE WHEN ?13 THEN excluded.time ELSE todos.time END,
-           repeat_rule = CASE WHEN ?14 THEN excluded.repeat_rule ELSE todos.repeat_rule END,
-           duration_min = CASE WHEN ?15 THEN excluded.duration_min ELSE todos.duration_min END
+           time = CASE WHEN ?15 THEN excluded.time ELSE todos.time END,
+           repeat_rule = CASE WHEN ?16 THEN excluded.repeat_rule ELSE todos.repeat_rule END,
+           duration_min = CASE WHEN ?17 THEN excluded.duration_min ELSE todos.duration_min END,
+           all_day = CASE WHEN ?18 THEN excluded.all_day ELSE todos.all_day END,
+           end_date = CASE WHEN ?19 THEN excluded.end_date ELSE todos.end_date END
          WHERE excluded.updated_at >= todos.updated_at`
       ).bind(tid, text, b.done ? 1 : 0, b.deleted ? 1 : 0, created, updated,
-             cleanDate(b.dueDate), cleanTag(b.tag), cleanEmoji(b.emoji),
-             cleanTime(b.time), cleanRepeat(b.repeat), cleanDuration(b.durationMin),
-             has("time") ? 1 : 0, has("repeat") ? 1 : 0, has("durationMin") ? 1 : 0).run();
+             due, cleanTag(b.tag), cleanEmoji(b.emoji),
+             cleanTime(b.time), endDate ? null : cleanRepeat(b.repeat), allDay ? null : cleanDuration(b.durationMin),
+             allDay, endDate,
+             has("time") ? 1 : 0, has("repeat") ? 1 : 0, has("durationMin") ? 1 : 0,
+             has("allDay") ? 1 : 0, has("endDate") ? 1 : 0).run();
       const row = await db.prepare("SELECT * FROM todos WHERE id = ?").bind(tid).first();
       return json(out(row), 201);
     }
@@ -147,13 +162,15 @@ export default {
       const done = typeof b.done === "boolean" ? (b.done ? 1 : 0) : row.done;
       const updated = Math.max(clampTime(b.updatedAt, now), row.updated_at);
       const due = "dueDate" in b ? cleanDate(b.dueDate) : row.due_date;
+      const endDate = "endDate" in b ? cleanEnd(due, b.endDate) : cleanEnd(due, row.end_date);
+      const allDay = "allDay" in b ? (b.allDay ? 1 : 0) : row.all_day;
       const tag = "tag" in b ? cleanTag(b.tag) : row.tag;
       const emoji = "emoji" in b ? cleanEmoji(b.emoji) : row.emoji;
       const time = "time" in b ? cleanTime(b.time) : row.time;
       const repeatRule = "repeat" in b ? cleanRepeat(b.repeat) : row.repeat_rule;
-      const dur = "durationMin" in b ? cleanDuration(b.durationMin) : row.duration_min;
-      await db.prepare("UPDATE todos SET text = ?, done = ?, updated_at = ?, due_date = ?, tag = ?, emoji = ?, time = ?, repeat_rule = ?, duration_min = ? WHERE id = ?")
-        .bind(text, done, updated, due, tag, emoji, time, repeatRule, dur, id).run();
+      const dur = allDay ? null : ("durationMin" in b ? cleanDuration(b.durationMin) : row.duration_min);
+      await db.prepare("UPDATE todos SET text = ?, done = ?, updated_at = ?, due_date = ?, tag = ?, emoji = ?, time = ?, repeat_rule = ?, duration_min = ?, all_day = ?, end_date = ? WHERE id = ?")
+        .bind(text, done, updated, due, tag, emoji, time, endDate ? null : repeatRule, dur, allDay, endDate, id).run();
       return json(out(await db.prepare("SELECT * FROM todos WHERE id = ?").bind(id).first()));
     }
 

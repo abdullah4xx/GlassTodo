@@ -237,6 +237,8 @@ object TodoRepository {
                 .put("dueDate", t.dueDate ?: JSONObject.NULL).put("tag", t.tag).put("emoji", t.emoji)
                 .put("time", t.time ?: JSONObject.NULL).put("repeat", t.repeat ?: JSONObject.NULL)
                 .put("durationMin", t.durationMin ?: JSONObject.NULL)
+                .put("allDay", t.allDay)
+                .put("endDate", t.endDate ?: JSONObject.NULL)
             request(base, tk, "POST", "/todos", body.toString())
         }
 
@@ -273,6 +275,8 @@ object TodoRepository {
                     emoji = o.optString("emoji", ""),
                     time = if (o.isNull("time")) null else o.optString("time").ifBlank { null },
                     durationMin = if (o.isNull("durationMin")) null else o.optInt("durationMin", 0).takeIf { it > 0 },
+                    allDay = o.optBoolean("allDay", false),
+                    endDate = if (o.isNull("endDate")) null else o.optString("endDate").ifBlank { null },
                     repeat = if (o.isNull("repeat")) null else o.optString("repeat").ifBlank { null },
                 )
             )
@@ -284,6 +288,8 @@ object TodoRepository {
         time = r.time ?: l.time,
         repeat = r.repeat ?: l.repeat,
         durationMin = r.durationMin ?: l.durationMin,
+        allDay = r.allDay || l.allDay,
+        endDate = r.endDate ?: l.endDate,
     )
 
     private fun request(base: String, tk: String, method: String, path: String, body: String?): Resp {

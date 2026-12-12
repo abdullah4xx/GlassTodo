@@ -109,6 +109,20 @@ class MainActivity : ComponentActivity() {
 
         // مزامنة عند كل فتح/رجوع للتطبيق، وبعدها كل 30 ثانية طول ما التطبيق ظاهر قدامه.
         // نفس الحلقة بتجدد "النهارده" ووقت آخر مزامنة.
+        // فحص تحديث صامت: مرة كل يوم، من غير أي كلام لو مفيش نت أو مفيش إصدار جديد
+        LaunchedEffect(Unit) { Updater.maybeCheck(ctx.applicationContext) }
+        // لما تحديث يبقى جاهز: شريط واحد بس فيه زرار تثبيت
+        val update = Updater.state
+        LaunchedEffect(update) {
+            if (update is Updater.State.Ready) {
+                val r = snackbar.showSnackbar(
+                    message = "تحديث v${update.version} جاهز",
+                    actionLabel = "تثبيت",
+                    duration = SnackbarDuration.Long,
+                )
+                if (r == SnackbarResult.ActionPerformed) Updater.install(ctx.applicationContext, update.version)
+            }
+        }
         LaunchedEffect(Unit) {
             TodoRepository.loadStatus(ctx)
             Reminders.schedule(ctx.applicationContext)
@@ -181,6 +195,8 @@ class MainActivity : ComponentActivity() {
                                                     UUID.randomUUID().toString(), text, false,
                                                     dueDate = sched.date.toString(), tag = tag, emoji = emoji,
                                                     time = sched.time, durationMin = sched.durationMin,
+                                                    allDay = sched.allDay,
+                                                    endDate = sched.endDate?.toString(),
                                                     repeat = sched.repeat?.ifBlank { null },
                                                 )
                                             ) + items

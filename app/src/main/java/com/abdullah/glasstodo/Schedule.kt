@@ -15,9 +15,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -52,17 +54,29 @@ data class Schedule(
     val date: LocalDate = LocalDate.now(),
     val time: String? = null,
     val durationMin: Int? = null,
+    val allDay: Boolean = false,          // المهمة واخدة يومها كله
+    val endDate: LocalDate? = null,       // آخر يوم لو المهمة ممتدة من يوم ليوم
     val repeat: String? = null,
 )
 
 fun Todo.toSchedule(today: LocalDate = LocalDate.now()) =
-    Schedule(date = startDate(today), time = time, durationMin = durationMin, repeat = repeat)
+    Schedule(
+        date = startDate(today),
+        time = time,
+        durationMin = durationMin,
+        allDay = allDay,
+        endDate = spanEnd(),
+        repeat = repeat,
+    )
 
 fun Todo.withSchedule(s: Schedule) = copy(
     dueDate = s.date.toString(),
     time = s.time,
-    durationMin = s.durationMin,
-    repeat = s.repeat?.ifBlank { null },
+    durationMin = if (s.allDay) null else s.durationMin,
+    allDay = s.allDay,
+    endDate = s.endDate?.takeIf { it.isAfter(s.date) }?.toString(),
+    // المهمة الممتدة ملهاش تكرار: لو فيه آخر يوم، التكرار بيتشال
+    repeat = if (s.endDate != null && s.endDate.isAfter(s.date)) null else s.repeat?.ifBlank { null },
 )
 
 private const val MODE_ONCE = 0
@@ -76,6 +90,12 @@ fun modeOf(rule: String?): Int = when {
     Repeat.countOf(rule) != null -> MODE_COUNT
     Repeat.daysOf(rule).isNotEmpty() -> MODE_DAYS
     else -> MODE_ONCE
+}
+
+private fun dateChipLabel(date: LocalDate, today: LocalDate) = when {
+    date == today -> "Today"
+    date == today.plusDays(1) -> "Tomorrow"
+    else -> date.pretty()
 }
 
 /* ---------- قطع صغيرة ---------- */
@@ -122,6 +142,31 @@ private fun StepButton(icon: ImageVector, click: () -> Unit) {
     ) { Icon(icon, null, Modifier.size(16.dp), tint = scheme.onSurface) }
 }
 
+/* ---------- الفترة: يوم واحد ولا من يوم ليوم ---------- */
+
+/**
+ * خيارات طول المهمة: يوم واحد بس، أو ممتدة من أول يوم لآخر يوم محدد.
+ * أول يوم هو نفس تاريخ المهمة، فالسؤال هنا عن آخر يوم.
+ */
+@Composable
+fun RangeChips(date: LocalDate, endDate: LocalDate?, onEnd: (LocalDate?) -> Unit) {
+    var pick by remember { mutableStateOf(false) }
+    val span = endDate != null && endDate.isAfter(date)
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PickChip("One day", !span) { onEnd(null) }
+        PickChip("3 days", span && endDate == date.plusDays(2)) { onEnd(date.plusDays(2)) }
+        PickChip("A week", span && endDate == date.plusDays(6)) { onEnd(date.plusDays(6)) }
+        PickChip(if (span) endDate!!.pretty() else "Last day", span) { pick = true }
+    }
+    if (pick) DayPickerDialog(endDate ?: date.plusDays(1), { pick = false }) { d ->
+        onEnd(if (d.isAfter(date)) d else null)
+    }
+}
+
 /* ---------- التكرار ---------- */
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -129,66 +174,75 @@ private fun StepButton(icon: ImageVector, click: () -> Unit) {
 fun RepeatEditor(
     repeat: String?,
     date: LocalDate,
+    endDate: LocalDate?,
     onRepeat: (String?) -> Unit,
     onDate: (LocalDate) -> Unit,
+    onEnd: (LocalDate?) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val today = LocalDate.now()
     val mode = modeOf(repeat)
+    val span = endDate != null && endDate.isAfter(date)
     var showPicker by remember { mutableStateOf(false) }
     val picked = date != today && date != today.plusDays(1)
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel("Repeat")
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            PickChip("One day", mode == MODE_ONCE) { onRepeat(null) }
-            PickChip("Every day", mode == MODE_ALL) { onRepeat(Repeat.ALL) }
-            PickChip("N days", mode == MODE_COUNT) { onRepeat(Repeat.count(Repeat.countOf(repeat) ?: 7)) }
-            PickChip("Chosen days", mode == MODE_DAYS) {
-                onRepeat(Repeat.days(Repeat.daysOf(repeat).ifEmpty { setOf(today.dayOfWeek.value) }))
+        // المهمة الممتدة بتحضر كل يوم بين أول يوم وآخر يوم، فالتكرار مش منطقي معاها
+        if (!span) {
+            SectionLabel("Repeat")
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                PickChip("One day", mode == MODE_ONCE) { onRepeat(null) }
+                PickChip("Every day", mode == MODE_ALL) { onRepeat(Repeat.ALL) }
+                PickChip("N days", mode == MODE_COUNT) { onRepeat(Repeat.count(Repeat.countOf(repeat) ?: 7)) }
+                PickChip("Chosen days", mode == MODE_DAYS) {
+                    onRepeat(Repeat.days(Repeat.daysOf(repeat).ifEmpty { setOf(today.dayOfWeek.value) }))
+                }
             }
-        }
 
-        if (mode == MODE_COUNT) {
-            val n = Repeat.countOf(repeat) ?: 7
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StepButton(Icons.Outlined.Remove) { onRepeat(Repeat.count(n - 1)) }
-                TText("$n days", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
-                StepButton(Icons.Outlined.Add) { onRepeat(Repeat.count(n + 1)) }
+            if (mode == MODE_COUNT) {
+                val n = Repeat.countOf(repeat) ?: 7
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StepButton(Icons.Outlined.Remove) { onRepeat(Repeat.count(n - 1)) }
+                    TText("$n days", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                    StepButton(Icons.Outlined.Add) { onRepeat(Repeat.count(n + 1)) }
+                }
             }
-        }
 
-        if (mode == MODE_DAYS) {
-            val dows = Repeat.daysOf(repeat)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                (1..7).forEach { d ->
-                    val on = d in dows
-                    Box(
-                        Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp))
-                            .background(if (on) scheme.surfaceContainerHigh else scheme.surfaceContainerLow)
-                            .tapScale { onRepeat(Repeat.days(if (on) dows - d else dows + d)) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        TText(
-                            Repeat.shortDay(d).take(2),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
+            if (mode == MODE_DAYS) {
+                val dows = Repeat.daysOf(repeat)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    (1..7).forEach { d ->
+                        val on = d in dows
+                        Box(
+                            Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp))
+                                .background(if (on) scheme.surfaceContainerHigh else scheme.surfaceContainerLow)
+                                .tapScale { onRepeat(Repeat.days(if (on) dows - d else dows + d)) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            TText(
+                                Repeat.shortDay(d).take(2),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
         }
 
-        SectionLabel(if (mode == MODE_ONCE) "Due date" else "Starts")
+        SectionLabel(if (span) "From" else if (mode == MODE_ONCE) "Due date" else "Starts")
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             PickChip("Today", date == today) { onDate(today) }
             PickChip("Tomorrow", date == today.plusDays(1)) { onDate(today.plusDays(1)) }
             PickChip(if (picked) date.pretty() else "Pick date", picked) { showPicker = true }
         }
+
+        SectionLabel("Lasts")
+        RangeChips(date, endDate, onEnd)
     }
 
     if (showPicker) DayPickerDialog(date, { showPicker = false }) { onDate(it) }
@@ -234,27 +288,71 @@ fun TimeDialog(initial: String?, onDismiss: () -> Unit, onSet: (String) -> Unit)
 fun RepeatDialog(
     repeat: String?,
     date: LocalDate,
+    endDate: LocalDate?,
     onDismiss: () -> Unit,
     onRepeat: (String?) -> Unit,
     onDate: (LocalDate) -> Unit,
+    onEnd: (LocalDate?) -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text("Repeat") },
-        text = { RepeatEditor(repeat, date, onRepeat, onDate) },
+        text = { RepeatEditor(repeat, date, endDate, onRepeat, onDate, onEnd) },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
     )
 }
 
 /* ---------- الوقت والمدة ---------- */
 
+/** المدة: اليوم كله، أو عدد دقايق، أو مفيش. */
+@Composable
+fun DurationChips(
+    durationMin: Int?,
+    allDay: Boolean,
+    onDuration: (Int?) -> Unit,
+    onAllDay: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PickChip("None", durationMin == null && !allDay) { onAllDay(false); onDuration(null) }
+        PickChip("All day", allDay) {
+            if (allDay) onAllDay(false) else { onAllDay(true); onDuration(null) }
+        }
+        listOf(15, 30, 45, 60, 90, 120).forEach { m ->
+            PickChip(durationLabel(m), !allDay && durationMin == m) { onAllDay(false); onDuration(m) }
+        }
+    }
+}
+
+@Composable
+fun DurationDialog(
+    durationMin: Int?,
+    allDay: Boolean,
+    onDismiss: () -> Unit,
+    onDuration: (Int?) -> Unit,
+    onAllDay: (Boolean) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        title = { Text("Duration") },
+        text = { DurationChips(durationMin, allDay, onDuration, onAllDay) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+    )
+}
+
 @Composable
 fun TimeEditor(
     time: String?,
     durationMin: Int?,
+    allDay: Boolean,
     onTime: (String?) -> Unit,
     onDuration: (Int?) -> Unit,
+    onAllDay: (Boolean) -> Unit,
 ) {
     var showTime by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -264,15 +362,7 @@ fun TimeEditor(
             PickChip(time ?: "Set time", time != null) { showTime = true }
         }
         SectionLabel("Duration")
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            PickChip("None", durationMin == null) { onDuration(null) }
-            listOf(15, 30, 45, 60, 90, 120).forEach { m ->
-                PickChip(durationLabel(m), durationMin == m) { onDuration(m) }
-            }
-        }
+        DurationChips(durationMin, allDay, onDuration, onAllDay)
     }
     if (showTime) TimeDialog(time, { showTime = false }) { onTime(it) }
 }
@@ -282,35 +372,78 @@ fun TimeEditor(
 @Composable
 fun ScheduleEditor(s: Schedule, on: (Schedule) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        RepeatEditor(s.repeat, s.date, onRepeat = { on(s.copy(repeat = it)) }, onDate = { on(s.copy(date = it)) })
-        TimeEditor(s.time, s.durationMin, onTime = { on(s.copy(time = it)) }, onDuration = { on(s.copy(durationMin = it)) })
+        RepeatEditor(
+            repeat = s.repeat,
+            date = s.date,
+            endDate = s.endDate,
+            onRepeat = { on(s.copy(repeat = it)) },
+            onDate = { d -> on(s.copy(date = d, endDate = s.endDate?.takeIf { it.isAfter(d) })) },
+            onEnd = { e -> on(s.copy(endDate = e, repeat = if (e == null) s.repeat else null)) },
+        )
+        TimeEditor(
+            time = s.time,
+            durationMin = s.durationMin,
+            allDay = s.allDay,
+            onTime = { on(s.copy(time = it)) },
+            onDuration = { on(s.copy(durationMin = it)) },
+            onAllDay = { on(s.copy(allDay = it)) },
+        )
     }
 }
 
-/** الشكل المضغوط اللي بيظهر تحت خانة الإضافة السريعة: 3 أزرار بس. */
+/** الشكل المضغوط اللي بيظهر تحت خانة الإضافة السريعة: أزرار صغيرة بدل الشيت الكامل. */
 @Composable
 fun ScheduleChips(s: Schedule, on: (Schedule) -> Unit) {
     val today = LocalDate.now()
     var pickDate by remember { mutableStateOf(false) }
     var pickTime by remember { mutableStateOf(false) }
     var pickRepeat by remember { mutableStateOf(false) }
+    var pickRange by remember { mutableStateOf(false) }
+    var pickDuration by remember { mutableStateOf(false) }
+    val span = s.endDate != null && s.endDate.isAfter(s.date)
     Row(
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        IconChip(Icons.Outlined.CalendarMonth, dateChipLabel(s.date, today)) { pickDate = true }
         IconChip(
-            Icons.Outlined.CalendarMonth,
-            when {
-                s.date == today -> "Today"
-                s.date == today.plusDays(1) -> "Tomorrow"
-                else -> s.date.pretty()
-            },
-        ) { pickDate = true }
+            Icons.Outlined.DateRange,
+            if (span) "→ " + s.endDate!!.pretty() else "One day",
+        ) { pickRange = true }
         IconChip(Icons.Outlined.Schedule, s.time ?: "Time") { pickTime = true }
-        IconChip(Icons.Outlined.Repeat, Repeat.label(s.repeat)) { pickRepeat = true }
+        IconChip(
+            Icons.Outlined.Timer,
+            when {
+                s.allDay -> "All day"
+                s.durationMin != null -> durationLabel(s.durationMin)
+                else -> "Duration"
+            },
+        ) { pickDuration = true }
+        if (!span) IconChip(Icons.Outlined.Repeat, Repeat.label(s.repeat)) { pickRepeat = true }
     }
-    if (pickDate) DayPickerDialog(s.date, { pickDate = false }) { on(s.copy(date = it)) }
+    if (pickDate) DayPickerDialog(s.date, { pickDate = false }) { d ->
+        on(s.copy(date = d, endDate = s.endDate?.takeIf { it.isAfter(d) }))
+    }
     if (pickTime) TimeDialog(s.time, { pickTime = false }) { on(s.copy(time = it)) }
-    if (pickRepeat) RepeatDialog(s.repeat, s.date, { pickRepeat = false }, { on(s.copy(repeat = it)) }) { on(s.copy(date = it)) }
+    if (pickRange) RangeDialog(s.date, s.endDate, { pickRange = false }) { e ->
+        on(s.copy(endDate = e, repeat = if (e == null) s.repeat else null))
+    }
+    if (pickDuration) DurationDialog(s.durationMin, s.allDay, { pickDuration = false },
+        { on(s.copy(durationMin = it)) }, { on(s.copy(allDay = it)) })
+    if (pickRepeat) RepeatDialog(s.repeat, s.date, s.endDate, { pickRepeat = false }, { on(s.copy(repeat = it)) },
+        { d -> on(s.copy(date = d, endDate = s.endDate?.takeIf { it.isAfter(d) })) },
+        { e -> on(s.copy(endDate = e, repeat = if (e == null) s.repeat else null)) })
+}
+
+/** الفترة كـdialog من الشريط السريع: نفس خيارات الشيت الكامل. */
+@Composable
+fun RangeDialog(date: LocalDate, endDate: LocalDate?, onDismiss: () -> Unit, onEnd: (LocalDate?) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        title = { Text("How long?") },
+        text = { RangeChips(date, endDate, onEnd) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+    )
 }

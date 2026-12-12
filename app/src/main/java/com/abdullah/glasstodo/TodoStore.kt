@@ -27,6 +27,8 @@ object TodoStore {
                 emoji = o.optString("emoji", ""),
                 time = if (o.isNull("time")) null else o.optString("time").ifBlank { null },
                 durationMin = if (o.isNull("durationMin")) null else o.optInt("durationMin", 0).takeIf { it > 0 },
+                allDay = o.optBoolean("allDay", false),
+                endDate = if (o.isNull("endDate")) null else o.optString("endDate").ifBlank { null },
                 repeat = if (o.isNull("repeat")) null else o.optString("repeat").ifBlank { null },
             )
         }
@@ -43,6 +45,8 @@ object TodoStore {
                     .put("tag", it.tag).put("emoji", it.emoji)
                     .put("time", it.time ?: JSONObject.NULL)
                     .put("durationMin", it.durationMin ?: JSONObject.NULL)
+                    .put("allDay", it.allDay)
+                    .put("endDate", it.endDate ?: JSONObject.NULL)
                     .put("repeat", it.repeat ?: JSONObject.NULL)
             )
         }
@@ -65,7 +69,8 @@ object TodoStore {
                 o == null -> t.copy(updatedAt = now, createdAt = if (t.createdAt == 0L) now else t.createdAt, deleted = false)
                 o.deleted || o.text != t.text || o.done != t.done ||
                     o.dueDate != t.dueDate || o.tag != t.tag || o.emoji != t.emoji || o.time != t.time ||
-                    o.durationMin != t.durationMin || o.repeat != t.repeat ->
+                    o.durationMin != t.durationMin || o.repeat != t.repeat ||
+                    o.allDay != t.allDay || o.endDate != t.endDate ->
                     t.copy(updatedAt = now, createdAt = o.createdAt, deleted = false)
                 else -> o
             }

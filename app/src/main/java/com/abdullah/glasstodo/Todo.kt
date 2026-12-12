@@ -28,6 +28,8 @@ data class Todo(
     val emoji: String = "",
     val time: String? = null,    // HH:mm, اختياري
     val durationMin: Int? = null, // مدة المهمة بالدقايق، اختياري
+    val allDay: Boolean = false, // المهمة واخدة يومها كله بدل عدد دقايق
+    val endDate: String? = null, // آخر يوم في المهمة (yyyy-MM-dd) لو ممتدة من يوم ليوم
     val repeat: String? = null,  // شكل التكرار
 )
 
@@ -74,6 +76,9 @@ object Repeat {
  */
 fun Todo.occursOn(date: LocalDate, today: LocalDate = LocalDate.now()): Boolean {
     val start = parseDate(dueDate) ?: return date == today
+    // مهمة ممتدة: بتحضر في كل يوم بين أول يوم وآخر يوم
+    val last = spanEnd()
+    if (last != null) return !date.isBefore(start) && !date.isAfter(last)
     val rule = repeat.orEmpty()
     return when {
         rule.isBlank() -> date == start
@@ -83,6 +88,16 @@ fun Todo.occursOn(date: LocalDate, today: LocalDate = LocalDate.now()): Boolean 
         else -> date == start
     }
 }
+
+/** آخر يوم في المهمة لو هي ممتدة من يوم ليوم، وإلا null. */
+fun Todo.spanEnd(): LocalDate? {
+    val start = parseDate(dueDate) ?: return null
+    val end = parseDate(endDate) ?: return null
+    return if (end.isAfter(start)) end else null
+}
+
+/** المهمة ممتدة على أكتر من يوم؟ */
+fun Todo.isSpan(): Boolean = spanEnd() != null
 
 /** أول يوم من التكرار (أو النهاردة لو مفيش تاريخ). */
 fun Todo.startDate(today: LocalDate = LocalDate.now()): LocalDate = parseDate(dueDate) ?: today
@@ -117,6 +132,13 @@ fun Todo.nextDueAfter(fromMillis: Long, horizonDays: Int = 14): Long? {
         if (at >= fromMillis) return at
     }
     return null
+}
+
+/** المدة اللي بتتعرض في الكارت: اليوم كله، أو عدد الدقايق، أو مفيش. */
+fun Todo.durationText(): String? = when {
+    allDay -> "All day"
+    durationMin != null && durationMin > 0 -> durationLabel(durationMin)
+    else -> null
 }
 
 /** نص المدة: 45 min / 2 h / 1 h 30 min. */

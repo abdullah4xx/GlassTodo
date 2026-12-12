@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.*
@@ -121,6 +122,7 @@ fun ProfileTab(
             }
         }
         item { Panel(1, Icons.Outlined.Sync, "Sync & Account") { SyncSettings(onSynced = onSynced) } }
+        item { Panel(3, Icons.Outlined.SystemUpdate, "App updates") { UpdateSettings() } }
         item {
             Panel(2, Icons.Outlined.Notifications, "Widget & App Icon") {
                 Text("App icon", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
@@ -160,6 +162,48 @@ fun ProfileTab(
             text = { OutlinedTextField(v, { v = it }, singleLine = true, label = { Text("Name") }) },
             confirmButton = { TextButton(onClick = { if (v.isNotBlank()) onName(v.trim()); editName = false }) { Text("Save") } },
             dismissButton = { TextButton(onClick = { editName = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** لوحة التحديث: الإصدار الحالي، آخر فحص، وزرار تثبيت لما يبقى فيه إصدار جديد جاهز. */
+@Composable
+fun UpdateSettings() {
+    val ctx = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    val state = Updater.state
+    val version = remember { Updater.installedVersion(ctx) }
+    val busy = state is Updater.State.Checking || state is Updater.State.Downloading
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Installed v$version", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+        Text(
+            when (state) {
+                is Updater.State.Idle -> "بيتأكد من التحديثات مرة كل يوم من غير ما يسأل."
+                is Updater.State.Checking -> "بيدوّر على إصدار جديد…"
+                is Updater.State.UpToDate -> "إنت على آخر إصدار."
+                is Updater.State.Downloading -> "بينزّل v${state.version}…"
+                is Updater.State.Ready -> "v${state.version} جاهز للتثبيت."
+                is Updater.State.Failed -> "التحديث مشي غلط: ${state.reason}"
+            },
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurface,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { Updater.checkNow(ctx.applicationContext) },
+                enabled = !busy,
+                shape = RoundedCornerShape(14.dp),
+            ) { Text(if (state is Updater.State.Checking) "Checking…" else "Check now") }
+            if (state is Updater.State.Ready) {
+                Button(onClick = { Updater.install(ctx.applicationContext, state.version) }, shape = RoundedCornerShape(14.dp)) {
+                    Text("Install v${state.version}")
+                }
+            }
+        }
+        Text(
+            "التحديث بيتنزّل من إصدارات ريبو GlassTodo بس، وبيتثبت لو التوقيع هو نفس توقيع التطبيق.",
+            style = MaterialTheme.typography.labelSmall,
+            color = scheme.outline,
         )
     }
 }

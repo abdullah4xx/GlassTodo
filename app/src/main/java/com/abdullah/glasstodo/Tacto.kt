@@ -262,7 +262,9 @@ fun TaskCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val meta = buildList {
                         add(t.day().pretty())
+                        t.spanEnd()?.let { add("→ " + it.pretty()) }
                         if (t.time != null) add(t.time)
+                        t.durationText()?.let { add(it) }
                         if (!t.repeat.isNullOrBlank()) add(Repeat.label(t.repeat))
                     }.joinToString("  ·  ")
                     TText(meta, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = scheme.outline, maxLines = 1)

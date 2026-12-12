@@ -46,6 +46,10 @@
   .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:14px}
   .chip{flex:none;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:20px;font-size:13px;font-weight:500;color:var(--t3)}
   .chip svg{width:14px;height:14px}.chip.s{background:var(--tile);color:var(--t1)}
+  .dates{display:flex;gap:8px;margin:8px 0 14px}
+  .dates label{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t3)}
+  .dates input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line2);border-radius:12px;color:var(--t1);
+               font:inherit;font-size:13px;padding:8px 10px;outline:none;color-scheme:dark}
   #search{width:100%;height:46px;border-radius:12px;border:0;background:var(--card);color:var(--t1);font:inherit;padding:0 14px;margin-top:12px;outline:none}
   ul{list-style:none;margin:0;padding:0}
   li{position:relative;display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:12px;margin-bottom:10px;min-height:80px;cursor:pointer}
@@ -258,6 +262,10 @@
     <div class="chips" id="sheetChips"></div>
     <div class="lab">ميعاد المهمة</div>
     <div class="chips" id="sheetDays" style="margin-bottom:0"></div>
+    <div class="dates">
+      <label>من <input type="date" id="startDay" aria-label="أول يوم"></label>
+      <label>لغاية <input type="date" id="endDay" aria-label="آخر يوم"></label>
+    </div>
     <div class="lab">مدة المهمة</div>
     <div class="chips" id="sheetDur"></div>
     <div class="btns"><button type="button" id="cancel">إلغاء</button><button type="submit" class="p">حفظ</button></div>
@@ -297,7 +305,7 @@
   let api = (localStorage.getItem(LS.api) || "").replace(/\/+$/, "");
   let todos = [], timer = null;
   let selDay = dkey(new Date()), tagF = "", q = "", view = "today";
-  let nTag = "", nDay = selDay, nEmoji = EMOJIS[0], nDur = null;
+  let nTag = "", nDay = selDay, nEmoji = EMOJIS[0], nDur = null, nAllDay = false, nEnd = null;
   const DURS = [[null, "بدون"], [15, "15 د"], [30, "30 د"], [45, "45 د"], [60, "ساعة"], [90, "ساعة ونص"], [120, "ساعتين"]];
   const durLabel = (m) => !m || m <= 0 ? "" : (m < 60 ? m + " د" : (m % 60 ? (m / 60 | 0) + " س " + (m % 60) + " د" : (m / 60) + " س"));
 
@@ -362,7 +370,12 @@
     }
     const today = dkey(new Date());
     const live = todos.filter(t => !t.deleted);
-    const onDay = (t) => (t.dueDate || today) === selDay;
+    // المهمة الممتدة بتحضر في كل يوم بين أول يوم وآخر يوم
+    const covers = (t, day) => {
+      const start = t.dueDate || today;
+      return start === day || (!!t.endDate && start <= day && day <= t.endDate);
+    };
+    const onDay = (t) => covers(t, selDay);
     const dayItems = all ? live : live.filter(onDay);
     const shown = dayItems.filter(t => (!tagF || t.tag === tagF) && (!q || t.text.toLowerCase().includes(q)))
                           .sort((a, b) => (a.done - b.done) || (b.createdAt - a.createdAt));
@@ -388,14 +401,20 @@
       const tile = document.createElement("div"); tile.className = "tile"; tile.textContent = t.emoji || "📝";
       const ct = document.createElement("div"); ct.className = "ct"; ct.textContent = t.text;
       // التاريخ بيتعرض بس لما المهمة مش على اليوم المختار، أو في عرض كل المهام
-      const showDate = all || (t.dueDate || today) !== selDay;
+      const showDate = all || !covers(t, selDay);
       const dt = document.createElement("div"); dt.className = "dt";
       if (showDate) {
         dt.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
         dt.append(fmtDay(t.dueDate || today));
+        if (t.endDate && t.endDate > (t.dueDate || today)) dt.append(" – " + fmtDay(t.endDate));
       }
-      // مدة المهمة، لو محددة من التطبيق أو من الصفحة
-      if (t.durationMin) {
+      // اليوم كله أو مدة محددة، لو متحددين من التطبيق أو من الصفحة
+      if (t.allDay) {
+        const aspan = document.createElement("span");
+        aspan.className = "dur";
+        aspan.textContent = "اليوم كله";
+        dt.append(aspan);
+      } else if (t.durationMin) {
         const dspan = document.createElement("span");
         dspan.className = "dur";
         dspan.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -421,7 +440,8 @@
   }
 
   function openSheet() {
-    nTag = tagF; nDay = view === "all" ? dkey(new Date()) : selDay; nEmoji = EMOJIS[0]; nDur = null;
+    nTag = tagF; nDay = view === "all" ? dkey(new Date()) : selDay; nEmoji = EMOJIS[0];
+    nDur = null; nAllDay = false; nEnd = null;
     $("newText").value = ""; $("sheetWrap").classList.remove("hidden"); drawSheet(); setTimeout(() => $("newText").focus(), 50);
   }
   function drawSheet() {
@@ -434,10 +454,20 @@
       const k = dkey(addDays(n)); const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (nDay === k ? " s" : "");
       b.textContent = l; b.onclick = () => { nDay = k; drawSheet(); }; sd.append(b);
     });
+    $("startDay").value = nDay;
+    $("endDay").value = nEnd || "";
     const du = $("sheetDur"); du.textContent = "";
+    const allChip = document.createElement("button"); allChip.type = "button";
+    allChip.className = "chip" + (nAllDay ? " s" : "");
+    allChip.textContent = "اليوم كله";
+    allChip.onclick = () => { nAllDay = !nAllDay; if (nAllDay) nDur = null; drawSheet(); };
+    du.append(allChip);
     for (const [m, label] of DURS) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (nDur === m ? " s" : "");
-      b.textContent = label; b.onclick = () => { nDur = nDur === m ? null : m; drawSheet(); }; du.append(b);
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "chip" + (!nAllDay && nDur === m ? " s" : "");
+      b.textContent = label;
+      b.onclick = () => { nDur = nDur === m ? null : m; if (nDur != null) nAllDay = false; drawSheet(); };
+      du.append(b);
     }
   }
   const closeSheet = () => $("sheetWrap").classList.add("hidden");
@@ -450,7 +480,12 @@
   }
   async function add(text) {
     const now = Date.now();
-    const t = { id: uuid(), text, done: false, deleted: false, createdAt: now, updatedAt: now, dueDate: nDay, tag: nTag, emoji: nEmoji, durationMin: nDur };
+    const t = {
+      id: uuid(), text, done: false, deleted: false, createdAt: now, updatedAt: now,
+      dueDate: nDay, tag: nTag, emoji: nEmoji,
+      durationMin: nAllDay ? null : nDur, allDay: nAllDay,
+      endDate: nEnd && nEnd > nDay ? nEnd : null,
+    };
     todos.push(t); render();
     try { await call("POST", "/todos", t); } catch { setStatus("المهمة متضافتش، جرّب تاني", true); await load(); }
   }
@@ -482,6 +517,18 @@
   $("addForm").onsubmit = (e) => { e.preventDefault(); const v = $("newText").value.trim(); if (!v) return; closeSheet(); add(v); };
   $("fab").onclick = openSheet; $("newBtn").onclick = openSheet;
   $("scrim").onclick = closeSheet; $("cancel").onclick = closeSheet;
+  $("startDay").onchange = (e) => {
+    const v = e.target.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+    nDay = v;
+    if (nEnd && nEnd <= nDay) nEnd = null;   // آخر يوم لازم يبقى بعد أول يوم
+    drawSheet();
+  };
+  $("endDay").onchange = (e) => {
+    const v = e.target.value;
+    nEnd = /^\d{4}-\d{2}-\d{2}$/.test(v) && v > nDay ? v : null;
+    drawSheet();
+  };
   $("viewAll").onclick = () => setView(view === "all" ? "today" : "all");
   $("navToday").onclick = () => setView("today");
   $("navAll").onclick = () => setView("all");

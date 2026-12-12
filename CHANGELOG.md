@@ -4,6 +4,15 @@ All notable changes to GlassTodo are recorded here. The format follows [Keep a C
 
 Entries are written from the actual commit history, not from plans. Versions without a tag are marked as such.
 
+## [1.7.0] - 2026-12-12
+
+### Added
+- The app updates itself: it asks GitHub for the latest release of this repo (once a day, silently, and never from anywhere else), downloads the APK, refuses it unless it is signed with the same key as the installed app, and opens the system installer, so an update is one tap instead of a manual download. Profile → App updates shows the installed version, the last result and a "Check now" button.
+- Duration gains "All day": a task can take its whole day instead of a fixed number of minutes.
+- A task can span from one day to another: pick a last day (3 days, a week, or any date) and the task shows up on every day in between. A spanning task has no repeat rule.
+- The worker stores `allDay` and `endDate` (migration `0004`), and the web composer sets both, with an "all day" chip and from/last-day date fields; the task card shows the range and "اليوم كله".
+- `AppVersion` compares release tags as numbers (with unit tests, `./gradlew test`), so the updater only offers a genuinely newer release.
+
 ## [Unreleased]
 
 Nothing shipped under 1.6.0 yet. Work in progress on branches: sync diagnostics on the device and a design-token refactor.

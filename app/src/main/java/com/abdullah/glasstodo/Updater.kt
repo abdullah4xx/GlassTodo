@@ -1,0 +1,195 @@
+package com.abdullah.glasstodo
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.concurrent.Executors
+import org.json.JSONObject
+
+/**
+ * التحديث من جوه التطبيق.
+ *
+ * - بيسأل جت هب عن آخر إصدار في ريبو GlassTodo بس (مفيش أي مصدر تاني، ومفيش لينك من بره).
+ * - لو الإصدار أحدث من اللي متثبت: بينزّل الـAPK، بيتأكد إنه موقّع بنفس مفتاح التطبيق،
+ *   وبعدين بيفتح شاشة التثبيت بتاعة أندرويد — تبقى دوسة تثبيت واحدة بدل تنزيل يدوي.
+ * - الفحص بيحصل مرة كل يوم من غير أي إزعاج، وفي زرار "تحقق دلوقتي" في البروفايل.
+ * - أي مشكلة (مفيش نت، السيرفر مردّش، ملف غريب) بتتسجل في الحالة وبس: مفيش كراش ومفيش دايالوج.
+ */
+object Updater {
+    private const val REPO = "abdullah4xx/GlassTodo"
+    private const val LATEST_URL = "https://api.github.com/repos/" + REPO + "/releases/latest"
+    private const val PREFS = "updater_prefs"
+    private const val CHECK_EVERY_MS = 24 * 3600 * 1000L
+    private val io = Executors.newSingleThreadExecutor()
+
+    sealed class State {
+        data object Idle : State()
+        data object Checking : State()
+        data object UpToDate : State()
+        data class Downloading(val version: String) : State()
+        data class Ready(val version: String) : State()
+        data class Failed(val reason: String) : State()
+    }
+
+    var state by mutableStateOf<State>(State.Idle)
+        private set
+
+    fun installedVersion(c: Context): String = runCatching {
+        c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0"
+    }.getOrDefault("0")
+
+    private fun lastCheck(c: Context) = c.getSharedPreferences(PREFS, 0).getLong("last_check", 0L)
+
+    private fun setLastCheck(c: Context, v: Long) =
+        c.getSharedPreferences(PREFS, 0).edit().putLong("last_check", v).apply()
+
+    /** فحص صامت: مرة كل يوم. */
+    fun maybeCheck(c: Context) {
+        if (System.currentTimeMillis() - lastCheck(c) < CHECK_EVERY_MS) return
+        check(c)
+    }
+
+    /** فحص بالإيد من زرار البروفايل. */
+    fun checkNow(c: Context) = check(c)
+
+    private fun check(c: Context) {
+        val app = c.applicationContext
+        if (state is State.Checking || state is State.Downloading) return
+        state = State.Checking
+        io.execute {
+            val found = runCatching { latest(app) }
+            setLastCheck(app, System.currentTimeMillis())
+            found.onSuccess { rel ->
+                if (rel == null) {
+                    state = State.UpToDate
+                } else {
+                    runCatching { download(app, rel) }
+                        .onFailure { state = State.Failed(it.message ?: "التحميل فشل") }
+                }
+            }.onFailure { state = State.Failed(it.message ?: "مش قادر يوصل لجت هب") }
+        }
+    }
+
+    private class Release(val version: String, val apkUrl: String)
+
+    /** آخر إصدار، أو null لو إحنا على أحدث واحد. */
+    private fun latest(c: Context): Release? {
+        val conn = URL(LATEST_URL).openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 15_000
+            conn.setRequestProperty("Accept", "application/vnd.github+json")
+            conn.setRequestProperty("User-Agent", "GlassTodo/" + installedVersion(c))
+            if (conn.responseCode != 200) return null
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val o = JSONObject(body)
+            val tag = o.optString("tag_name", "").trim()
+            if (tag.isEmpty() || !AppVersion.isNewer(tag, installedVersion(c))) return null
+            val assets = o.optJSONArray("assets") ?: return null
+            var apk: String? = null
+            for (i in 0 until assets.length()) {
+                val a = assets.getJSONObject(i)
+                val name = a.optString("name", "")
+                val url = a.optString("browser_download_url", "")
+                // بس من إصدارات نفس الريبو، وبس ملف APK
+                if (name.endsWith(".apk", true) && url.startsWith("https://github.com/$REPO/releases/download/")) {
+                    apk = url
+                    break
+                }
+            }
+            val url = apk ?: return null
+            return Release(tag.removePrefix("v"), url)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun download(c: Context, rel: Release) {
+        state = State.Downloading(rel.version)
+        val dir = File(c.getExternalFilesDir(null), "updates").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val out = File(dir, "GlassTodo-${rel.version}.apk")
+        val conn = URL(rel.apkUrl).openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 30_000
+            conn.setRequestProperty("User-Agent", "GlassTodo/" + installedVersion(c))
+            if (conn.responseCode != 200) {
+                state = State.Failed("التحميل فشل (HTTP ${conn.responseCode})")
+                return
+            }
+            conn.inputStream.use { input -> out.outputStream().use { output -> input.copyTo(output, 64 * 1024) } }
+        } finally {
+            conn.disconnect()
+        }
+        // مش بنعرض تثبيت أي ملف مش متوقّع بنفس مفتاح التطبيق
+        if (out.length() <= 0 || !sameSignature(c, out)) {
+            out.delete()
+            state = State.Failed("الملف اللي نزل مش موقّع بنفس مفتاح التطبيق")
+            return
+        }
+        state = State.Ready(rel.version)
+    }
+
+    private fun sameSignature(c: Context, apk: File): Boolean = runCatching {
+        val pm = c.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
+        else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
+        val mine = pm.getPackageInfo(c.packageName, flags)
+        val theirs = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return@runCatching false
+        if (theirs.packageName != c.packageName) return@runCatching false
+        val a = certs(mine)
+        val b = certs(theirs)
+        a.isNotEmpty() && a == b
+    }.getOrDefault(false)
+
+    private fun certs(info: PackageInfo): Set<String> {
+        val sigs = if (Build.VERSION.SDK_INT >= 28) {
+            val si = info.signingInfo ?: return emptySet()
+            si.apkContentsSigners
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures ?: return emptySet()
+        }
+        return sigs.filterNotNull().map { s ->
+            MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+        }.toSet()
+    }
+
+    /** بيفتح شاشة التثبيت. أول مرة أندرويد ممكن يطلب السماح بالتثبيت من التطبيق، فبنفتحله الشاشة دي. */
+    fun install(c: Context, version: String) {
+        val apk = File(File(c.getExternalFilesDir(null), "updates"), "GlassTodo-$version.apk")
+        if (!apk.exists()) {
+            state = State.Idle
+            return
+        }
+        if (!c.packageManager.canRequestPackageInstalls()) {
+            runCatching {
+                c.startActivity(
+                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.packageName))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }.onFailure { state = State.Failed("مش قادر يفتح إعدادات التثبيت") }
+            return
+        }
+        runCatching {
+            val uri = FileProvider.getUriForFile(c, c.packageName + ".updates", apk)
+            val i = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            c.startActivity(i)
+        }.onFailure { state = State.Failed("مش قادر يفتح شاشة التثبيت") }
+    }
+}
