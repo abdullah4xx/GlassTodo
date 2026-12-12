@@ -167,12 +167,17 @@ launch || { echo "app did not start after seeding; aborting"; exit 1; }
 sleep 5
 
 # ---------------- stills ----------------
-# The "Due now" banner covers the header when a seeded task is already late; keep a picture
-# of it, then dismiss it so the home still shows the list.
+# The "Due now" banner covers the header when a seeded task is already late; keep one picture
+# of it, then dismiss it so every other still shows the list instead of the banner.
+for i in 1 2 3; do
+  dump_ui ui.xml
+  grep -q 'Due now' "$OUT/ui.xml" 2>/dev/null && break
+  sleep 2
+done
 if grep -q 'Due now' "$OUT/ui.xml" 2>/dev/null; then
   shot shot-due.png
   tap content-desc "Dismiss" || true
-  sleep 2
+  sleep 3
 fi
 shot shot-home.png
 
@@ -181,8 +186,10 @@ tap content-desc "New task" || true
 sleep 3
 adb shell input text "Call%sthe%sdentist"
 sleep 2
-shot shot-add.png
+shot shot-add-keyboard.png
 close_ime
+sleep 2
+shot shot-add.png
 tap text "Close" || true
 sleep 2
 
@@ -212,7 +219,11 @@ sleep 3
 adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
 adb shell settings put system user_rotation 1 >/dev/null 2>&1
 sleep 4
+tap text "Fix widget refresh bug" || true
+sleep 3
 shot shot-wide.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 1
 adb shell settings put system user_rotation 0 >/dev/null 2>&1
 adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1
 sleep 3
@@ -224,7 +235,7 @@ adb shell input swipe 540 1500 540 1500 1200 >/dev/null 2>&1 || true
 sleep 3
 tap text "Widgets" || true
 sleep 3
-tap text "GlassTodo" || true
+tap text "Glass Todo" || true
 sleep 4
 adb shell input swipe 540 900 540 1100 1400 >/dev/null 2>&1 || true
 sleep 4

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GlassTodo — مهامك، بهدوء</title>
-<meta name="description" content="تطبيق مهام أندرويد بسيط وهادي، مع ودجت للشاشة الرئيسية ومزامنة بين الموبايل والويب.">
+<meta name="description" content="تطبيق مهام أندرويد بسيط وهادي: إضافة في سطر، جدولة وتنبيهات، ودجت للشاشة الرئيسية، ومزامنة اختيارية بين الموبايل والويب.">
 <style>
 @font-face{font-family:U;src:url(fonts/urbanist.ttf) format('truetype');font-display:swap}
 @font-face{font-family:PA;src:url(fonts/plex_arabic_regular.ttf) format('truetype');font-display:swap}
@@ -102,6 +102,7 @@ footer{border-top:1px solid var(--line);padding:40px 0;color:var(--dim);font-siz
   </a>
   <span class="sp"></span>
   <a class="lnk" href="#features">المميزات</a>
+  <a class="lnk" href="#schedule">الجدولة</a>
   <a class="lnk" href="#widget">الودجت</a>
   <a class="lnk" href="#sync">المزامنة</a>
   <a class="btn" href="https://github.com/abdullah4xx/GlassTodo/releases/latest">تحميل</a>
@@ -132,12 +133,13 @@ footer{border-top:1px solid var(--line);padding:40px 0;color:var(--dim);font-siz
 <section id="features" class="wrap">
   <div class="rv"><h2>إيه اللي بيعمله</h2><p class="sub">حاجات قليلة، معمولة كويس. مفيش إعدادات كتير ومفيش تعقيد.</p></div>
   <div class="grid">
-    <div class="card rv"><div class="ico">✎</div><h3>إضافة سريعة</h3><p>اكتب المهمة، اختار التصنيف والوقت، وخلاص. الشيت بيتفتح ويكتب لوحده.</p></div>
-    <div class="card rv"><div class="ico">✓</div><h3>سحب للتنفيذ</h3><p>اسحب يمين تخلّص المهمة، شمال تمسحها، ومعاك تراجع لو غلطت.</p></div>
-    <div class="card rv"><div class="ico">◷</div><h3>عدّاد لكل مهمة</h3><p>لو المهمة ليها وقت، بيعدّ نازل لحد ما تسلم، وبعدها يبان "متأخر".</p></div>
-    <div class="card rv"><div class="ico">▣</div><h3>ودجت الشاشة</h3><p>مهام النهارده على الشاشة الرئيسية، بعلامة تنفيذ ووقت، من غير ما تفتح التطبيق.</p></div>
-    <div class="card rv"><div class="ico">⇄</div><h3>مزامنة في الخلفية</h3><p>كل ربع ساعة، والودجت بيتحدث لوحده أول ما البيانات تتغير.</p></div>
-    <div class="card rv"><div class="ico">◐</div><h3>ثيمات هادية</h3><p>أسود صافي، رمادي، أو فاتح. كلها بنفس اللغة البصرية الهادية.</p></div>
+    <div class="card rv"><div class="ico">✎</div><h3>إضافة في سطر</h3><p>زرار + بيفتح خانة فوق القايمة، الكيبورد بيفتح لوحده، والمهمة بتتعمل من غير ما تسيب شاشة النهارده.</p></div>
+    <div class="card rv"><div class="ico">◷</div><h3>جدولة كاملة</h3><p>يوم واحد، كل يوم، عدد أيام، أو أيام محددة من الأسبوع، ومعاها وقت ومدة للمهمة.</p></div>
+    <div class="card rv"><div class="ico">✓</div><h3>تعليم بهدوء</h3><p>دوسة على الدايرة والكارت بيتحوّل غبار بدل ما يختفي، وبعدها بيروح لقسم Done.</p></div>
+    <div class="card rv"><div class="ico">⊙</div><h3>تنبيه في معاده</h3><p>لما وقت المهمة يجي بيطلع شريط في التطبيق، وإشعار على الشاشة لو التطبيق مقفول.</p></div>
+    <div class="card rv"><div class="ico">▣</div><h3>ودجت الشاشة</h3><p>مهام النهارده على الشاشة الرئيسية، بعلامة تنفيذ ووقت وعدّاد، من غير ما تفتح التطبيق.</p></div>
+    <div class="card rv"><div class="ico">⇄</div><h3>مزامنة وصفحة ويب</h3><p>اختيارية: صفحة تفتحها من أي جهاز، والتطبيق بيسحب كل ربع ساعة في الخلفية.</p></div>
+    <div class="card rv" style="grid-column:1/-1"><div class="ico">↓</div><h3>بيحدّث نفسه</h3><p>مرة في اليوم بيسأل على آخر إصدار من الريبو، بينزّل الـ APK، وبيرفض أي ملف مش موقّع بنفس مفتاح التطبيق المثبت. من البروفايل ← App updates.</p></div>
   </div>
 </section>
 
@@ -145,15 +147,31 @@ footer{border-top:1px solid var(--line);padding:40px 0;color:var(--dim);font-siz
   <div class="rv"><h2>الشاشات</h2><p class="sub">نفس التصميم في كل مكان: خطوط رفيعة، مساحات واسعة، ومن غير ألوان صارخة.</p></div>
   <div class="shots rv">
     <img src="img/home.png" alt="الشاشة الرئيسية" loading="lazy">
+    <img src="img/add.png" alt="خانة الإضافة" loading="lazy">
+    <img src="img/edit.png" alt="تعديل مهمة" loading="lazy">
     <img src="img/lists.png" alt="كل القوائم" loading="lazy">
-    <img src="img/add.png" alt="إضافة مهمة" loading="lazy">
   </div>
+</section>
+
+<section id="schedule" class="wrap split">
+  <div class="rv">
+    <h2>الجدولة والتنبيه</h2>
+    <p class="sub">كل حاجة عن معاد المهمة في مكان واحد، والشيت بيفتح على اللي انت محدده.</p>
+    <ul class="list">
+      <li>يوم واحد، كل يوم، عدد أيام، أو أيام محددة من الأسبوع</li>
+      <li>أو مهمة ممتدة: 3 أيام، أسبوع، أو لحد يوم معين تختاره</li>
+      <li>وقت اختياري ومدة اختيارية (15 / 30 / 45 / 60 / 90 / 120 دقيقة)، أو اليوم كله</li>
+      <li>العدّاد على الكارت نازل ناحية المعاد، وبيبقى "متأخر" بالأحمر لما يعدّي</li>
+      <li>تنبيه على الشاشة بزرار Mark done من غير ما تفتح التطبيق</li>
+    </ul>
+  </div>
+  <img class="rv" src="img/schedule.png" alt="الجدولة والوقت والمدة">
 </section>
 
 <section id="widget" class="wrap split">
   <div class="rv">
     <h2>الودجت</h2>
-    <p class="sub">حجم 4×2 بيعرض أربع مهام، ودوسة على الدايرة تخلّصها.</p>
+    <p class="sub">حجم 4×2 أو 4×3، بيعرض مهام النهارده، ودوسة على الدايرة تخلّصها.</p>
     <ul class="list">
       <li>علامة تنفيذ رفيعة، والصح بيدخل بأنيميشن</li>
       <li>نقطة لون لكل تصنيف</li>
@@ -164,22 +182,37 @@ footer{border-top:1px solid var(--line);padding:40px 0;color:var(--dim);font-siz
   <img class="rv" src="img/widget.png" alt="ودجت GlassTodo بحجم 4×2">
 </section>
 
+<section class="wrap split">
+  <div class="rv">
+    <h2>على أي شاشة</h2>
+    <p class="sub">على التابلت وفي الوضع الأفقي الشريط السفلي بيتحول لريل على الجنب، والمهمة المفتوحة بتظهر جنب القايمة بدل ما الشكل يتمط.</p>
+    <ul class="list">
+      <li>تخطيط تاني فعلاً، مش نفس شاشة الموبايل ممدودة</li>
+      <li>خمس ثيمات وخمس أيقونات، بتتغير من البروفايل</li>
+      <li>عربي كامل من اليمين لليسار، بخط عربي مخصوص</li>
+    </ul>
+  </div>
+  <img class="rv" src="img/wide.png" alt="تخطيط التابلت والوضع الأفقي">
+</section>
+
 <section id="sync" class="wrap">
-  <div class="rv"><h2>المزامنة</h2><p class="sub">اختارى: استخدم التطبيق لوحده، أو وصّله بـ Cloudflare Worker وصفحة ويب تفتحها من أي جهاز.</p></div>
+  <div class="rv"><h2>المزامنة</h2><p class="sub">انت اختار: استخدم التطبيق لوحده، أو وصّله بـ Cloudflare Worker يقدّم لك صفحة ويب و API لنفس المهام، محميين بباسورد واحد انت اللي بتختاره.</p></div>
   <div class="split" style="margin-top:32px">
     <div class="rv">
       <ul class="list">
         <li>الصفحة والـ API في مجلد <code>worker</code> في الريبو</li>
         <li>بتشتغل على Cloudflare Workers + D1 (الخطة المجانية كفاية)</li>
-        <li>التطبيق بيسحب كل ربع ساعة في الخلفية</li>
+        <li>الصفحة فيها خانة إضافة بالإيموجي والتاريخ والتكرار والمدة، وبحث، وسايدبار على الديسكتوب</li>
+        <li>التطبيق بيسحب في المقدمة وكل ربع ساعة في الخلفية</li>
         <li>حالة المزامنة بتظهر في سطر واحد هادي في الشاشة الرئيسية</li>
       </ul>
     </div>
     <div class="rv">
 <pre><code>cd worker
 npm install
-npx wrangler d1 create glasstodo
-npx wrangler d1 migrations apply glasstodo
+npx wrangler d1 create glasstodo-db
+npx wrangler d1 migrations apply glasstodo-db
+npx wrangler secret put API_TOKEN
 npx wrangler deploy</code></pre>
     </div>
   </div>

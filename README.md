@@ -1,68 +1,85 @@
 # GlassTodo
 
-**A quiet Android to-do app: one list, a home-screen widget, and optional sync between the phone and the web.**
+**A quiet task list for Android: one list, a home-screen widget, and optional sync between the phone and the web.**
 
-[English](README.md) · [العربية](#ar)
+[العربية](#ar) · [Install](#install) · [Build from source](#build-from-source) · [The web app and the API](#the-web-app-and-the-api)
 
 [![Latest release](https://img.shields.io/github/v/release/abdullah4xx/GlassTodo?label=release&color=EDEDED&labelColor=0A0A0B)](https://github.com/abdullah4xx/GlassTodo/releases/latest)
 [![Build](https://github.com/abdullah4xx/GlassTodo/actions/workflows/build.yml/badge.svg)](https://github.com/abdullah4xx/GlassTodo/actions/workflows/build.yml)
-[![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)](#build-from-source)
-[![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white)](#tech-stack)
+[![License](https://img.shields.io/badge/license-MIT-EDEDED?labelColor=0A0A0B)](LICENSE)
 
 <p align="center">
-  <img src="docs/img/home.png" width="26%" alt="Home screen">
-  <img src="docs/img/lists.png" width="26%" alt="All lists">
-  <img src="docs/img/add.png" width="26%" alt="Add task sheet">
+  <img src="docs/img/home.png" width="24%" alt="Today">
+  <img src="docs/img/add.png" width="24%" alt="Adding a task">
+  <img src="docs/img/edit.png" width="24%" alt="Editing a task">
+  <img src="docs/img/lists.png" width="24%" alt="All lists">
 </p>
+
+## What it is
+
+GlassTodo is a task list for one person's phone. It opens on today, you add a task in one line at the top, and that is most of it. There is no account, no onboarding and no network requirement: tasks live on the device and the app works fully offline.
+
+It is built with Kotlin and Jetpack Compose, Arabic works through the whole app (Arabic text, the Arabic font and a full right-to-left layout, including the widget), and it ships a home-screen widget. Sync is optional: a small Cloudflare Worker with a D1 database stores the same tasks and serves a web page, so a task added in the browser shows up on the phone.
+
+Every screenshot in this README is taken from the real APK by the emulator workflow in [`.github/workflows/demo.yml`](.github/workflows/demo.yml), so the pictures cannot drift from the app.
+
+## What it does
+
+**Capture**
+- The `+` button opens an add field at the top of the list, not a separate screen: it slides in, the keyboard comes up on its own, and the task is created without leaving today.
+- Under the field: an emoji, a date (today, tomorrow or a picker), a time, a repeat, and a category.
+- Tap any task to open the full edit sheet: name, emoji, category, schedule, time, duration. `Mark done` and `Delete` are in the same sheet.
+
+**Schedule**
+- One day, every day, a set number of days, or chosen days of the week.
+- A task can also last: one day, three days, a week, or up to a last day you pick, and it shows on every day in between.
+- An optional time and an optional duration (15, 30, 45, 60, 90 or 120 minutes), or the whole day.
+- The card shows what you set: date, time, repeat, and a countdown that ticks towards the task's time and turns into a red **متأخر** once it passes. The countdown is driven by the target timestamp, so it is still right after the screen has been off.
+
+**Reminders**
+- When a task's time arrives the app raises a `Due now` bar with a `Done` button, and a local notification with a `Mark done` action if the app is closed.
+- Alarms use exact timing when the system allows it and fall back to inexact otherwise; nothing is silently dropped.
+
+**Updates**
+- The app updates itself: once a day it asks GitHub for the newest release of this repo (and nowhere else), downloads the APK, refuses anything not signed with the same key as the installed app, and hands it to the system installer. Profile → App updates shows the installed version, the last result and a `Check now` button.
+
+**Finish**
+- Tapping the ring on a card completes the task and the card dissolves into dust instead of just fading, then moves to the collapsible `Done` section.
+- Swipe right to complete, swipe left to delete, with an undo snackbar. Long lists keep their place.
+
+**Widget**
+- A 4×2 or 4×3 widget with today's tasks, a completion ring, a category dot and an inline time, and a check animation when you tick something off.
+
+**Look and layout**
+- One dark, monochrome design language: an 8/16/24 spacing scale, Urbanist for Latin text and IBM Plex Sans Arabic for Arabic.
+- Five themes (TACTO, Glass, OnePlus Dark, AMOLED, Light) and five launcher icons, switched from Profile.
+- On tablets and in landscape the bottom bar becomes a navigation rail with the open task beside the list, instead of the phone layout stretched wide.
+
+## Screenshots
+
 <p align="center">
-  <img src="docs/img/widget.png" width="62%" alt="Home-screen widget at 4x2">
+  <img src="docs/img/due.png" width="24%" alt="Due now bar">
+  <img src="docs/img/schedule.png" width="24%" alt="Schedule, time and duration">
+  <img src="docs/img/profile.png" width="24%" alt="Profile, themes and sync">
+  <img src="docs/img/widget.png" width="24%" alt="Home-screen widget">
 </p>
 
-## Contents
+<p align="center">
+  <img src="docs/img/wide.png" width="86%" alt="Tablet and landscape layout">
+</p>
 
-- [Overview](#overview)
-- [Features](#features)
-- [How sync works](#how-sync-works)
-- [Install](#install)
-- [Build from source](#build-from-source)
-- [Project structure](#project-structure)
-- [Tech stack](#tech-stack)
-- [Contributing](#contributing)
-- [License](#license)
+## The web app and the API
 
-## Overview
+The Worker serves the web app and the API from the same origin. The page is a second client for the same tasks: today and all lists, a composer with emoji, date, repeat and duration, search, a sidebar with the categories and progress on a desktop, and an About page. It is protected by one password you choose.
 
-GlassTodo is a single-screen task list for Android, built with Kotlin and Jetpack Compose. It keeps the surface small: one list, a home-screen widget, and no account to create. Tasks live on the device and the app works fully offline.
-
-Sync is optional. A small Cloudflare Worker with a D1 database stores the same tasks, serves a web page, and lets tasks added in the browser appear on the phone within fifteen minutes.
-
-A static landing page for the project lives in [`docs/index.html`](docs/index.html).
-
-## Features
-
-| Feature | What it does |
-| --- | --- |
-| **Countdown per task** | A task with a due time counts down on the card: `1:30`, then `0:59` under a minute, then a red **Overdue**. The ticker is driven by the target timestamp, so it is still correct after the screen has been off. |
-| **Home-screen widget** | A 4×2 or 4×3 widget with today's tasks, a thin completion circle, a category dot and an inline time. The check mark animates in, and the widget shows a live countdown. |
-| **Optional sync** | Cloudflare Worker + D1. The app pulls in the foreground and every fifteen minutes in the background through WorkManager. |
-| **Gestures** | Swipe right to complete, swipe left to delete, with an undo snackbar. Long lists stay in place thanks to stable keys and item placement animations. |
-| **Design system** | One dark, monochrome language: 8/16/24 spacing scale, Urbanist for Latin text, Plex Arabic for Arabic, and a single set of status colours. |
-| **Arabic and RTL** | Full right-to-left layout with Arabic strings, including the web page and the landing site. |
-
-## How sync works
-
-The Worker exposes a small JSON API and serves the web page from the same origin:
-
-| Method | Route | Purpose |
+| Method | Route | What it does |
 | --- | --- | --- |
-| `GET` | `/todos` | All tasks, including deleted tombstones |
-| `POST` | `/todos` | Upsert by client-generated id |
+| `GET` | `/todos` | Every task, tombstones included, so a delete can travel between devices |
+| `POST` | `/todos` | Upsert by the id the client generated |
 | `PATCH` | `/todos/:id` | Partial update (`text`, `done`) |
-| `DELETE` | `/todos/:id` | Tombstone delete |
+| `DELETE` | `/todos/:id` | Tombstone delete, kept for 30 days |
 
-Authentication is a single shared token. It is stored as a Worker secret and compared in constant time; the app and the web page each ask for it once and keep it locally. There are no user accounts.
-
-Deletes travel as tombstones with a 30-day lifetime, so a delete made on one device reaches the other instead of being resurrected by the next push.
+A task carries `id`, `text`, `done`, `deleted`, `createdAt`, `updatedAt`, `dueDate` (`yyyy-MM-dd`), `endDate` (the last day of a task that spans days), `allDay`, `tag`, `emoji`, `time` (`HH:mm`), `repeat` (`all`, `count:N` or `dow:1,3,5`) and `durationMin`. Every request needs `Authorization: Bearer <API_TOKEN>`; the token is a Worker secret compared in constant time, and `OPTIONS` answers `204` for CORS. There are no user accounts.
 
 **Deploy the Worker:**
 
@@ -75,16 +92,18 @@ npx wrangler secret put API_TOKEN          # choose a long random token
 npx wrangler deploy
 ```
 
-**Connect the app:** Profile → Sync → paste the Worker URL and the token → Save. The Home screen then shows a single quiet line with the last successful sync, and turns into a visible error card only when something is actually wrong.
+**Connect the app:** Profile → Sync, paste the Worker URL and the token, then `Test connection`. The Home screen shows one quiet line with the last successful sync and only turns into an error card when something is actually wrong. The app pulls in the foreground and every fifteen minutes in the background through WorkManager.
+
+The landing page lives in [`docs/index.html`](docs/index.html) and is served from GitHub Pages.
 
 ## Install
 
 1. Open the [latest release](https://github.com/abdullah4xx/GlassTodo/releases/latest).
 2. Download `GlassTodo-<version>.apk`.
 3. Allow installation from this source if Android asks.
-4. Open the app. No account, no sign-in, no network required.
+4. Open the app. No account, no sign-in, no network needed.
 
-The app targets Android 14 (API 34) and runs on Android 8.0 (API 26) and later.
+Android 8.0 (API 26) and later; built and tested against Android 14 (API 34). Not on Google Play, and there is no iOS version. After the first install the app can update itself from this repo's releases: Profile → App updates.
 
 ## Build from source
 
@@ -96,36 +115,40 @@ cd GlassTodo
 ./gradlew assembleDebug
 ```
 
-The APK is written to `app/build/outputs/apk/debug/`.
+The APK is written to `app/build/outputs/apk/debug/`. Release builds are signed with the keystore in the repository secrets, and a tag builds and publishes the signed APK.
 
-Two GitHub Actions workflows build the project: `build.yml` builds and attaches the APK on every push and tag, and `demo.yml` boots an emulator, records a short screen capture of the app and uploads it as an artifact.
+Two workflows run in CI: [`build.yml`](.github/workflows/build.yml) builds the debug APK on every push and the signed release on a tag, and [`demo.yml`](.github/workflows/demo.yml) boots an API 34 emulator, takes the screenshots above and records a short clip of the app.
+
+## Tests
+
+`./gradlew test` runs the unit tests: the repeat rules (`RepeatTest`), the dust animation's model (`DustModelTest`), the sync URL cleanup (`SyncUrlTest`) and the release-tag comparison behind the updater (`AppVersionTest`).
 
 ## Project structure
 
 ```text
-app/
-  src/main/java/com/abdullah/glasstodo/
-    MainActivity.kt          app shell, navigation, state
-    HomeScreen.kt            main list, week strip, sync line
-    AllListsScreen.kt        grouped list with swipe actions
-    NotificationsScreen.kt   reminders view
-    ProfileScreen.kt         theme, widget settings, sync setup
-    TaskDetailDialog.kt      task editor
-    TodoComposerSheet.kt     add-task sheet with date and time pickers
-    Tacto.kt                 shared design components
-    Palette.kt               status colours and spacing scale
-    Countdown.kt             shared clock and countdown formatting
-    Motion.kt                shared animations and transitions
-    Todo.kt / TodoStore.kt   model and local persistence
-    TodoRepository.kt        sync client
-    SyncSettings.kt          sync URL and token form
-    SyncWorker.kt            periodic background sync
-    TodoWidgetProvider.kt    widget provider
-    TodoWidgetService.kt     widget row factory
-  src/main/res/              layouts, drawables, animations, fonts
-worker/                      Cloudflare Worker: API, migrations, web page
-docs/                        static landing page
-scripts/                     emulator recording script
+app/src/main/java/com/abdullah/glasstodo/
+  MainActivity.kt          app shell, navigation, state, wide layouts
+  HomeScreen.kt            today: week strip, cards, progress, Due now bar
+  InlineComposer.kt        the add field that opens under the header
+  TaskEditSheet.kt         the full edit sheet
+  Schedule.kt              repeat, date, time and duration controls
+  Reminders.kt             alarms, notifications and their actions
+  Dust.kt / DustModel.kt   the check-off dust animation and its model
+  AllListsScreen.kt        grouped list with swipe actions
+  NotificationsScreen.kt   what is due today, coming up, missed or finished
+  ProfileScreen.kt         themes, icons, widget settings, sync
+  Tacto.kt / Palette.kt    shared components, colours, spacing
+  Todo.kt / TodoStore.kt   model, repeat rules, local persistence
+  TodoRepository.kt        sync client
+  SyncSettings.kt / SyncUrl.kt  sync form and URL cleanup
+  SyncWorker.kt            the 15-minute background sync
+  Updater.kt / AppVersion.kt  the self-updater and release-tag comparison
+  TodoWidgetProvider.kt    widget provider
+  TodoWidgetService.kt     widget rows
+app/src/test/              unit tests
+worker/                    Cloudflare Worker: API, D1 migrations, web app
+docs/                      landing page, privacy and terms, screenshots
+scripts/                   the emulator screenshot and demo script
 ```
 
 ## Tech stack
@@ -134,20 +157,27 @@ scripts/                     emulator recording script
 | --- | --- |
 | Language | Kotlin 1.9.24 |
 | UI | Jetpack Compose, Material 3 (Compose BOM 2024.06.00) |
-| Build | Gradle 8.11.1, Android Gradle Plugin 8.5.2 |
+| Build | Gradle 8.11.1, Android Gradle Plugin 8.5.2, JDK 17 |
 | Background work | WorkManager 2.9.0 (15-minute periodic sync) |
 | Widget | RemoteViews, AppWidgetProvider, RemoteViewsService |
 | Storage | SharedPreferences (JSON), no database on the device |
 | Backend | Cloudflare Workers, D1 (SQLite), Wrangler |
 | Web | Static HTML, CSS and JavaScript, no framework |
 
-## Contributing
+## Status
 
-Issues and pull requests are welcome. Please keep changes small and focused, run `./gradlew assembleDebug` before opening a pull request, and follow the existing design language: monochrome, restrained motion, and one spacing scale.
+This is a personal project: it is the task list I use, and it is shaped around one phone rather than around every case. A few things are deliberate and worth knowing before you rely on it:
+
+- Sync is one shared password, not multi-user accounts. Run your own Worker if you want your own data.
+- Reminders need the notification permission; exact timing depends on the system granting it.
+- The interface chrome is in English while Arabic text, the Arabic font and RTL layout work everywhere; the web app and the landing page are in Arabic.
+- The APK is the release channel. There is no Play Store listing.
+
+Issues and pull requests are welcome. Please keep changes small and focused, run `./gradlew assembleDebug` and `./gradlew test` before opening a pull request, and follow the existing design language: monochrome, restrained motion, one spacing scale.
 
 ## License
 
-The repository has no license file yet, which means all rights are reserved. If you want to use the code, add a `LICENSE` file at the root (MIT or Apache-2.0 fit an Android project like this one) and update this section.
+MIT. See [LICENSE](LICENSE).
 
 ---
 
@@ -159,65 +189,81 @@ The repository has no license file yet, which means all rights are reserved. If 
 
 **تطبيق مهام أندرويد هادي: قائمة واحدة، وِدجت على الشاشة الرئيسية، ومزامنة اختيارية بين الموبايل والويب.**
 
-[English](README.md) · [العربية](#ar)
+[English](README.md) · [التركيب](#ar-install) · [البناء من المصدر](#ar-build) · [صفحة الويب والـ API](#ar-api)
 
 <p align="center">
-  <img src="docs/img/home.png" width="26%" alt="الشاشة الرئيسية">
-  <img src="docs/img/lists.png" width="26%" alt="كل القوائم">
-  <img src="docs/img/add.png" width="26%" alt="إضافة مهمة">
+  <img src="docs/img/home.png" width="24%" alt="النهارده">
+  <img src="docs/img/add.png" width="24%" alt="إضافة مهمة">
+  <img src="docs/img/edit.png" width="24%" alt="تعديل مهمة">
+  <img src="docs/img/lists.png" width="24%" alt="كل القوائم">
 </p>
+
+## الفكرة
+
+GlassTodo قائمة مهام لموبايل واحد. بتفتح على النهارده، بتكتب المهمة في سطر فوق، وده أغلب الشغل. مفيش حساب ولا تسجيل ولا حاجة لإنترنت: المهام محفوظة على الجهاز والتطبيق شغال أوفلاين بالكامل.
+
+مكتوب بـ Kotlin و Jetpack Compose، والعربي شغال في كل حاجة (نص عربي، خط عربي، واتجاه كامل من اليمين لليسار، والوِدجت كمان)، وفيه وِدجت على الشاشة الرئيسية. المزامنة اختيارية: Cloudflare Worker صغير مع قاعدة D1 بيحفظ نفس المهام وبيقدّم صفحة ويب، فأي مهمة تضيفها من المتصفح توصل للموبايل.
+
+كل صورة في الـ README مأخوذة من الـ APK نفسه عن طريق الـ workflow اللي بيشغّل محاكي في [`.github/workflows/demo.yml`](.github/workflows/demo.yml)، فالصور مابتفرقش عن التطبيق.
+
+## بيعمل إيه
+
+**الإضافة**
+- زرار `+` بيفتح خانة إضافة فوق القايمة، مش شاشة لوحدها: بتطلع بأنيميشن، الكيبورد بيفتح لوحده، والمهمة بتتعمل من غير ما تسيب شاشة النهارده.
+- تحت الخانة: إيموجي، وتاريخ (النهارده، بكرة، أو من التقويم)، ووقت، وتكرار، وتصنيف.
+- أي مهمة تدوس عليها تفتح شيت التعديل الكامل: الاسم، الإيموجي، التصنيف، الجدولة، الوقت، المدة. و`Mark done` و`Delete` في نفس الشيت.
+
+**الجدولة**
+- يوم واحد، أو كل يوم، أو عدد أيام محدد، أو أيام محددة من الأسبوع.
+- والمهمة كمان تقدر تمتد: يوم، أو 3 أيام، أو أسبوع، أو لحد يوم معين تختاره، وبتظهر في كل يوم بينهم.
+- وقت اختياري ومدة اختيارية (15 / 30 / 45 / 60 / 90 / 120 دقيقة)، أو اليوم كله.
+- الكارت بيوري اللي اخترته: التاريخ والوقت والتكرار، وعدّاد نازل ناحية معاد المهمة وبيبقى **متأخر** بالأحمر لما يعدّي. العدّاد متبني على وقت الاستحقاق نفسه، فبيبقى صح حتى بعد ما الشاشة تقفل.
+
+**التنبيه**
+- لما معاد المهمة يجي، شريط `Due now` بيطلع في التطبيق ومعاه زرار `Done`، ولو التطبيق مقفول بيجي إشعار على الشاشة فيه `Mark done`.
+- الألارم بيستخدم التوقيت المضبوط لو النظام سامح، وبيرجع لتوقيت عادي لو مش سامح، ومفيش حاجة بتتبلع في صمت.
+
+**التحديث**
+- التطبيق بيحدّث نفسه: مرة في اليوم بيسأل GitHub على آخر إصدار من الريبو ده (ومش من أي مكان تاني)، بينزّل الـ APK، بيرفض أي ملف مش موقّع بنفس المفتاح بتاع التطبيق المثبت، وبعدها بيسلّمه لمثبّت النظام. من البروفايل ← App updates بيبان الإصدار المثبت وآخر نتيجة وزرار `Check now`.
+
+**التعليم**
+- دوسة على الدايرة اللي على الكارت بتعلّم المهمة خلصت، والكارت بيتحوّل غبار بدل ما يختفي، وبعدها بيروح لقسم `Done` اللي بيتقفل ويفتح.
+- سحب يمين يخلّص، وشمال يمسح، ومعاه خيار تراجع. القوايم الطويلة بتفضل في مكانها.
+
+**الوِدجت**
+- وِدجت 4×2 أو 4×3 بمهام النهارده، دايرة تنفيذ، نقطة لون للتصنيف، ووقت على نفس السطر، وعلامة الصح بتدخل بأنيميشن.
+
+**الشكل والتخطيط**
+- لغة تصميم واحدة داكنة وأحادية اللون: مسافات 8/16/24، وخط Urbanist للإنجليزي و IBM Plex Sans Arabic للعربي.
+- خمس ثيمات (TACTO / Glass / OnePlus Dark / AMOLED / Light) وخمس أيقونات، بتتغير من البروفايل.
+- على التابلت وفي الوضع الأفقي الشريط السفلي بيتحول لريل على الجنب والمهمة المفتوحة بتظهر جنب القايمة، مش نفس شكل الموبايل ممدود.
+
+## صور
+
 <p align="center">
-  <img src="docs/img/widget.png" width="62%" alt="الوِدجت بحجم 4×2">
+  <img src="docs/img/due.png" width="24%" alt="شريط Due now">
+  <img src="docs/img/schedule.png" width="24%" alt="الجدولة والوقت والمدة">
+  <img src="docs/img/profile.png" width="24%" alt="البروفايل والثيمات والمزامنة">
+  <img src="docs/img/widget.png" width="24%" alt="الوِدجت">
 </p>
 
-**المحتويات**
+<p align="center">
+  <img src="docs/img/wide.png" width="86%" alt="تخطيط التابلت والوضع الأفقي">
+</p>
 
-- [نظرة عامة](#ar-overview)
-- [المميزات](#ar-features)
-- [طريقة المزامنة](#ar-sync)
-- [التركيب](#ar-install)
-- [البناء من المصدر](#ar-build)
-- [هيكل المشروع](#ar-structure)
-- [التقنيات](#ar-stack)
-- [المساهمة](#ar-contributing)
-- [الترخيص](#ar-license)
+<a id="ar-api"></a>
+## صفحة الويب والـ API
 
-<a id="ar-overview"></a>
-## نظرة عامة
-
-GlassTodo قائمة مهام بشاشة واحدة، مكتوبة بـ Kotlin و Jetpack Compose. الشاشة بسيطة عن قصد: قائمة واحدة، وِدجت على الشاشة الرئيسية، ومن غير أي حساب. المهام محفوظة على الجهاز والتطبيق شغال من غير إنترنت.
-
-المزامنة اختيارية. Cloudflare Worker صغير مع قاعدة D1 بيحفظ نفس المهام، وبيقدّم صفحة ويب، وبيخلي أي مهمة تضيفها من المتصفح توصل للموبايل في حدود ربع ساعة.
-
-وفيه صفحة هبوط ثابتة للمشروع في [`docs/index.html`](docs/index.html).
-
-<a id="ar-features"></a>
-## المميزات
-
-| الميزة | التفاصيل |
-| --- | --- |
-| **عدّاد لكل مهمة** | المهمة اللي ليها وقت بيعدّ نازل على الكارت: `1:30`، وتحت الدقيقة `0:59`، وبعد كده **متأخر** بالأحمر. العدّاد متبني على وقت الاستحقاق نفسه، فبيبقى صح حتى بعد ما الشاشة تقفل. |
-| **وِدجت الشاشة الرئيسية** | وِدجت 4×2 أو 4×3 بمهام النهارده، دايرة تنفيذ رفيعة، نقطة لون لكل تصنيف، ووقت على نفس السطر. علامة الصح بتدخل بأنيميشن، والوقت بيعدّ نازل جوه الوِدجت. |
-| **مزامنة اختيارية** | Cloudflare Worker + D1. التطبيق بيسحب في المقدمة، وكل ربع ساعة في الخلفية عن طريق WorkManager. |
-| **الإيماءات** | سحب يمين يخلّص المهمة، وشمال يمسحها، مع خيار تراجع. القوايم الطويلة بتفضل في مكانها بفضل المفاتيح الثابتة وأنيميشن الترتيب. |
-| **نظام تصميم واحد** | لغة واحدة داكنة وأحادية اللون: مسافات 8/16/24، خط Urbanist للإنجليزي و Plex Arabic للعربي، ومجموعة ألوان حالة واحدة بس. |
-| **عربي و RTL** | دعم كامل للاتجاه من اليمين لليسار، في التطبيق والصفحة والموقع. |
-
-<a id="ar-sync"></a>
-## طريقة المزامنة
-
-الـ Worker بيقدّم API صغير للـ JSON، وبيقدّم صفحة الويب من نفس العنوان:
+الـ Worker بيقدّم صفحة الويب والـ API من نفس العنوان. الصفحة عميل تاني لنفس المهام: النهارده وكل القوايم، وخانة إضافة فيها الإيموجي والتاريخ والتكرار والمدة، وبحث، وعلى الديسكتوب سايدبار بالتصنيفات والتقدّم، وصفحة About. ومحمية بباسورد واحد انت اللي بتختاره.
 
 | الطريقة | المسار | الوظيفة |
 | --- | --- | --- |
-| `GET` | `/todos` | كل المهام، بما فيها المحذوفة |
+| `GET` | `/todos` | كل المهام، بما فيها المحذوفة، علشان الحذف يوصل بين الأجهزة |
 | `POST` | `/todos` | إضافة أو تحديث بمعرّف من العميل |
 | `PATCH` | `/todos/:id` | تعديل جزئي (`text`, `done`) |
-| `DELETE` | `/todos/:id` | حذف (tombstone) |
+| `DELETE` | `/todos/:id` | حذف (tombstone) بيتحفظ 30 يوم |
 
-المصادقة بتوكن واحد مشترك، بيتخزن كـ secret في الـ Worker وبيتقارن بطريقة ثابتة الوقت. التطبيق والصفحة بيطلبوه مرة واحدة وبيحتفظوا بيه محليًا. مفيش حسابات مستخدمين.
-
-الحذف بيتنقل كـ tombstone عمره 30 يوم، علشان الحذف من جهاز يوصل للجهاز التاني ومايرجعش تاني مع أول رفع.
+المهمة فيها `id` و`text` و`done` و`deleted` و`createdAt` و`updatedAt` و`dueDate` (`yyyy-MM-dd`) و`tag` و`emoji` و`time` (`HH:mm`) و`repeat` (`all` أو `count:N` أو `dow:1,3,5`) و`durationMin`. كل طلب محتاج `Authorization: Bearer <API_TOKEN>`، والتوكن secret في الـ Worker وبيتقارن بطريقة ثابتة الوقت، و`OPTIONS` بترد `204` للـ CORS. مفيش حسابات مستخدمين.
 
 **نشر الـ Worker:**
 
@@ -230,17 +276,19 @@ npx wrangler secret put API_TOKEN          # اختار توكن طويل وعش
 npx wrangler deploy
 ```
 
-**ربط التطبيق:** الملف الشخصي ← Sync ← الصق رابط الـ Worker والتوكن ← حفظ. بعدها الشاشة الرئيسية بتعرض سطر واحد هادي بآخر مزامنة ناجحة، وبيتحول لكارت خطأ واضح بس لما يكون فيه مشكلة حقيقية.
+**ربط التطبيق:** البروفايل ← Sync، الصق رابط الـ Worker والتوكن، وبعدين `Test connection`. الشاشة الرئيسية بتعرض سطر واحد هادي بآخر مزامنة ناجحة، وبتتحول لكارت خطأ بس لما يكون فيه مشكلة حقيقية. التطبيق بيسحب في المقدمة وكل ربع ساعة في الخلفية عن طريق WorkManager.
+
+صفحة الهبوط في [`docs/index.html`](docs/index.html) وبتتقدم من GitHub Pages.
 
 <a id="ar-install"></a>
 ## التركيب
 
 1. افتح [آخر إصدار](https://github.com/abdullah4xx/GlassTodo/releases/latest).
-2. نزّل ملف `GlassTodo-<version>.apk`.
+2. نزّل `GlassTodo-<version>.apk`.
 3. اسمح بالتثبيت من المصدر ده لو أندرويد طلب منك.
-4. افتح التطبيق. مفيش حساب ولا تسجيل دخول ولا حاجة لإنترنت.
+4. افتح التطبيق. مفيش حساب ولا تسجيل ولا حاجة لإنترنت.
 
-التطبيق بيستهدف أندرويد 14 (API 34) وبيشتغل على أندرويد 8.0 (API 26) وأحدث.
+أندرويد 8.0 (API 26) وأحدث، ومتبني ومتجرب على أندرويد 14 (API 34). مش على Google Play، ومفيش نسخة iOS. وبعد أول تثبيت التطبيق بيحدّث نفسه من إصدارات الريبو: البروفايل ← App updates.
 
 <a id="ar-build"></a>
 ## البناء من المصدر
@@ -253,58 +301,68 @@ cd GlassTodo
 ./gradlew assembleDebug
 ```
 
-الملف بيطلع في `app/build/outputs/apk/debug/`.
+الملف بيطلع في `app/build/outputs/apk/debug/`. نسخ الـ release بتتوقّع بالـ keystore اللي في أسرار الريبو، والـ tag بيبني وينشر الـ APK الموقّع.
 
-فيه اتنين GitHub Actions: `build.yml` بيبني المشروع ويرفع الـ APK مع كل push و tag، و`demo.yml` بيشغّل محاكي ويسجل فيديو قصير للتطبيق ويرفعه كـ artifact.
+فيه workflow‑ين في CI: [`build.yml`](.github/workflows/build.yml) بيبني نسخة الديبج مع كل push والـ release الموقّع مع الـ tag، و[`demo.yml`](.github/workflows/demo.yml) بيشغّل محاكي API 34 وبياخد الصور اللي فوق ويسجل مقطع قصير للتطبيق.
 
-<a id="ar-structure"></a>
+## الاختبارات
+
+`./gradlew test` بيشغّل اختبارات الوحدة: قواعد التكرار (`RepeatTest`)، وموديل أنيميشن الغبار (`DustModelTest`)، وتنضيف رابط المزامنة (`SyncUrlTest`)، ومقارنة أرقام الإصدارات اللي التحديث بيعتمد عليها (`AppVersionTest`).
+
 ## هيكل المشروع
 
 ```text
-app/        تطبيق أندرويد (Kotlin + Compose)
-  src/main/java/com/abdullah/glasstodo/
-    MainActivity.kt          الهيكل والتنقل والحالة
-    HomeScreen.kt            القائمة الرئيسية وشريط الأسبوع وسطر المزامنة
-    AllListsScreen.kt        القوايم المجمعة مع السحب
-    NotificationsScreen.kt   شاشة التنبيهات
-    ProfileScreen.kt         الثيم وإعدادات الوِدجت والمزامنة
-    TaskDetailDialog.kt      تعديل المهمة
-    TodoComposerSheet.kt     شيت الإضافة مع اختيار التاريخ والوقت
-    Tacto.kt                 مكونات التصميم المشتركة
-    Palette.kt               ألوان الحالة ومقياس المسافات
-    Countdown.kt             الساعة المشتركة وتنسيق العد التنازلي
-    Todo.kt / TodoStore.kt   الموديل والتخزين المحلي
-    TodoRepository.kt        عميل المزامنة
-    SyncWorker.kt            المزامنة الدورية في الخلفية
-    TodoWidgetProvider.kt    مزوّد الوِدجت
-    TodoWidgetService.kt     صفوف الوِدجت
-worker/     Cloudflare Worker: الـ API والترحيلات وصفحة الويب
-docs/       صفحة الهبوط الثابتة
-scripts/    سكربت تسجيل الديمو على المحاكي
+app/src/main/java/com/abdullah/glasstodo/
+  MainActivity.kt          الهيكل والتنقل والحالة والتخطيطات الواسعة
+  HomeScreen.kt            النهارده: شريط الأسبوع والكروت والتقدّم وشريط Due now
+  InlineComposer.kt        خانة الإضافة اللي بتطلع تحت الهيدر
+  TaskEditSheet.kt         شيت التعديل الكامل
+  Schedule.kt              التكرار والتاريخ والوقت والمدة
+  Reminders.kt             الألارم والإشعارات وأزرارها
+  Dust.kt / DustModel.kt   أنيميشن الغبار وموديله
+  AllListsScreen.kt        القوايم المجمعة مع السحب
+  NotificationsScreen.kt   اللي مستحق النهارده واللي جاي واللي فات واللي خلص
+  ProfileScreen.kt         الثيمات والأيقونات والوِدجت والمزامنة
+  Tacto.kt / Palette.kt    المكونات والألوان والمسافات
+  Todo.kt / TodoStore.kt   الموديل وقواعد التكرار والتخزين
+  TodoRepository.kt        عميل المزامنة
+  SyncSettings.kt / SyncUrl.kt  فورم المزامنة وتنضيف الرابط
+  SyncWorker.kt            مزامنة الخلفية كل ربع ساعة
+  Updater.kt / AppVersion.kt  التحديث الذاتي ومقارنة أرقام الإصدارات
+  TodoWidgetProvider.kt    مزوّد الوِدجت
+  TodoWidgetService.kt     صفوف الوِدجت
+app/src/test/              اختبارات الوحدة
+worker/                    Cloudflare Worker: الـ API والترحيلات وصفحة الويب
+docs/                      صفحة الهبوط والخصوصية والشروط والصور
+scripts/                   سكربت المحاكي للصور والديمو
 ```
 
-<a id="ar-stack"></a>
 ## التقنيات
 
 | الطبقة | التقنية |
 | --- | --- |
 | اللغة | Kotlin 1.9.24 |
 | الواجهة | Jetpack Compose و Material 3 (Compose BOM 2024.06.00) |
-| البناء | Gradle 8.11.1 و Android Gradle Plugin 8.5.2 |
+| البناء | Gradle 8.11.1 و Android Gradle Plugin 8.5.2 و JDK 17 |
 | العمل في الخلفية | WorkManager 2.9.0 (مزامنة كل 15 دقيقة) |
 | الوِدجت | RemoteViews و AppWidgetProvider و RemoteViewsService |
 | التخزين | SharedPreferences (JSON)، من غير قاعدة بيانات على الجهاز |
 | الخادم | Cloudflare Workers و D1 (SQLite) و Wrangler |
 | الويب | HTML و CSS و JavaScript، من غير أي framework |
 
-<a id="ar-contributing"></a>
-## المساهمة
+## الوضع الحالي
 
-الـ issues والـ pull requests مرحّب بيها. خلّي التغيير صغير ومركّز، وشغّل `./gradlew assembleDebug` قبل ما تفتح pull request، والتزم بلغة التصميم الحالية: أحادي اللون، حركة هادية، ومقياس مسافات واحد.
+ده مشروع شخصي: ده التطبيق اللي بستخدمه أنا، ومتبني حوالين موبايل واحد مش حوالين كل الحالات. فيه حاجات مقصودة ومحتاج تعرفها قبل ما تعتمد عليه:
 
-<a id="ar-license"></a>
+- المزامنة بباسورد واحد مشترك، مش حسابات مستخدمين. شغّل Worker بتاعك لو عايز بياناتك لوحدك.
+- التنبيه محتاج إذن الإشعارات، والتوقيت المضبوط بيتوقف على موافقة النظام.
+- واجهة التطبيق نفسها بالإنجليزي، والعربي شغال في النصوص والخط والاتجاه في كل حاجة، وصفحة الويب وصفحة الهبوط بالعربي.
+- الـ APK هو قناة النشر. مفيش Google Play.
+
+الـ issues والـ pull requests مرحّب بيها. خلّي التغيير صغير ومركّز، وشغّل `./gradlew assembleDebug` و`./gradlew test` قبل ما تفتح pull request، والتزم بلغة التصميم الحالية: أحادي اللون، حركة هادية، ومقياس مسافات واحد.
+
 ## الترخيص
 
-المشروع مفيهوش ملف ترخيص لحد الآن، وده معناه إن كل الحقوق محفوظة لأصحابه. لو عايز ترخيص مفتوح المصدر، أضف `LICENSE` في الجذر (MIT أو Apache-2.0 هما الأنسب لمشروع أندرويد زي ده) وحدّث القسم ده.
+MIT. شوف [LICENSE](LICENSE).
 
 </div>
