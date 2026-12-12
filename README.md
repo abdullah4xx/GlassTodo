@@ -59,7 +59,6 @@ Every screenshot in this README is taken from the real APK by the emulator workf
 
 <p align="center">
   <img src="docs/img/due.png" width="24%" alt="Due now bar">
-  <img src="docs/img/schedule.png" width="24%" alt="Schedule, time and duration">
   <img src="docs/img/profile.png" width="24%" alt="Profile, themes and sync">
   <img src="docs/img/widget.png" width="24%" alt="Home-screen widget">
 </p>
@@ -242,7 +241,6 @@ GlassTodo قائمة مهام لموبايل واحد. بتفتح على الن�
 
 <p align="center">
   <img src="docs/img/due.png" width="24%" alt="شريط Due now">
-  <img src="docs/img/schedule.png" width="24%" alt="الجدولة والوقت والمدة">
   <img src="docs/img/profile.png" width="24%" alt="البروفايل والثيمات والمزامنة">
   <img src="docs/img/widget.png" width="24%" alt="الوِدجت">
 </p>
