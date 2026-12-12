@@ -15,6 +15,7 @@ Nothing shipped under 1.6.0 yet. Work in progress on branches: sync diagnostics 
 - Scheduling a task: one day, every day, a set number of days, or chosen days of the week.
 - A task's time now raises an on-screen `Due now` bar in the app and a local notification when the app is closed, with a `Mark done` action.
 - The worker stores `time`, `repeat` and `durationMin` (migration `0003`), and keeps them when a client that does not send them (the web page) updates a task.
+- The web composer sets a task's duration (None, 15, 30, 45, 60, 90 or 120 minutes) and the task card shows it, the same values the Android app offers under Schedule → Duration.
 
 
 ## [1.5.1] - 2026-12-10

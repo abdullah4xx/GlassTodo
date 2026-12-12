@@ -55,6 +55,8 @@
   li.done .tile{opacity:.5}
   .dt{position:absolute;inset-inline-end:14px;bottom:10px;font-size:10px;color:#6E6E6E;display:flex;gap:4px;align-items:center}
   .dt svg{width:11px;height:11px}
+  .dt .dur{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+  .dt .dur + .dur, .dt .dur:not(:first-child){margin-inline-start:2px}
   .del{position:absolute;inset-inline-end:8px;top:6px;padding:4px 6px;color:var(--t3);font-size:14px}
   .del:hover{color:var(--red)}
   .prog{display:flex;align-items:center;gap:18px;background:var(--card);border-radius:16px;padding:16px}
@@ -256,6 +258,8 @@
     <div class="chips" id="sheetChips"></div>
     <div class="lab">ميعاد المهمة</div>
     <div class="chips" id="sheetDays" style="margin-bottom:0"></div>
+    <div class="lab">مدة المهمة</div>
+    <div class="chips" id="sheetDur"></div>
     <div class="btns"><button type="button" id="cancel">إلغاء</button><button type="submit" class="p">حفظ</button></div>
   </form>
 </div>
@@ -293,7 +297,9 @@
   let api = (localStorage.getItem(LS.api) || "").replace(/\/+$/, "");
   let todos = [], timer = null;
   let selDay = dkey(new Date()), tagF = "", q = "", view = "today";
-  let nTag = "", nDay = selDay, nEmoji = EMOJIS[0];
+  let nTag = "", nDay = selDay, nEmoji = EMOJIS[0], nDur = null;
+  const DURS = [[null, "بدون"], [15, "15 د"], [30, "30 د"], [45, "45 د"], [60, "ساعة"], [90, "ساعة ونص"], [120, "ساعتين"]];
+  const durLabel = (m) => !m || m <= 0 ? "" : (m < 60 ? m + " د" : (m % 60 ? (m / 60 | 0) + " س " + (m % 60) + " د" : (m / 60) + " س"));
 
   const base = () => api || location.origin;
   function dkey(d) { return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
@@ -388,6 +394,14 @@
         dt.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
         dt.append(fmtDay(t.dueDate || today));
       }
+      // مدة المهمة، لو محددة من التطبيق أو من الصفحة
+      if (t.durationMin) {
+        const dspan = document.createElement("span");
+        dspan.className = "dur";
+        dspan.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+        dspan.append(durLabel(t.durationMin));
+        dt.append(dspan);
+      }
       const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.setAttribute("aria-label", "امسح"); del.textContent = "✕";
       del.onclick = (e) => { e.stopPropagation(); remove(t); };
       li.onclick = () => toggle(t);
@@ -407,7 +421,7 @@
   }
 
   function openSheet() {
-    nTag = tagF; nDay = view === "all" ? dkey(new Date()) : selDay; nEmoji = EMOJIS[0];
+    nTag = tagF; nDay = view === "all" ? dkey(new Date()) : selDay; nEmoji = EMOJIS[0]; nDur = null;
     $("newText").value = ""; $("sheetWrap").classList.remove("hidden"); drawSheet(); setTimeout(() => $("newText").focus(), 50);
   }
   function drawSheet() {
@@ -420,6 +434,11 @@
       const k = dkey(addDays(n)); const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (nDay === k ? " s" : "");
       b.textContent = l; b.onclick = () => { nDay = k; drawSheet(); }; sd.append(b);
     });
+    const du = $("sheetDur"); du.textContent = "";
+    for (const [m, label] of DURS) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (nDur === m ? " s" : "");
+      b.textContent = label; b.onclick = () => { nDur = nDur === m ? null : m; drawSheet(); }; du.append(b);
+    }
   }
   const closeSheet = () => $("sheetWrap").classList.add("hidden");
   const openAbout = () => $("aboutWrap").classList.remove("hidden");
@@ -431,7 +450,7 @@
   }
   async function add(text) {
     const now = Date.now();
-    const t = { id: uuid(), text, done: false, deleted: false, createdAt: now, updatedAt: now, dueDate: nDay, tag: nTag, emoji: nEmoji };
+    const t = { id: uuid(), text, done: false, deleted: false, createdAt: now, updatedAt: now, dueDate: nDay, tag: nTag, emoji: nEmoji, durationMin: nDur };
     todos.push(t); render();
     try { await call("POST", "/todos", t); } catch { setStatus("المهمة متضافتش، جرّب تاني", true); await load(); }
   }
