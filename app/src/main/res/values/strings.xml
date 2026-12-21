@@ -211,4 +211,5 @@
     <string name="crash_title">The app crashed last time</string>
     <string name="crash_hint">Tap to send me the details</string>
     <string name="crash_dismiss">Dismiss</string>
+    <string name="home_done_count">Done · %1$d</string>
 </resources>

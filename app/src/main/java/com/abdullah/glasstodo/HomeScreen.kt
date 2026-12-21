@@ -199,7 +199,7 @@ fun HomeTab(
             item(key = "done-header") {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stringResource(R.string.home_done) + " · ${doneItems.size}",
+                        stringResource(R.string.home_done_count, doneItems.size),
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.titleSmall,
                         color = scheme.onSurfaceVariant,

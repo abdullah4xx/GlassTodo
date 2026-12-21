@@ -194,4 +194,5 @@
     <string name="crash_title">التطبيق وقع آخر مرة</string>
     <string name="crash_hint">دوس تبعتهولي</string>
     <string name="crash_dismiss">شيله</string>
+    <string name="home_done_count">خلصت %1$d</string>
 </resources>

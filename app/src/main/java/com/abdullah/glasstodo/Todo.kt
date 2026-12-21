@@ -155,3 +155,6 @@ fun durationLabel(min: Int?): String {
         else -> "${min / 60}$h ${min % 60}$m"
     }
 }
+
+/** بيعزل نص صغير جوه سطر عربي: الترتيب الداخلي بيفضل زي ما هو. */
+fun isolate(s: String): String = "\u2066$s\u2069"
