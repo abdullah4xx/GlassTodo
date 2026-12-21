@@ -62,6 +62,8 @@
   .hd{display:flex;align-items:center;gap:12px}
   .av{width:40px;height:40px;border-radius:50%;background:var(--tile);color:var(--t1);display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
   .av.big{width:92px;height:92px;font-size:32px}
+  .av.avImg{background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px var(--t3)}
+  .avRow{display:flex;gap:8px;justify-content:center;margin-top:14px}
   .hd .who{flex:1;min-width:0}
   .hd .hi{font-size:14px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hd .sub{font-size:10.5px;font-weight:500;color:var(--t2);margin-top:3px}
@@ -394,6 +396,11 @@
         <div class="av big" id="profAv">A</div>
         <div class="nm" id="profName"></div>
         <div class="at" id="profUser"></div>
+        <div class="avRow">
+          <button class="btn sm ghost" id="avPick" type="button"></button>
+          <button class="btn sm ghost hidden" id="avClear" type="button"></button>
+        </div>
+        <input type="file" id="avFile" accept="image/*" class="hidden">
       </div>
 
       <div class="sect" id="lblLanguage"></div>

@@ -6,7 +6,7 @@ compatibility_date = "2025-01-01"
 [assets]
 directory = "./public"
 # الـAPI لازم يوصل للسكريبت قبل طبقة الملفات الثابتة
-run_worker_first = ["/auth/*", "/todos", "/todos/*", "/categories", "/categories/*", "/tokens", "/tokens/*", "/subtasks", "/subtasks/*", "/attachments/*", "/stats", "/activity", "/export", "/import", "/webhooks", "/webhooks/*", "/push/*", "/reminders/*", "/openapi.json", "/health"]
+run_worker_first = ["/auth/*", "/profile/avatar", "/todos", "/todos/*", "/categories", "/categories/*", "/tokens", "/tokens/*", "/subtasks", "/subtasks/*", "/attachments/*", "/stats", "/activity", "/export", "/import", "/webhooks", "/webhooks/*", "/push/*", "/reminders/*", "/openapi.json", "/health"]
 
 [[d1_databases]]
 binding = "DB"

@@ -178,6 +178,7 @@ const userOut = (r) => ({
   username: r.username,
   displayName: r.display_name || r.username,
   createdAt: r.created_at,
+  avatarUpdatedAt: r.avatar_updated_at || 0,
 });
 
 /* ---------- تشفير ومقارنة ---------- */
@@ -461,6 +462,40 @@ async function readBody(request) {
 }
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+/* ================= صورة البروفايل ================= */
+// صورة واحدة لكل حساب، التطبيق والويب بيقروا ويكتبوا نفس المكان.
+//   PUT    /profile/avatar   { data: base64, mime }  → { ok, updatedAt }
+//   GET    /profile/avatar   → الصورة نفسها (404 لو مفيش)
+//   DELETE /profile/avatar   → 204
+const AVATAR_MAX = 400 * 1024;
+const AVATAR_MIMES = ["image/jpeg", "image/png", "image/webp"];
+
+const avatarMeta = async (env, userId) => {
+  try {
+    return await env.DB.prepare("SELECT updated_at FROM avatars WHERE user_id = ?").bind(userId).first();
+  } catch (_) { return null; }
+};
+
+async function saveAvatar(env, userId, body) {
+  let data = typeof (body && body.data) === "string" ? body.data : "";
+  const m = /^data:([a-z/+.-]+);base64,/i.exec(data);
+  if (m) data = data.slice(m[0].length);
+  const mime = (m ? m[1] : String((body && body.mime) || "")).toLowerCase().split(";")[0].trim();
+  if (!AVATAR_MIMES.includes(mime)) return err("bad_image", 400);
+  data = data.replace(/\s+/g, "");
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return err("bad_image", 400);
+  const size = Math.floor((data.length * 3) / 4) - (data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0);
+  if (size <= 0) return err("bad_image", 400);
+  if (size > AVATAR_MAX) return err("image_too_large", 413);
+  const now = Date.now();
+  await env.DB.prepare(
+    "INSERT INTO avatars (user_id, mime, data, size, updated_at) VALUES (?, ?, ?, ?, ?) " +
+    "ON CONFLICT(user_id) DO UPDATE SET mime = excluded.mime, data = excluded.data, size = excluded.size, updated_at = excluded.updated_at"
+  ).bind(userId, mime, data, size, now).run();
+  await env.DB.prepare("UPDATE users SET avatar_updated_at = ?, updated_at = ? WHERE id = ?").bind(now, now, userId).run();
+  return json({ ok: true, updatedAt: now, size });
+}
 
 /* ================= التصنيفات ================= */
 
@@ -1474,6 +1509,40 @@ async function route(request, env, ctx, url, p, method) {
         try { await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(await sha256Hex(raw)).run(); } catch (_) {}
       }
       return json({ ok: true }, 200, { "Set-Cookie": clearCookie() });
+    }
+
+    if (p === "/profile/avatar") {
+      const auth = await authorize(request, env);
+      if (!auth.ok) return err(auth.blocked ? "too_many_attempts" : "unauthorized", auth.blocked ? 429 : 401);
+      if (method === "GET") {
+        const row = await env.DB.prepare("SELECT mime, data, size, updated_at FROM avatars WHERE user_id = ?").bind(auth.userId).first();
+        if (!row) return err("not_found", 404);
+        const bin = Uint8Array.from(atob(row.data), (c) => c.charCodeAt(0));
+        return new Response(bin, {
+          status: 200,
+          headers: {
+            "Content-Type": row.mime,
+            "Content-Length": String(bin.byteLength),
+            "Cache-Control": "private, no-cache",
+            ETag: '"' + row.updated_at + "-" + row.size + '"',
+            "X-GT-Avatar-Updated": String(row.updated_at),
+            ...CORS,
+          },
+        });
+      }
+      if (method === "PUT" || method === "POST") {
+        if (auth.csrf) return err("csrf", 403);
+        const { body, tooLarge } = await readJson(request);
+        if (tooLarge) return err("image_too_large", 413);
+        return await saveAvatar(env, auth.userId, body);
+      }
+      if (method === "DELETE") {
+        if (auth.csrf) return err("csrf", 403);
+        await env.DB.prepare("DELETE FROM avatars WHERE user_id = ?").bind(auth.userId).run();
+        await env.DB.prepare("UPDATE users SET avatar_updated_at = 0 WHERE id = ?").bind(auth.userId).run();
+        return new Response(null, { status: 204, headers: { ...CORS } });
+      }
+      return err("method_not_allowed", 405);
     }
 
     if (p === "/auth/me" && method === "GET") {

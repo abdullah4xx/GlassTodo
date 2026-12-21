@@ -79,6 +79,8 @@
       netLoad: "بيتم التحميل", netSave: "بيتحفظ", netSignIn: "بيتم الدخول", netSync: "بيتزامن",
       netUpload: "بيترفع", netImport: "بيتستورد", netSend: "بيبعت",
       netOffline: "مش قادر أوصل للسيرفر — هيعيد المحاولة", kb: "ك.ب",
+      avatarAdd: "ضيف صورة", avatarChange: "غيّر الصورة", avatarRemove: "امسح الصورة",
+      avatarBig: "الصورة كبيرة — جرّب صورة أصغر", avatarBad: "الملف ده مش صورة",
     },
     en: {
       dir: "ltr", locale: "en-GB",
@@ -144,6 +146,8 @@
       netLoad: "Loading", netSave: "Saving", netSignIn: "Signing in", netSync: "Syncing",
       netUpload: "Uploading", netImport: "Importing", netSend: "Sending",
       netOffline: "Can't reach the server — retrying", kb: "KB",
+      avatarAdd: "Add photo", avatarChange: "Change photo", avatarRemove: "Remove photo",
+      avatarBig: "That image is too big — try a smaller one", avatarBad: "That file isn't an image",
     },
   };
 
@@ -414,6 +418,7 @@
     $("catIconLbl").textContent = t("catIcon");
     $("catCancel").textContent = t("cancel");
     drawCatEditor();
+    if (S.user) paintAvatar();
     $("signOut").textContent = t("signOut");
     $("lblLanguage").textContent = t("language");
     $("lblAccount").textContent = t("account");
@@ -572,9 +577,92 @@
     const initials = first ? first.slice(0, 2).toUpperCase() : "GT";
     $("avatarBtn").textContent = initials;
     $("profAv").textContent = initials;
+    paintAvatar();
     $("profName").textContent = name || "—";
     $("profUser").textContent = S.user ? "@" + S.user.username : "";
   }
+
+  /* ---------- صورة البروفايل: نفس المكان اللي التطبيق بيقرا منه ---------- */
+  const avatarUrl = () => base() + "/profile/avatar?v=" + ((S.user && S.user.avatarUpdatedAt) || 0);
+
+  function paintAvatar() {
+    const has = !!(S.user && S.user.avatarUpdatedAt);
+    const url = has ? avatarUrl() : "";
+    for (const el of [$("avatarBtn"), $("profAv")]) {
+      if (!el) continue;
+      el.classList.toggle("avImg", has);
+      el.style.backgroundImage = has ? 'url("' + url + '")' : "";
+      if (has) el.textContent = "";
+    }
+    if (has) {
+      const name = (S.user && (S.user.displayName || S.user.username)) || "";
+      const first = name.trim().split(/\s+/)[0] || "";
+      $("avatarBtn").setAttribute("aria-label", first || "profile");
+      $("profAv").setAttribute("aria-label", first || "profile");
+    }
+    const pick = $("avPick"), clear = $("avClear");
+    if (pick) pick.textContent = t(has ? "avatarChange" : "avatarAdd");
+    if (clear) { clear.textContent = t("avatarRemove"); clear.classList.toggle("hidden", !has); }
+  }
+
+  // نصغّر الصورة قبل الرفع: 512 بكسل أكبر ضلع، وتفضل صورة حقيقية
+  function shrinkImage(file, max) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let w = img.naturalWidth || 0, h = img.naturalHeight || 0;
+        if (!w || !h) return reject(new Error("bad_image"));
+        const sc = Math.min(1, max / Math.max(w, h));
+        w = Math.max(1, Math.round(w * sc)); h = Math.max(1, Math.round(h * sc));
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        const png = file.type === "image/png";
+        let out = c.toDataURL(png ? "image/png" : "image/jpeg", 0.86);
+        if (out.length > 500000) out = c.toDataURL("image/jpeg", 0.72);
+        if (out.length > 500000) return reject(new Error("image_too_large"));
+        resolve(out);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad_image")); };
+      img.src = url;
+    });
+  }
+
+  $("avPick").onclick = () => $("avFile").click();
+
+  $("avFile").onchange = async () => {
+    const f = $("avFile").files && $("avFile").files[0];
+    if (!f) return;
+    if (!/^image\//.test(f.type || "")) { toast(t("avatarBad")); $("avFile").value = ""; return; }
+    const btn = $("avPick");
+    busy(btn, true, t("netUpload"));
+    try {
+      const dataUrl = await shrinkImage(f, 512);
+      const r = await apiUpload("PUT", "/profile/avatar", { data: dataUrl }, "netUpload");
+      S.user.avatarUpdatedAt = (r && r.updatedAt) || Date.now();
+      paintAvatar();
+    } catch (e) {
+      toast(e && e.message === "image_too_large" ? t("avatarBig") : t("genericErr"));
+    } finally {
+      busy(btn, false);
+      $("avFile").value = "";
+      paintAvatar();
+    }
+  };
+
+  $("avClear").onclick = async () => {
+    const btn = $("avClear");
+    busy(btn, true);
+    try {
+      await api("DELETE", "/profile/avatar", null, { label: "netSave" });
+      S.user.avatarUpdatedAt = 0;
+      paintAvatar();
+      renderHeader();
+    } catch { toast(t("genericErr")); }
+    finally { busy(btn, false); }
+  };
 
   const isOpen = (x) => !x.done && x.status !== "done" && !x.deleted;
   const catName = (id) => { const c = S.cats.find((x) => x.id === id); return c ? c.name : ""; };
