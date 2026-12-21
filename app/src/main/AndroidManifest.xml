@@ -91,6 +91,19 @@
             android:taskAffinity=""
             android:theme="@style/Theme.GlassTodo.Sheet"
             android:windowSoftInputMode="stateVisible|adjustResize" />
+
+        <!--
+          باب تشخيصي لطريق الودجت: نفس AddTodoActivity بالظبط، بس مصدَّر عشان
+          الإموليتور يقدر يفتحه من الشل ويقرا الـ stack. بيتشال بعد ما الكراش يتصلّح.
+        -->
+        <activity-alias
+            android:name=".IconComposeDebug"
+            android:targetActivity=".AddTodoActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.abdullah.glasstodo.COMPOSE_LEGACY" />
+            </intent-filter>
+        </activity-alias>
         <!-- النظام بس هو اللي بيبعت دول؛ الأفعال اللي بتغيّر حالة مهمة بقت في
              TaskActionReceiver اللي مش exported، فمحدش من برّه يقدر يعلّم مهمة. -->
         <receiver android:name=".ReminderReceiver" android:exported="true">

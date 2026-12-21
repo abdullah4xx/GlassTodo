@@ -163,8 +163,20 @@ shot shot-signin.png
 # الودجت نفسه لسه مش بيتحط على اللانشر في الـ CI، بس الطريق اللي الزرار بيمشيه
 # نقدر نختبره: نفس الـ activity اللي الـ PendingIntent بيفتحها، وبنشوف اللوج.
 widget_click_path() {
-  # الـ + بقى بيفتح التطبيق نفسه بغرض الكومبوزر، مش activity شفافة.
-  # بنستخدم الـ alias المصدَّر (.IconGt) لأن am start من الشل مش مسموح للـ exported=false.
+  # ١) الطريق القديم اللي بيبني عليه ١.٩.٢: AddTodoActivity شفافة. الباب المصدَّر
+  #    (.IconComposeDebug) بيفتح نفس الـ activity عشان نقدر نقرا الكراش من الشل.
+  adb logcat -c >/dev/null 2>&1 || true
+  adb shell am start -W -a com.abdullah.glasstodo.COMPOSE_LEGACY -n $PKG/.IconComposeDebug >/dev/null 2>&1 || say "widget: legacy compose activity did not start"
+  sleep 5
+  shot shot-compose-legacy.png
+  if adb logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION"; then
+    say "widget: LEGACY PATH CRASHES - stack follows"
+    adb logcat -d 2>/dev/null | grep -A 25 "FATAL EXCEPTION" | head -40 | while read -r line; do say "  $line"; done
+  else
+    say "widget: legacy compose activity opened with no crash"
+  fi
+
+  # ٢) الطريق الجديد: التطبيق نفسه بيفتح الكومبوزر في نافذته
   adb logcat -c >/dev/null 2>&1 || true
   adb shell am start -W -a com.abdullah.glasstodo.COMPOSE -n $PKG/.IconGt >/dev/null 2>&1 || say "widget: compose intent did not start"
   sleep 5
