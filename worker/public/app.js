@@ -63,7 +63,16 @@
       actEmpty: "مفيش نشاط لسه.",
       actCreated: "أضاف مهمة", actUpdated: "عدّل مهمة", actCompleted: "خلّص مهمة", actDeleted: "مسح مهمة",
       subtasks: "خطوات", add: "إضافة", attachments: "المرفقات", upload: "ارفع ملف",
-      del: "حذف", cats: "التصنيفات", catsHint: "التصنيفات بتظهر كشرايط فوق المهام. امسح تصنيف ومهامه بتفضل زي ما هي.", catName: "اسم التصنيف", catAdd: "أضف",
+      del: "حذف", cats: "التصنيفات",
+      select: "تحديد", selDone: "تم", selNone: "اختار مهمة واحدة على الأقل", selected: "محدد: {n}",
+      bDone: "نجز", bUndo: "ارجع", bArchive: "أرشف", bDelete: "امسح", bMove: "نقل لتصنيف…", bNone: "بدون تصنيف", bCancel: "إلغاء",
+      backup: "نسخة احتياطية", backupHint: "نزّل كل بياناتك، أو استورد ملف JSON. الاستيراد بيضيف الناقص ويحدّث الأحدث ومش بيمسح حاجة.",
+      impLabel: "استيراد JSON", impOk: "اتضاف {t} مهمة و {c} تصنيف", impBad: "الملف مش صالح",
+      hooks: "الويبهوكس", hooksHint: "لما مهمة تتضاف أو تتعدل أو تتنجز، السيرفر بيبعت POST للرابط بتوقيع HMAC في الهيدر X-GT-Signature.",
+      hookUrl: "رابط الويبهوك", hookAdd: "ضيف ويبهوك", hookNone: "مفيش ويبهوكس.", hookLast: "آخر رد",
+      hookSecret: "السر ده بيتوقّع بيه كل طلب (HMAC-SHA256 في X-GT-Signature).",
+      catColor: "اللون", catIcon: "الأيقونة", catSaveAdd: "ضيف التصنيف", catSaveEdit: "احفظ التعديل",
+      catDelQ: "تحذف تصنيف \"{n}\"؟ المهام بتاعته هتفضل موجودة من غير تصنيف.", catNameQ: "اكتب اسم التصنيف", catsHint: "التصنيفات بتظهر كشرايط فوق المهام. امسح تصنيف ومهامه بتفضل زي ما هي.", catName: "اسم التصنيف", catAdd: "أضف",
       attBig: "الملف أكبر من ١ ميجا", subEmpty: "مفيش خطوات",
       actCategory: "تصنيف", actToken: "توكن", actImport: "استورد بيانات", actAttach: "مرفق", actBulk: "تعديل جماعي",
     },
@@ -115,7 +124,16 @@
       actEmpty: "No activity yet.",
       actCreated: "added a task", actUpdated: "edited a task", actCompleted: "completed a task", actDeleted: "deleted a task",
       subtasks: "Steps", add: "Add", attachments: "Attachments", upload: "Upload file",
-      del: "Delete", cats: "Categories", catsHint: "Categories show up as chips above your tasks. Deleting one keeps its tasks.", catName: "Category name", catAdd: "Add",
+      del: "Delete", cats: "Categories",
+      select: "Select", selDone: "Done", selNone: "Pick at least one task", selected: "{n} selected",
+      bDone: "Done", bUndo: "Undo", bArchive: "Archive", bDelete: "Delete", bMove: "Move to…", bNone: "No category", bCancel: "Cancel",
+      backup: "Backup", backupHint: "Download all your data, or import a JSON file. Import adds what is missing and updates what is newer; it never deletes.",
+      impLabel: "Import JSON", impOk: "Imported {t} tasks and {c} categories", impBad: "That file is not valid",
+      hooks: "Webhooks", hooksHint: "When a task is added, edited or completed, the server POSTs to this URL with an HMAC signature in X-GT-Signature.",
+      hookUrl: "Webhook URL", hookAdd: "Add webhook", hookNone: "No webhooks yet.", hookLast: "last response",
+      hookSecret: "Sign every request with this secret (HMAC-SHA256 in X-GT-Signature).",
+      catColor: "Colour", catIcon: "Icon", catSaveAdd: "Add category", catSaveEdit: "Save changes",
+      catDelQ: "Delete \"{n}\"? Its tasks stay, without a category.", catNameQ: "Name the category", catsHint: "Categories show up as chips above your tasks. Deleting one keeps its tasks.", catName: "Category name", catAdd: "Add",
       attBig: "That file is over 1 MB", subEmpty: "No steps yet",
       actCategory: "category", actToken: "token", actImport: "imported data", actAttach: "attachment", actBulk: "bulk edit",
     },
@@ -144,7 +162,7 @@
   const S = {
     user: null, todos: [], cats: [], view: "today", selDay: todayKey(), tagF: "", q: "",
     editId: null, draft: null, timer: null, calMonth: new Date(), stats: null, tokens: [], pushSub: null,
-    showDone: false,
+    showDone: false, bulk: false, sel: new Set(), catEdit: null, catDraft: { color: "#7C9CF5", icon: "📚" },
   };
 
   async function api(method, path, body) {
@@ -193,7 +211,20 @@
     $("lblCats").textContent = t("cats");
     $("catsHint").textContent = t("catsHint");
     $("catName").placeholder = t("catName");
-    $("catAdd").textContent = t("catAdd");
+    $("selBtn").textContent = t("select");
+    $("selBtnAll").textContent = t("select");
+    $("allTitle").textContent = t("allTasks");
+    $("lblBackup").textContent = t("backup");
+    $("backupHint").textContent = t("backupHint");
+    $("impLabel").textContent = t("impLabel");
+    $("lblHooks").textContent = t("hooks");
+    $("hooksHint").textContent = t("hooksHint");
+    $("hookUrl").placeholder = t("hookUrl");
+    $("hookAdd").textContent = t("hookAdd");
+    $("catColorLbl").textContent = t("catColor");
+    $("catIconLbl").textContent = t("catIcon");
+    $("catCancel").textContent = t("cancel");
+    drawCatEditor();
     $("signOut").textContent = t("signOut");
     $("lblLanguage").textContent = t("language");
     $("lblAccount").textContent = t("account");
@@ -284,6 +315,7 @@
   const VIEWS = ["today", "all", "calendar", "stats", "activity", "profile"];
   function setView(v) {
     S.view = v;
+    S.bulk = false; S.sel.clear(); renderBulkBar();
     VIEWS.forEach((x) => $("view-" + x).classList.toggle("hidden", x !== v));
     document.querySelectorAll(".navi").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
     $("fab").classList.toggle("hidden", v === "profile");
@@ -352,9 +384,10 @@
 
   function cardHtml(x) {
     const emoji = x.emoji || "📝";
+    const picked = S.bulk && S.sel.has(x.id);
     const tag = catName(x.tag);
     const meta = [tag, dueLabel(x)].filter(Boolean).join(" · ");
-    return '<div class="card' + (x.done ? " done" : "") + '" role="button" tabindex="0" aria-label="' + esc(x.text) + '" data-id="' + esc(x.id) + '">' +
+    return '<div class="card' + (x.done ? " done" : "") + (picked ? " sel" : "") + '" role="button" tabindex="0" aria-label="' + esc(x.text) + '" data-id="' + esc(x.id) + '">' +
       '<div class="tile">' + esc(emoji) + "</div>" +
       '<div class="body"><div class="title">' + esc(x.text) + '</div><div class="meta"><div class="m">' + esc(meta) + "</div>" +
       (isLate(x) ? '<div class="cd late">' + esc(t("late")) + "</div>" : "") +
@@ -364,13 +397,78 @@
 
   function wireCards(container) {
     container.querySelectorAll("[data-check]").forEach((b) => {
-      b.onclick = (e) => { e.stopPropagation(); const x = S.todos.find((y) => y.id === b.dataset.check); if (x) toggleTodo(x); };
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const x = S.todos.find((y) => y.id === b.dataset.check);
+        if (!x) return;
+        if (S.bulk) { toggleSel(x.id); return; }
+        toggleTodo(x);
+      };
     });
     container.querySelectorAll(".card").forEach((c) => {
-      const open = () => { const x = S.todos.find((y) => y.id === c.dataset.id); if (x) openSheet(x); };
+      const open = () => {
+        const x = S.todos.find((y) => y.id === c.dataset.id);
+        if (!x) return;
+        if (S.bulk) { toggleSel(x.id); return; }
+        openSheet(x);
+      };
       c.onclick = open;
       c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
     });
+  }
+
+  function toggleSel(id) {
+    if (S.sel.has(id)) S.sel.delete(id); else S.sel.add(id);
+    renderList();
+    renderBulkBar();
+  }
+
+  function setBulk(on) {
+    S.bulk = on;
+    S.sel.clear();
+    renderList();
+    renderBulkBar();
+  }
+
+  function renderBulkBar() {
+    const bar = $("bulkbar");
+    if (!bar) return;
+    bar.classList.toggle("hidden", !S.bulk);
+    if (!S.bulk) { bar.innerHTML = ""; return; }
+    bar.innerHTML = "";
+    const label = document.createElement("b");
+    label.textContent = S.sel.size ? t("selected", { n: num(S.sel.size) }) : t("selNone");
+    const mk = (text, fn, cls) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn sm " + (cls || "ghost");
+      b.textContent = text;
+      b.onclick = fn;
+      bar.append(b);
+    };
+    mk(t("bDone"), () => bulk("complete"), "");
+    mk(t("bUndo"), () => bulk("uncomplete"));
+    mk(t("bArchive"), () => bulk("archive"));
+    mk(t("bDelete"), () => bulk("delete"), "ghost");
+    const sel = document.createElement("select");
+    sel.innerHTML = '<option value="">' + esc(t("bMove")) + "</option>" +
+      S.cats.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>").join("") +
+      '<option value="__none">' + esc(t("bNone")) + "</option>";
+    sel.onchange = () => { if (sel.value) bulk("move", { category: sel.value === "__none" ? "" : sel.value }); };
+    mk(t("bCancel"), () => setBulk(false));
+    bar.prepend(label);
+    bar.append(sel);
+  }
+
+  async function bulk(action, extra) {
+    if (!S.sel.size) { toast(t("selNone")); return; }
+    try {
+      await api("POST", "/todos/bulk", { action, ids: [...S.sel], ...(extra || {}) });
+      toast(t("selDone"));
+      S.sel.clear();
+      await load();
+      renderBulkBar();
+    } catch { toast(t("genericErr")); }
   }
 
   function chipsHtml(el, onPick) {
@@ -640,6 +738,8 @@
     catch { toast(t("delFailed")); await load(); }
   };
 
+  $("selBtn").onclick = () => setBulk(!S.bulk);
+  $("selBtnAll").onclick = () => setBulk(!S.bulk);
   $("fab").onclick = () => openSheet(null);
   $("addRowToday").onclick = () => openSheet(null);
   $("addRowAll").onclick = () => openSheet(null);
@@ -757,6 +857,9 @@
     pushState();
     loadTokens();
     drawCats();
+    drawCatEditor();
+    loadBackup();
+    loadHooks();
   }
 
   $("chPass").onclick = async () => {
@@ -775,37 +878,190 @@
     catch (e) { toast(e.message === "admin_only" ? t("genericErr") : t("genericErr")); }
   };
 
+  const CAT_COLORS = ["#7C9CF5", "#E0A458", "#A98BF0", "#7FC8A9", "#E07A7A", "#C4A87F", "#6FC3E0", "#D9A6C8", "#B5C77A", "#8FA0B8"];
+  const CAT_ICONS_PICK = ["📚", "💼", "🛒", "🥛", "🙂", "🧪", "🎯", "📞", "🏃", "💡", "🧾", "🎧", "🏫", "🧘", "☕", "🚀"];
+
   function drawCats() {
     const box = $("catList");
     box.innerHTML = "";
     if (!S.cats.length) { box.innerHTML = '<div class="hint">' + esc(t("noData")) + "</div>"; return; }
-    for (const c of S.cats) {
+    S.cats.forEach((c, i) => {
       const row = document.createElement("div");
       row.className = "tokRow";
       const n = document.createElement("div");
       n.className = "n";
-      n.innerHTML = catSvg(c.id) + '<span>' + esc(c.name) + "</span>";
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "btn sm ghost";
-      b.textContent = t("del");
-      b.onclick = async () => {
-        if (!confirm(c.name + "?")) return;
-        try { await api("DELETE", "/categories/" + encodeURIComponent(c.id)); await load(); drawCats(); } catch { toast(t("genericErr")); }
+      n.innerHTML = '<i style="width:8px;height:8px;border-radius:50%;background:' + esc(c.color || "#5F5F5F") + ';flex:none"></i>' +
+        catSvg(c.id) + "<span>" + esc(c.name) + "</span>";
+      const ICONS = {
+        up: '<path d="M12 19V6M6 12l6-6 6 6"/>',
+        down: '<path d="M12 5v13M6 12l6 6 6-6"/>',
+        edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+        del: '<path d="M6 6l12 12M18 6 6 18"/>',
       };
-      row.append(n, b);
+      const mk = (ic, fn, title) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn sm ghost";
+        b.style.cssText = "padding:0 7px;width:34px;display:inline-flex;align-items:center;justify-content:center";
+        b.innerHTML = '<svg viewBox="0 0 24 24" style="width:15px;height:15px">' + ICONS[ic] + "</svg>";
+        b.title = title || "";
+        b.onclick = fn;
+        return b;
+      };
+      const tools = document.createElement("div");
+      tools.style.cssText = "display:flex;gap:4px;flex:none";
+      tools.append(
+        mk("up", () => moveCat(i, -1)),
+        mk("down", () => moveCat(i, 1)),
+        mk("edit", () => startCatEdit(c)),
+        mk("del", () => deleteCat(c))
+      );
+      row.append(n, tools);
       box.append(row);
-    }
+    });
   }
 
-  $("catAdd").onclick = async () => {
+  function drawCatEditor() {
+    const box = $("catColors");
+    box.innerHTML = "";
+    for (const col of CAT_COLORS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pick" + (S.catDraft.color === col ? " on" : "");
+      b.style.padding = "0 10px";
+      b.innerHTML = '<i style="width:14px;height:14px;border-radius:50%;background:' + col + '"></i>';
+      b.onclick = () => { S.catDraft.color = col; drawCatEditor(); };
+      box.append(b);
+    }
+    const ib = $("catIcons");
+    ib.innerHTML = "";
+    for (const e of CAT_ICONS_PICK) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pick" + (S.catDraft.icon === e ? " on" : "");
+      b.style.fontFamily = "var(--emoji)";
+      b.textContent = e;
+      b.onclick = () => { S.catDraft.icon = e; drawCatEditor(); };
+      ib.append(b);
+    }
+    $("catSave").textContent = S.catEdit ? t("catSaveEdit") : t("catSaveAdd");
+    $("catCancel").classList.toggle("hidden", !S.catEdit);
+  }
+
+  function startCatEdit(c) {
+    S.catEdit = c.id;
+    S.catDraft = { color: c.color || CAT_COLORS[0], icon: c.icon || "📚" };
+    $("catName").value = c.name;
+    drawCatEditor();
+    drawCats();
+    $("catName").focus();
+  }
+
+  $("catCancel").onclick = () => {
+    S.catEdit = null;
+    S.catDraft = { color: CAT_COLORS[0], icon: "📚" };
+    $("catName").value = "";
+    drawCatEditor();
+  };
+
+  $("catSave").onclick = async () => {
     const name = $("catName").value.trim();
-    if (!name) { toast(t("catName")); return; }
+    if (!name) { toast(t("catNameQ")); return; }
     try {
-      await api("POST", "/categories", { name });
+      if (S.catEdit) await api("PATCH", "/categories/" + encodeURIComponent(S.catEdit), { name, color: S.catDraft.color, icon: S.catDraft.icon });
+      else await api("POST", "/categories", { name, color: S.catDraft.color, icon: S.catDraft.icon });
+      S.catEdit = null;
+      S.catDraft = { color: CAT_COLORS[0], icon: "📚" };
       $("catName").value = "";
       await load();
       drawCats();
+      drawCatEditor();
+      toast(t("edited"));
+    } catch { toast(t("genericErr")); }
+  };
+
+  async function deleteCat(c) {
+    if (!confirm(t("catDelQ", { n: c.name }))) return;
+    try {
+      await api("DELETE", "/categories/" + encodeURIComponent(c.id));
+      await load();
+      drawCats();
+      toast(t("deleted"));
+    } catch { toast(t("genericErr")); }
+  }
+
+  async function moveCat(i, dir) {
+    const j = i + dir;
+    if (j < 0 || j >= S.cats.length) return;
+    const order = S.cats.map((c) => c.id);
+    const tmp = order[i];
+    order[i] = order[j];
+    order[j] = tmp;
+    try {
+      const rows = await api("POST", "/categories/reorder", { order });
+      S.cats = Array.isArray(rows) ? rows : S.cats;
+      await load();
+      drawCats();
+    } catch { toast(t("genericErr")); }
+  }
+
+  /* ---------------- backup ---------------- */
+  async function loadBackup() {
+    $("expJson").href = base() + "/export?format=json";
+    $("expCsv").href = base() + "/export?format=csv";
+  }
+
+  $("impFile").onchange = async () => {
+    const f = $("impFile").files && $("impFile").files[0];
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const r = await api("POST", "/import", data);
+      toast(t("impOk", { t: num(r.createdTasks || 0), c: num(r.createdCategories || 0) }));
+      await load();
+      drawCats();
+    } catch { toast(t("impBad")); }
+    $("impFile").value = "";
+  };
+
+  /* ---------------- webhooks ---------------- */
+  async function loadHooks() {
+    const box = $("hookList");
+    try {
+      const rows = await api("GET", "/webhooks");
+      box.innerHTML = "";
+      if (!rows.length) { box.innerHTML = '<div class="hint">' + esc(t("hookNone")) + "</div>"; return; }
+      for (const h of rows) {
+        const row = document.createElement("div");
+        row.className = "tokRow";
+        const n = document.createElement("div");
+        n.className = "n";
+        n.style.direction = "ltr";
+        n.textContent = h.url + (h.lastStatus != null ? " · " + t("hookLast") + " " + h.lastStatus : "");
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn sm ghost";
+        b.textContent = t("del");
+        b.onclick = async () => {
+          try { await api("DELETE", "/webhooks/" + encodeURIComponent(h.id)); loadHooks(); } catch { toast(t("genericErr")); }
+        };
+        row.append(n, b);
+        box.append(row);
+      }
+    } catch { box.innerHTML = ""; }
+  }
+
+  $("hookAdd").onclick = async () => {
+    const url = $("hookUrl").value.trim();
+    if (!url) { toast(t("hookUrl")); return; }
+    try {
+      const h = await api("POST", "/webhooks", { url });
+      $("hookUrl").value = "";
+      if (h && h.secret) {
+        $("hookReveal").innerHTML = '<div class="hint" style="margin-top:10px;word-break:break-all"><b style="direction:ltr;display:inline-block">' +
+          esc(h.secret) + "</b><br>" + esc(t("hookSecret")) + "</div>";
+      }
+      loadHooks();
     } catch { toast(t("genericErr")); }
   };
 
