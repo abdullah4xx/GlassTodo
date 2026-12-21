@@ -270,3 +270,6 @@ ls -la "$OUT"
   echo "device_time=$(adb shell date +%H:%M | tr -d '\r')"
 } > "$OUT/notes.txt"
 cat "$OUT/notes.txt"
+
+# --- the two reported bugs, with evidence ---
+bash scripts/verify-bugs.sh || echo "[verify] script exited $?"
