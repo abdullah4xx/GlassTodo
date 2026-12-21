@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
@@ -54,6 +55,7 @@ private data class Note(val emoji: String, val title: String, val sub: String, v
 fun NotificationsTab(items: List<Todo>, today: LocalDate, onRefresh: (done: () -> Unit) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     var seg by remember { mutableIntStateOf(0) }
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
     val zone = ZoneId.systemDefault()
     val hm = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
     val dow = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
@@ -65,11 +67,11 @@ fun NotificationsTab(items: List<Todo>, today: LocalDate, onRefresh: (done: () -
             when {
                 t.done -> {
                     val at = Instant.ofEpochMilli(t.updatedAt).atZone(zone)
-                    if (at.toLocalDate() == today) add(Note("✅", "Completed: ${t.text}", sub, at.format(hm), false, false))
+                    if (at.toLocalDate() == today) add(Note("✅", res.getString(R.string.notif_completed, t.text), sub, at.format(hm), false, false))
                 }
-                d < today -> add(Note("🙁", "Oops! You missed your due date", t.text, d.format(dow), true, true))
-                d == today && t.dueDate != null -> add(Note("🔔", "Due today: ${t.text}", sub, "Today", true, false))
-                d > today && d <= today.plusDays(7) -> add(Note("🕐", "Coming up: ${t.text}", sub, d.format(dow), true, true))
+                d < today -> add(Note("🙁", res.getString(R.string.notif_missed), t.text, d.format(dow), true, true))
+                d == today && t.dueDate != null -> add(Note("🔔", res.getString(R.string.notif_due_today, t.text), sub, res.getString(R.string.lists_today), true, false))
+                d > today && d <= today.plusDays(7) -> add(Note("🕐", res.getString(R.string.notif_coming_up, t.text), sub, d.format(dow), true, true))
                 else -> {}
             }
         }
@@ -81,13 +83,13 @@ fun NotificationsTab(items: List<Todo>, today: LocalDate, onRefresh: (done: () -
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = Space.bottomClear),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Text("Notifications", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
-        item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Segmented(listOf("All", "Unread"), seg) { seg = it } } }
+        item { Text(stringResource(R.string.notif_title), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
+        item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Segmented(listOf(stringResource(R.string.notif_all), stringResource(R.string.notif_unread)), seg) { seg = it } } }
         if (notes.isEmpty()) {
             item { Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Outlined.Notifications, null, Modifier.size(40.dp), tint = scheme.outline)
                 Spacer(Modifier.height(8.dp))
-                Text("You're all caught up", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                Text(stringResource(R.string.notif_caught_up), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
             } }
         }
         fun group(title: String, list: List<Note>) {
@@ -108,8 +110,8 @@ fun NotificationsTab(items: List<Todo>, today: LocalDate, onRefresh: (done: () -
                 }
             }
         }
-        group("Today", notes.filter { !it.week })
-        group("This Week", notes.filter { it.week })
+        group(stringResource(R.string.lists_today), notes.filter { !it.week })
+        group(stringResource(R.string.lists_this_week), notes.filter { it.week })
     }
     }
 }

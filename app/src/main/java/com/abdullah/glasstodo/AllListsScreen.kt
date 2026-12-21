@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
@@ -73,8 +74,8 @@ fun AllListsTab(
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = Space.bottomClear),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Text("All Lists", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
-        item { Segmented(listOf("Ongoing", "Completed"), seg) { seg = it } }
+        item { Text(stringResource(R.string.lists_title), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
+        item { Segmented(listOf(stringResource(R.string.lists_ongoing), stringResource(R.string.lists_completed)), seg) { seg = it } }
         item { TagChips(tag, { tag = it }) }
         if (shown.isEmpty()) item { EmptyState() }
 
@@ -102,9 +103,9 @@ fun AllListsTab(
                         }
                         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(bg).padding(horizontal = 22.dp)) {
                             if (dir == SwipeToDismissBoxValue.StartToEnd)
-                                Icon(Icons.Outlined.Check, "Complete", Modifier.align(Alignment.CenterStart), tint = Color.White)
+                                Icon(Icons.Outlined.Check, stringResource(R.string.lists_complete), Modifier.align(Alignment.CenterStart), tint = Color.White)
                             if (dir == SwipeToDismissBoxValue.EndToStart)
-                                Icon(Icons.Outlined.Delete, "Delete", Modifier.align(Alignment.CenterEnd), tint = Color.White)
+                                Icon(Icons.Outlined.Delete, stringResource(R.string.lists_delete), Modifier.align(Alignment.CenterEnd), tint = Color.White)
                         }
                     },
                     modifier = Modifier.animateItem().staggerIn(t.id, idx),
@@ -120,9 +121,9 @@ fun AllListsTab(
                 }
             }
         }
-        section("Today", todayList)
-        section("This Week", weekList)
-        section("Later", later)
+        section(stringResource(R.string.lists_today), todayList)
+        section(stringResource(R.string.lists_this_week), weekList)
+        section(stringResource(R.string.lists_later), later)
     }
     }
 }

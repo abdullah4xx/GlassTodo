@@ -14,6 +14,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 /** Sync section for the Customize tab: Worker URL + token, a connection test, and "Save & sync now". */
@@ -40,11 +41,11 @@ fun SyncSettings(onSynced: () -> Unit) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Sync", style = MaterialTheme.typography.titleSmall, color = scheme.primary)
+        Text(stringResource(R.string.sync_title), style = MaterialTheme.typography.titleSmall, color = scheme.primary)
         OutlinedTextField(
             value = url,
             onValueChange = { url = it; message = "" },
-            label = { Text("Worker URL (https://…workers.dev)") },
+            label = { Text(stringResource(R.string.sync_url_label)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
@@ -52,7 +53,7 @@ fun SyncSettings(onSynced: () -> Unit) {
         OutlinedTextField(
             value = token,
             onValueChange = { token = it; message = "" },
-            label = { Text("Password / token") },
+            label = { Text(stringResource(R.string.sync_token_label)) },
             singleLine = true,
             visualTransformation = if (showToken) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
@@ -60,7 +61,7 @@ fun SyncSettings(onSynced: () -> Unit) {
                 IconButton(onClick = { showToken = !showToken }) {
                     Icon(
                         imageVector = if (showToken) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                        contentDescription = if (showToken) "إخفاء الباسورد" else "إظهار الباسورد",
+                        contentDescription = if (showToken) stringResource(R.string.sync_hide_token) else stringResource(R.string.sync_show_token),
                         tint = scheme.onSurfaceVariant,
                     )
                 }
@@ -73,16 +74,16 @@ fun SyncSettings(onSynced: () -> Unit) {
                     val base = acceptUrl()
                     if (base != null) {
                         busy = true
-                        message = "بجرب ${SyncUrl.endpoint(base)}…"
+                        message = ctx.getString(R.string.sync_testing, SyncUrl.endpoint(base))
                         TodoRepository.testConnection(ctx, base, token) { result ->
                             busy = false
-                            message = "GET ${SyncUrl.endpoint(base)} → ${result.text()}"
+                            message = ctx.getString(R.string.sync_result, SyncUrl.endpoint(base), result.text())
                         }
                     }
                 },
                 enabled = !busy,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            ) { Text("Test connection") }
+            ) { Text(stringResource(R.string.sync_test)) }
             Button(
                 onClick = {
                     val base = acceptUrl()
@@ -91,10 +92,10 @@ fun SyncSettings(onSynced: () -> Unit) {
                             is UrlCheck.Bad -> message = "رابط غلط: ${saved.reason}"
                             is UrlCheck.Ok -> {
                                 busy = true
-                                message = "جاري المزامنة…"
+                                message = ctx.getString(R.string.sync_in_progress)
                                 TodoRepository.sync(ctx) { ok ->
                                     busy = false
-                                    message = if (ok) "اتزامن ✓" else (TodoRepository.status.error ?: "فشلت المزامنة")
+                                    message = if (ok) ctx.getString(R.string.sync_ok) else (TodoRepository.status.error ?: ctx.getString(R.string.sync_failed))
                                     if (ok) onSynced()
                                 }
                             }
@@ -104,7 +105,7 @@ fun SyncSettings(onSynced: () -> Unit) {
                 enabled = !busy,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 shape = MaterialTheme.shapes.large,
-            ) { Text("Save & sync now") }
+            ) { Text(stringResource(R.string.sync_save_now)) }
         }
         if (message.isNotEmpty()) {
             Text(message, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)

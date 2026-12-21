@@ -153,4 +153,34 @@
     <string name="updater_checking_short">Checking…</string>
     <string name="updater_install">Install v%1$s</string>
     <string name="updater_note">Updates come only from GlassTodo\'s GitHub releases, and only install if the signature matches this app\'s.</string>
+    <!-- القوائم والتنبيهات والإعدادات -->
+    <string name="lists_title">All Lists</string>
+    <string name="lists_ongoing">Ongoing</string>
+    <string name="lists_completed">Completed</string>
+    <string name="lists_today">Today</string>
+    <string name="lists_this_week">This Week</string>
+    <string name="lists_later">Later</string>
+    <string name="lists_complete">Complete</string>
+    <string name="lists_delete">Delete</string>
+    <string name="notif_title">Notifications</string>
+    <string name="notif_all">All</string>
+    <string name="notif_unread">Unread</string>
+    <string name="notif_caught_up">You\'re all caught up</string>
+    <string name="notif_completed">Completed: %1$s</string>
+    <string name="notif_missed">Oops! You missed your due date</string>
+    <string name="notif_due_today">Due today: %1$s</string>
+    <string name="notif_coming_up">Coming up: %1$s</string>
+    <string name="sync_title">Sync</string>
+    <string name="sync_url_label">Worker URL (https://…workers.dev)</string>
+    <string name="sync_token_label">Password / token</string>
+    <string name="sync_show_token">Show password</string>
+    <string name="sync_hide_token">Hide password</string>
+    <string name="sync_test">Test connection</string>
+    <string name="sync_testing">Trying %1$s…</string>
+    <string name="sync_result">GET %1$s → %2$s</string>
+    <string name="sync_bad_url">Wrong URL: %1$s</string>
+    <string name="sync_in_progress">Syncing…</string>
+    <string name="sync_ok">Synced ✓</string>
+    <string name="sync_failed">The sync failed</string>
+    <string name="sync_save_now">Save &amp; sync now</string>
 </resources>
