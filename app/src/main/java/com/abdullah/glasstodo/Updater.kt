@@ -38,7 +38,19 @@ object Updater {
         data object Idle : State()
         data object Checking : State()
         data object UpToDate : State()
-        data class Downloading(val version: String) : State()
+        /**
+         * التحميل الحقيقي: عدد البايتات اللي نزلت من إجمالي الملف.
+         * totalBytes = -1 لما السيرفر ما يبعتش الطول، وساعتها النسبة تبقى null
+         * والشريط بيبقى غير محدد بدل ما يكذب.
+         */
+        data class Downloading(
+            val version: String,
+            val doneBytes: Long = 0L,
+            val totalBytes: Long = -1L,
+        ) : State() {
+            val percent: Int?
+                get() = if (totalBytes > 0L) ((doneBytes * 100L) / totalBytes).toInt().coerceIn(0, 100) else null
+        }
         data class Ready(val version: String) : State()
         data class Failed(val reason: String) : State()
     }
@@ -130,7 +142,28 @@ object Updater {
                 state = State.Failed("التحميل فشل (HTTP ${conn.responseCode})")
                 return
             }
-            conn.inputStream.use { input -> out.outputStream().use { output -> input.copyTo(output, 64 * 1024) } }
+            val total = conn.contentLengthLong
+            state = State.Downloading(rel.version, 0L, total)
+            var done = 0L
+            var lastPct = -1
+            conn.inputStream.use { input ->
+                out.outputStream().use { output ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        output.write(buf, 0, n)
+                        done += n
+                        val pct = if (total > 0L) ((done * 100L) / total).toInt() else -1
+                        // بنحدّث الحالة مع كل نسبة جديدة، مش مع كل بلوك، عشان الواجهة ما تتعبش
+                        if (pct != lastPct) {
+                            lastPct = pct
+                            state = State.Downloading(rel.version, done, total)
+                        }
+                    }
+                }
+            }
+            state = State.Downloading(rel.version, done, if (total > 0L) total else done)
         } finally {
             conn.disconnect()
         }

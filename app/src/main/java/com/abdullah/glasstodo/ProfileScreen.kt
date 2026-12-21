@@ -219,33 +219,66 @@ fun UpdateSettings() {
     val version = remember { Updater.installedVersion(ctx) }
     val busy = state is Updater.State.Checking || state is Updater.State.Downloading
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Installed v$version", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+        Text(stringResource(R.string.updater_installed, version), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
         Text(
             when (state) {
-                is Updater.State.Idle -> "بيتأكد من التحديثات مرة كل يوم من غير ما يسأل."
-                is Updater.State.Checking -> "بيدوّر على إصدار جديد…"
-                is Updater.State.UpToDate -> "إنت على آخر إصدار."
-                is Updater.State.Downloading -> "بينزّل v${state.version}…"
-                is Updater.State.Ready -> "v${state.version} جاهز للتثبيت."
-                is Updater.State.Failed -> "التحديث مشي غلط: ${state.reason}"
+                is Updater.State.Idle -> stringResource(R.string.updater_idle)
+                is Updater.State.Checking -> stringResource(R.string.updater_checking)
+                is Updater.State.UpToDate -> stringResource(R.string.updater_uptodate)
+                is Updater.State.Downloading -> {
+                    val pct = state.percent
+                    if (pct != null) stringResource(R.string.updater_downloading_pct, state.version, pct)
+                    else stringResource(R.string.updater_downloading, state.version)
+                }
+                is Updater.State.Ready -> stringResource(R.string.updater_ready, state.version)
+                is Updater.State.Failed -> stringResource(R.string.updater_failed, state.reason)
             },
             style = MaterialTheme.typography.labelMedium,
             color = scheme.onSurface,
         )
+        // شريط التحميل الحقيقي: بيتحرك بعدد البايتات اللي نزلت فعلًا.
+        if (state is Updater.State.Downloading) {
+            val d = state as Updater.State.Downloading
+            val frac = d.percent
+            if (frac != null) {
+                LinearProgressIndicator(
+                    progress = { frac / 100f },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
+                    color = scheme.primary,
+                    trackColor = scheme.surfaceContainerHigh,
+                )
+                Text(
+                    stringResource(R.string.updater_bytes, mb(d.doneBytes), mb(d.totalBytes)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                )
+            } else {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
+                    color = scheme.primary,
+                    trackColor = scheme.surfaceContainerHigh,
+                )
+                Text(
+                    mb(d.doneBytes),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = { Updater.checkNow(ctx.applicationContext) },
                 enabled = !busy,
                 shape = RoundedCornerShape(14.dp),
-            ) { Text(if (state is Updater.State.Checking) "Checking…" else "Check now") }
+            ) { Text(if (state is Updater.State.Checking) stringResource(R.string.updater_checking_short) else stringResource(R.string.updater_check_now)) }
             if (state is Updater.State.Ready) {
                 Button(onClick = { Updater.install(ctx.applicationContext, state.version) }, shape = RoundedCornerShape(14.dp)) {
-                    Text("Install v${state.version}")
+                    Text(stringResource(R.string.updater_install, state.version))
                 }
             }
         }
         Text(
-            "التحديث بيتنزّل من إصدارات ريبو GlassTodo بس، وبيتثبت لو التوقيع هو نفس توقيع التطبيق.",
+            stringResource(R.string.updater_note),
             style = MaterialTheme.typography.labelSmall,
             color = scheme.outline,
         )
@@ -254,3 +287,9 @@ fun UpdateSettings() {
 
 /* ================= TASK DETAIL ================= */
 
+/** حجم مقروء: 4.2 MB. */
+private fun mb(b: Long): String {
+    if (b <= 0L) return "0 MB"
+    val m = b / (1024.0 * 1024.0)
+    return if (m >= 10) "%.0f MB".format(m) else "%.1f MB".format(m)
+}

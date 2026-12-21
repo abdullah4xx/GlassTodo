@@ -122,4 +122,20 @@
     <string name="sched_set_time">حدد وقت</string>
     <string name="sched_how_long">قد إيه؟</string>
     <string name="signin_no_account">معندكش حساب؟ اعمله من صفحة الويب</string>
+    <string name="sync_reading">بيتأكد من السيرفر…</string>
+    <string name="sync_uploading">بيرفع %1$d من %2$d</string>
+    <string name="sync_finishing">بيخلّص…</string>
+    <string name="updater_downloading">بينزّل v%1$s…</string>
+    <string name="updater_downloading_pct">بينزّل v%1$s… %2$d%%</string>
+    <string name="updater_bytes">%1$s من %2$s</string>
+    <string name="updater_installed">المتثبت v%1$s</string>
+    <string name="updater_idle">بيتأكد من التحديثات مرة كل يوم من غير ما يسأل.</string>
+    <string name="updater_checking">بيدوّر على إصدار جديد…</string>
+    <string name="updater_uptodate">إنت على آخر إصدار.</string>
+    <string name="updater_ready">v%1$s جاهز للتثبيت.</string>
+    <string name="updater_failed">التحديث مشي غلط: %1$s</string>
+    <string name="updater_check_now">اتأكد دلوقتي</string>
+    <string name="updater_checking_short">بيتأكد…</string>
+    <string name="updater_install">ثبّت v%1$s</string>
+    <string name="updater_note">التحديث بيتنزّل من إصدارات ريبو GlassTodo بس، وبيتثبت لو التوقيع هو نفس توقيع التطبيق.</string>
 </resources>

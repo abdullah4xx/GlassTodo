@@ -23,7 +23,16 @@ data class SyncStatus(
     val lastOk: Long = 0L,
     val error: String? = null,
     val configured: Boolean = true,
-)
+    /** خطوة المزامنة الحقيقية: بنقرأ، بنرفع، بنخلّص. */
+    val phase: Phase = Phase.Idle,
+    val done: Int = 0,
+    val total: Int = 0,
+) {
+    enum class Phase { Idle, Reading, Uploading, Finishing }
+    /** نسبة من ٠ لـ ١، أو null لما عدد الخطوات لسه مش معروف. */
+    val fraction: Float?
+        get() = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else null
+}
 
 /** نتيجة اختبار الاتصال: سبب واحد واضح، وكود الـ HTTP معاه مش تخمين. */
 sealed class ConnectionResult {
@@ -256,7 +265,7 @@ object TodoRepository {
             }
             return
         }
-        main.post { status = status.copy(syncing = true, configured = true) }
+        main.post { status = status.copy(syncing = true, configured = true, phase = SyncStatus.Phase.Reading, done = 0, total = 0) }
         io.execute {
             val res = runCatching { doSync(c) }
             val now = System.currentTimeMillis()
@@ -278,15 +287,24 @@ object TodoRepository {
     }
 
     /** لو الطلب الأول (GET) فشل بنطلع استثناء قبل أي كتابة، فالمهام المحلية بتفضل زي ما هي. */
+    /** تحديث الحالة من الخيط الخلفي على المين ثريد. */
+    private fun progress(phase: SyncStatus.Phase, done: Int, total: Int) {
+        main.post { status = status.copy(syncing = true, phase = phase, done = done, total = total) }
+    }
+
     private fun doSync(c: Context) {
         val base = baseUrl(c)
         val tk = token(c)
+        // خطوتين معروفين من الأول: قراءة المهام وقراءة التصنيفات، والرفع بيتضاف بعد القراءة
+        progress(SyncStatus.Phase.Reading, 0, 2)
         val parsed = parseList(request(base, tk, "GET", "/todos", null).body)
+        progress(SyncStatus.Phase.Reading, 1, 2)
         // التصنيفات بقت بتتدار من صفحة الويب؛ لو السيرفر لسه قديم الطلب ده بيفشل وبنكمل عادي
         runCatching {
             val cats = Categories.parse(request(base, tk, "GET", "/categories", null).body)
             if (cats.isNotEmpty()) Categories.save(c, cats)
         }
+        progress(SyncStatus.Phase.Reading, 2, 2)
         val remote = parsed.items
         val remoteById = remote.associateBy { it.id }
 
@@ -319,6 +337,9 @@ object TodoRepository {
             push
         }
 
+        val pushTotal = 2 + toPush.size
+        var pushed = 2
+        if (toPush.isNotEmpty()) progress(SyncStatus.Phase.Uploading, pushed, pushTotal)
         for (t in toPush) {
             val body = JSONObject().put("id", t.id).put("text", t.text).put("done", t.done)
                 .put("deleted", t.deleted).put("updatedAt", t.updatedAt).put("createdAt", t.createdAt)
@@ -330,7 +351,10 @@ object TodoRepository {
             request(base, tk, "POST", "/todos", body.toString())
             // السيرفر استلم التغيير، فمش محتاجين نفضل ماسكين النسخة المحلية
             TodoStore.clearDirty(c, listOf(t.id))
+            pushed++
+            progress(SyncStatus.Phase.Uploading, pushed, pushTotal)
         }
+        progress(SyncStatus.Phase.Finishing, pushTotal, pushTotal)
 
         // بعد ما السيرفر استلم الـ tombstones نمسحها من الكاش
         if (toPush.any { it.deleted }) {

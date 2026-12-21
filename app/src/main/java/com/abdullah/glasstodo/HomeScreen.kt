@@ -345,13 +345,34 @@ fun SyncBar(st: SyncStatus, now: Long, onRetry: () -> Unit, onSetup: () -> Unit)
             Text(stringResource(R.string.home_sync_retry), Modifier.clip(RoundedCornerShape(50)).background(scheme.secondaryContainer).tapScale(onRetry).padding(horizontal = 14.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer)
         }
-        else -> Text(
-            if (st.syncing) stringResource(R.string.home_sync_syncing) else if (st.lastOk > 0) stringResource(R.string.home_sync_ago, ago(st.lastOk, now)) else stringResource(R.string.home_sync_never),
-            Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelSmall, color = scheme.outline,
-        )
+        else -> Column(Modifier.padding(start = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                if (st.syncing) syncPhaseText(st) else if (st.lastOk > 0) stringResource(R.string.home_sync_ago, ago(st.lastOk, now)) else stringResource(R.string.home_sync_never),
+                style = MaterialTheme.typography.labelSmall, color = scheme.outline,
+            )
+            // شريط رفيع بيتحرك بعدد الخطوات الحقيقية، مش سبينر بيلف على الفاضي
+            val frac = st.fraction
+            if (st.syncing && frac != null) {
+                LinearProgressIndicator(
+                    progress = { frac },
+                    modifier = Modifier.fillMaxWidth(0.4f).height(3.dp).clip(RoundedCornerShape(50)),
+                    color = scheme.outline,
+                    trackColor = scheme.surfaceContainerHigh,
+                )
+            }
+        }
     }
 }
 
+
+/** نص خطوة المزامنة الحقيقية: بيقرأ، بيرفع كام من كام، أو بيخلّص. */
+@Composable
+private fun syncPhaseText(st: SyncStatus): String = when (st.phase) {
+    SyncStatus.Phase.Reading -> stringResource(R.string.sync_reading)
+    SyncStatus.Phase.Uploading -> if (st.total > 0) stringResource(R.string.sync_uploading, st.done, st.total) else stringResource(R.string.home_sync_syncing)
+    SyncStatus.Phase.Finishing -> stringResource(R.string.sync_finishing)
+    SyncStatus.Phase.Idle -> stringResource(R.string.home_sync_syncing)
+}
 
 fun ago(t: Long, now: Long): String {
     val m = ((now - t) / 60_000).coerceAtLeast(0)
