@@ -322,8 +322,9 @@ class MainActivity : ComponentActivity() {
 
             // خطوات أول تشغيل: كل خطوة على الشاشة الحقيقية، وفيها تخطي ظاهر
             if (!wide) {
+              Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                 when (onboard) {
-                    2 -> Box(Modifier.align(Alignment.BottomCenter).padding(24.dp)) {
+                    2 -> Box(Modifier.padding(24.dp)) {
                         OnboardTip(
                             index = 1,
                             title = "The week strip",
@@ -333,7 +334,7 @@ class MainActivity : ComponentActivity() {
                             onSkip = { Onboarding.setStep(ctx, Onboarding.DONE); onboard = Onboarding.DONE },
                         )
                     }
-                    3 -> Box(Modifier.align(Alignment.BottomCenter).padding(24.dp)) {
+                    3 -> Box(Modifier.padding(24.dp)) {
                         OnboardTip(
                             index = 2,
                             title = "Categories",
@@ -343,7 +344,7 @@ class MainActivity : ComponentActivity() {
                             onSkip = { Onboarding.setStep(ctx, Onboarding.DONE); onboard = Onboarding.DONE },
                         )
                     }
-                    4 -> Box(Modifier.align(Alignment.BottomCenter).padding(24.dp)) {
+                    4 -> Box(Modifier.padding(24.dp)) {
                         WidgetOfferCard(
                             onAdd = {
                                 Onboarding.requestWidget(ctx)
@@ -355,7 +356,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 if (notifAsk && onboard == Onboarding.DONE) {
-                    Box(Modifier.align(Alignment.BottomCenter).padding(24.dp)) {
+                    Box(Modifier.padding(24.dp)) {
                         NotificationAskCard(
                             onEnable = {
                                 Onboarding.markNotifAsked(ctx); notifAsk = false
@@ -369,6 +370,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+              }
             }
 
             if (splash) SplashOverlay(onReveal = { ready = true }, onDone = { splash = false })
