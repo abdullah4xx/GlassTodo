@@ -50,7 +50,5 @@ dependencies {
     implementation(libs.androidx.compose.material3.window.size)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.work.runtime.ktx)
-    // JellyFab: قائمة الفاب اللي بتتمدد على قوس بفيزياء سبرينج (Apache-2.0)
-    implementation(libs.jellyfab)
     testImplementation(libs.junit)
 }

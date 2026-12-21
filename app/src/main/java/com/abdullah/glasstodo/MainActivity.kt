@@ -180,13 +180,8 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 containerColor = Color.Transparent,
                 snackbarHost = { SnackbarHost(snackbar) },
-                bottomBar = {
-                    if (!wide) TactoBottomBar(
-                        tab,
-                        { tab = it; if (it != 3) profileOpen = -1 },
-                        { tab = 0; composer = true },
-                    )
-                },
+                // مفيش شريط تحت خلاص: التنقل بقى من القائمة الدائرية حوالين زرار الإضافة
+                bottomBar = {},
             ) { _ ->
                 Box(Modifier.fillMaxSize().statusBarsPadding()) {
                     Row(Modifier.fillMaxSize()) {
@@ -277,6 +272,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
             }
+            }
+
+            // على الموبايل: القائمة الدائرية في نص الشاشة تحت
+            if (!wide) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)) {
+                RadialFab(
+                    tab = tab,
+                    openCount = items.count { !it.done && it.dueDate == today.toString() },
+                    onTab = { t -> tab = t; if (t != 3) profileOpen = -1 },
+                    onAdd = { tab = 0; composer = true },
+                )
             }
 
             if (splash) SplashOverlay(onReveal = { ready = true }, onDone = { splash = false })
