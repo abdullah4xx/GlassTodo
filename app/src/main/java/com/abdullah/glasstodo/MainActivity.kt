@@ -52,6 +52,8 @@ class MainActivity : ComponentActivity() {
         var icon by remember { mutableStateOf(IconSwitcher.current(ctx)) }
         var name by remember { mutableStateOf(ctx.getSharedPreferences("profile_prefs", 0).getString("name", "Abdullah")!!) }
         var tab by remember { mutableIntStateOf(0) }
+        // أول ما يتثبت التطبيق: يوزر وباسورد بس. أي تثبيت قديم عنده توكن بالفعل بيدخل على طول.
+        var signedIn by remember { mutableStateOf(TodoRepository.isConfigured(ctx)) }
         var composer by remember { mutableStateOf(false) }
         var detail by remember { mutableStateOf<String?>(null) }
         var profileOpen by remember { mutableIntStateOf(-1) }
@@ -156,6 +158,14 @@ class MainActivity : ComponentActivity() {
 
         AppTheme(theme) {
             val scheme = MaterialTheme.colorScheme
+            if (!signedIn) {
+                SignInScreen(onSignedIn = {
+                    signedIn = true
+                    items = TodoStore.load(ctx)
+                    TodoRepository.sync(ctx.applicationContext) { items = TodoStore.load(ctx) }
+                })
+                return@AppTheme
+            }
             CompositionLocalProvider(LocalNow provides rememberNow(), LocalContentReady provides (ready || !splash)) {
             // الريل بره الـ Scaffold: على الواسع بيمسك الشمال، وعلى الموبايل مفيش ريل خالص
             Row(Modifier.fillMaxSize().background(backgroundBrushFor(theme, scheme))) {
