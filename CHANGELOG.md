@@ -4,6 +4,19 @@ All notable changes to GlassTodo are recorded here. The format follows [Keep a C
 
 Entries are written from the actual commit history, not from plans. Versions without a tag are marked as such.
 
+## [1.9.1] - 2026-12-21
+
+The radial menu fixed, and one sync message that was missing.
+
+### Fixed
+- The radial menu, which 1.9.0 shipped broken when open: the items were animated one
+  after another so the last one never arrived, the two lower items fell below the bottom
+  edge, and the count badge was clipped by the item's circle. The items now open as one
+  wave with a small stagger, the button rises while the menu is open so the full circle
+  fits, and the badge is drawn outside the circle in grey.
+- A throttled sync (HTTP 429 too_many_attempts) now says to wait fifteen minutes instead
+  of showing a generic failure.
+
 ## [1.9.0] - 2026-12-21
 
 Everything between v1.8.0 and this release: the home screen he asked for, the bugs he
