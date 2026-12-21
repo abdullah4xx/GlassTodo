@@ -268,6 +268,13 @@ sleep 3
 
 place_widget
 
+# the radial menu, open: the still that shows the five items and the count badge
+tap content-desc "Open menu" || true
+sleep 3
+shot shot-fan.png
+tap content-desc "Close menu" || true
+sleep 2
+
 # ---------------- the clip ----------------
 adb shell am force-stop $PKG >/dev/null 2>&1
 seed
