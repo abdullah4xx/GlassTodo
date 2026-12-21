@@ -107,7 +107,7 @@ fun AllListsTab(
                                 Icon(Icons.Outlined.Delete, "Delete", Modifier.align(Alignment.CenterEnd), tint = Color.White)
                         }
                     },
-                    modifier = Modifier.animateItemPlacement().staggerIn(t.id, idx),
+                    modifier = Modifier.animateItem().staggerIn(t.id, idx),
                 ) {
                     TaskCard(
                         t,

@@ -182,7 +182,7 @@ fun HomeTab(
                                 Icon(Icons.Outlined.Delete, "Delete", Modifier.align(Alignment.CenterEnd), tint = Color.White)
                         }
                     },
-                    modifier = Modifier.animateItemPlacement().staggerIn(t.id, i),
+                    modifier = Modifier.animateItem().staggerIn(t.id, i),
                 ) {
                     TaskCard(
                         t,
