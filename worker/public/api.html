@@ -41,7 +41,9 @@
 <body>
 <div class="wrap">
   <h1>GlassTodo API</h1>
-  <p class="lead">مهام وتصنيفات على Cloudflare Worker + D1. المصادقة بـ <code dir="ltr">Authorization: Bearer &lt;token&gt;</code>، والتوكن إما كلمة سر المزامنة أو توكن شخصي بصلاحيات قراءة/كتابة.</p>
+  <p class="lead">مهام وتصنيفات على Cloudflare Worker + D1.<br>
+    المصادقة: <code dir="ltr">Authorization: Bearer &lt;token&gt;</code><br>
+    التوكن إما كلمة سر المزامنة (كل الصلاحيات) أو توكن شخصي بصلاحيات قراءة/كتابة.</p>
   <div class="bar">
     <a href="/openapi.json" target="_blank" rel="noopener">openapi.json</a>
     <a href="/" rel="noopener">رجوع للتطبيق</a>
@@ -49,8 +51,8 @@
   </div>
 
   <div class="note">
-    <b>منع التكرار:</b> ابعت <code dir="ltr">external_id</code> في جسم المهمة (أو هيدر <code dir="ltr">Idempotency-Key</code>). نفس القيمة مرتين بترجع نفس المهمة مع هيدر <code dir="ltr">X-Idempotent-Replay: true</code> بدل ما تعمل نسخة جديدة.<br>
-    <b>الحقول:</b> text, description, category, dueDate, time, tz, endDate, durationMin, allDay, priority (0-3), status (open/done/archived), repeat (all | daily | count:N | dow:1,3,5 | weekly:1,3 | monthly:15), repeatUntil, reminderMin, link, emoji, externalId.
+    <div><b>منع التكرار:</b> ابعت <code dir="ltr">external_id</code> في جسم المهمة (أو هيدر <code dir="ltr">Idempotency-Key</code>). نفس القيمة مرتين بترجع نفس المهمة مع هيدر <code dir="ltr">X-Idempotent-Replay: true</code> بدل ما تعمل نسخة جديدة.</div>
+    <div style="margin-top:10px"><b>الحقول:</b> <span dir="ltr" style="display:block;text-align:left;font-family:ui-monospace,monospace;font-size:11.5px;line-height:1.9">text, description, category, dueDate, time, tz, endDate, durationMin, allDay, priority (0-3), status (open|done|archived), repeat (all|daily|count:N|dow:1,3,5|weekly:1,3|monthly:15), repeatUntil, reminderMin, link, emoji, externalId</span></div>
   </div>
 
   <h2>المسارات</h2>
