@@ -318,7 +318,9 @@ class MainActivity : ComponentActivity() {
                         .tapScale { fanOpen = false },
                 )
               }
-              Box(Modifier.padding(bottom = 24.dp)) {
+              // لما القائمة تفتح الزرار بيطلع لفوق شوية، فالعنصرين اللي تحت بيبقوا جوه الشاشة
+              val lift by animateDpAsState(if (fanOpen) 104.dp else 24.dp, label = "fanlift")
+              Box(Modifier.padding(bottom = lift)) {
                 RadialFab(
                     tab = tab,
                     openCount = items.count { !it.done && it.dueDate == today.toString() },

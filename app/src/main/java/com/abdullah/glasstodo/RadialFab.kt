@@ -122,13 +122,13 @@ fun RadialFab(
                                 .offset(x = 4.dp, y = (-4).dp)
                                 .size(20.dp)
                                 .clip(CircleShape)
-                                .background(scheme.surfaceContainerHighest),
+                                .background(scheme.outline),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 if (openCount > 99) "99+" else openCount.toString(),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = scheme.onSurface,
+                                color = scheme.surface,
                             )
                         }
                     }
