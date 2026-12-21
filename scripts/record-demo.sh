@@ -163,14 +163,22 @@ shot shot-signin.png
 # الودجت نفسه لسه مش بيتحط على اللانشر في الـ CI، بس الطريق اللي الزرار بيمشيه
 # نقدر نختبره: نفس الـ activity اللي الـ PendingIntent بيفتحها، وبنشوف اللوج.
 widget_click_path() {
+  # الـ + بقى بيفتح التطبيق نفسه بغرض الكومبوزر، مش activity شفافة.
+  # بنستخدم الـ alias المصدَّر (.IconGt) لأن am start من الشل مش مسموح للـ exported=false.
   adb logcat -c >/dev/null 2>&1 || true
-  adb shell am start -W -n $PKG/.AddTodoActivity >/dev/null 2>&1 || say "widget: composer activity did not start"
-  sleep 4
+  adb shell am start -W -a com.abdullah.glasstodo.COMPOSE -n $PKG/.IconGt >/dev/null 2>&1 || say "widget: compose intent did not start"
+  sleep 5
   shot shot-add-from-widget.png
-  if adb logcat -d -s GlassTodoWidget:I 2>/dev/null | grep -q "AddTodoActivity opened from widget"; then
-    say "widget: the composer activity opened and logged (the + target itself works)"
+  if adb logcat -d -s GlassTodoWidget:I 2>/dev/null | grep -q "compose requested from the widget"; then
+    say "widget: the app received the compose request and logged it"
   else
-    say "widget: the composer activity started but the log line is missing"
+    say "widget: no compose log line after the intent"
+  fi
+  dump_ui ui-compose.xml
+  if grep -q 'What needs doing' "$OUT/ui-compose.xml" 2>/dev/null; then
+    say "widget: the composer sheet is on screen"
+  else
+    say "widget: the composer sheet is NOT on screen"
   fi
   adb shell input keyevent 4 >/dev/null 2>&1 || true
   sleep 2
