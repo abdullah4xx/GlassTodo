@@ -94,14 +94,12 @@ fun TaskEditPanel(
 ) {
     val scheme = MaterialTheme.colorScheme
     var text by remember(t.id) { mutableStateOf(t.text) }
-    var emoji by remember(t.id) { mutableStateOf(t.emoji.ifBlank { Emojis.first() }) }
     var tag by remember(t.id) { mutableStateOf(t.tag) }
     var schedule by remember(t.id) { mutableStateOf(t.toSchedule()) }
-    var emojiOpen by remember { mutableStateOf(false) }
 
     fun save() {
         if (text.isBlank()) return
-        onSave(t.withSchedule(schedule).copy(text = text.trim(), emoji = emoji, tag = tag))
+        onSave(t.withSchedule(schedule).copy(text = text.trim(), tag = tag))
     }
 
     Column(
@@ -125,11 +123,6 @@ fun TaskEditPanel(
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(scheme.surfaceContainerHigh)
-                    .tapScale { emojiOpen = !emojiOpen },
-                contentAlignment = Alignment.Center,
-            ) { Text(emoji, fontSize = 26.sp) }
             TextField(
                 value = text,
                 onValueChange = { text = it },
@@ -144,19 +137,6 @@ fun TaskEditPanel(
                 ),
                 modifier = Modifier.weight(1f),
             )
-        }
-
-        if (emojiOpen) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Emojis.forEach { e ->
-                    Box(
-                        Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
-                            .background(if (e == emoji) scheme.surfaceContainerHigh else scheme.surfaceContainerLow)
-                            .tapScale { emoji = e; emojiOpen = false },
-                        contentAlignment = Alignment.Center,
-                    ) { Text(e, fontSize = 22.sp) }
-                }
-            }
         }
 
         SectionLabel(stringResource(R.string.edit_category))

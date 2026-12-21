@@ -35,8 +35,6 @@ fun TodoComposerSheet(
     onSave: (text: String, emoji: String, tag: String, dueDate: String, time: String?) -> Unit,
 ) {
     var text by remember { mutableStateOf("") }
-    var emoji by remember { mutableStateOf(Emojis.first()) }
-    var pickEmoji by remember { mutableStateOf(false) }
     var tag by remember { mutableStateOf(initialTag) }
     var date by remember { mutableStateOf(initialDate) }
     var time by remember { mutableStateOf<String?>(null) }
@@ -47,7 +45,7 @@ fun TodoComposerSheet(
     val scheme = MaterialTheme.colorScheme
     val today = LocalDate.now()
 
-    fun save() { if (text.isNotBlank()) onSave(text.trim(), emoji, tag, date.toString(), time) }
+    fun save() { if (text.isNotBlank()) onSave(text.trim(), "", tag, date.toString(), time) }
 
     LaunchedEffect(Unit) { focus.requestFocus() }
 
@@ -73,11 +71,6 @@ fun TodoComposerSheet(
         ) {
             TText(stringResource(R.string.composer_name), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(
-                    Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(scheme.surfaceContainerHigh)
-                        .tapScale { pickEmoji = !pickEmoji },
-                    contentAlignment = Alignment.Center,
-                ) { Text(emoji, fontSize = 26.sp) }
                 TextField(
                     value = text,
                     onValueChange = { text = it },
@@ -96,19 +89,6 @@ fun TodoComposerSheet(
                     keyboardActions = KeyboardActions(onDone = { save() }),
                 )
             }
-            if (pickEmoji) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Emojis.forEach { e ->
-                        Box(
-                            Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
-                                .background(if (e == emoji) scheme.surfaceContainerHigh else scheme.surfaceContainerLow)
-                                .tapScale { emoji = e; pickEmoji = false },
-                            contentAlignment = Alignment.Center,
-                        ) { Text(e, fontSize = 22.sp) }
-                    }
-                }
-            }
-
             TText(stringResource(R.string.composer_category), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             TagChips(tag, { tag = it })
 

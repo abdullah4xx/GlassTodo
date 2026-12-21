@@ -49,7 +49,7 @@ import kotlin.math.roundToInt
 
 /* ================= HOME ================= */
 
-private data class Note(val emoji: String, val title: String, val sub: String, val time: String, val unread: Boolean, val week: Boolean)
+private data class Note(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val sub: String, val time: String, val unread: Boolean, val week: Boolean)
 
 @Composable
 fun NotificationsTab(items: List<Todo>, today: LocalDate, onRefresh: (done: () -> Unit) -> Unit) {
@@ -67,11 +67,11 @@ fun NotificationsTab(items: List<Todo>, today: LocalDate, onRefresh: (done: () -
             when {
                 t.done -> {
                     val at = Instant.ofEpochMilli(t.updatedAt).atZone(zone)
-                    if (at.toLocalDate() == today) add(Note("✅", res.getString(R.string.notif_completed, t.text), sub, at.format(hm), false, false))
+                    if (at.toLocalDate() == today) add(Note(Icons.Outlined.Check, res.getString(R.string.notif_completed, t.text), sub, at.format(hm), false, false))
                 }
-                d < today -> add(Note("🙁", res.getString(R.string.notif_missed), t.text, d.format(dow), true, true))
-                d == today && t.dueDate != null -> add(Note("🔔", res.getString(R.string.notif_due_today, t.text), sub, res.getString(R.string.lists_today), true, false))
-                d > today && d <= today.plusDays(7) -> add(Note("🕐", res.getString(R.string.notif_coming_up, t.text), sub, d.format(dow), true, true))
+                d < today -> add(Note(Icons.Outlined.Schedule, res.getString(R.string.notif_missed), t.text, d.format(dow), true, true))
+                d == today && t.dueDate != null -> add(Note(Icons.Outlined.Notifications, res.getString(R.string.notif_due_today, t.text), sub, res.getString(R.string.lists_today), true, false))
+                d > today && d <= today.plusDays(7) -> add(Note(Icons.Outlined.Schedule, res.getString(R.string.notif_coming_up, t.text), sub, d.format(dow), true, true))
                 else -> {}
             }
         }
@@ -101,7 +101,9 @@ fun NotificationsTab(items: List<Todo>, today: LocalDate, onRefresh: (done: () -
                         .background(if (n.unread) scheme.surfaceContainerHigh else scheme.surfaceContainerLow).padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(n.emoji, fontSize = 26.sp)
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(scheme.surfaceContainerLow), contentAlignment = Alignment.Center) {
+                        Icon(n.icon, null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
+                    }
                     Column(Modifier.weight(1f)) {
                         TText(n.title, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
                         TText(n.sub, style = MaterialTheme.typography.labelSmall, color = scheme.outline, maxLines = 1)

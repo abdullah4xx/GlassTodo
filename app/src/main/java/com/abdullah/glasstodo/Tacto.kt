@@ -68,24 +68,26 @@ import java.util.Locale
 /* ---------- helpers ---------- */
 
 object Tags {
-    /** الاحتياطي لو لسه مفيش تصنيفات متزامنة من السيرفر. */
-    val all = listOf("work" to "Work", "shopping" to "Shopping", "personal" to "Personal", "groceries" to "Groceries")
+    /** التصنيفات الحالية: اللي جاية من صفحته على الويب، ومفيش أي احتياطي. */
+    fun current(): List<Category> = Categories.items
 
-    /** التصنيفات الحالية: اللي جاية من صفحة الويب، أو الاحتياطي لو مفيش. */
-    fun current(): List<Category> = Categories.items.ifEmpty { Categories.defaults }
-
+    /** اسم التصنيف لو موجود عنده؛ المهمة من غير تصنيف مالهاش شيبس خالص. */
     fun label(tag: String): String =
-        Categories.items.firstOrNull { it.id == tag }?.name ?: all.firstOrNull { it.first == tag }?.second ?: ""
+        Categories.items.firstOrNull { it.id == tag }?.name ?: ""
 
-    fun icon(tag: String): ImageVector = when (tag) {
-        "work" -> Icons.Outlined.Work
-        "shopping" -> Icons.Outlined.ShoppingBag
-        "personal" -> Icons.Outlined.Person
-        else -> Icons.Outlined.ShoppingBasket
+    /** أيقونة خط حسب الاسم اللي جاي من الويب، ولو مش معروف بنقطة محايدة. */
+    fun icon(tag: String): ImageVector? {
+        val name = Categories.items.firstOrNull { it.id == tag }?.icon.orEmpty().lowercase()
+        return when {
+            name.contains("work") || name.contains("brief") -> Icons.Outlined.Work
+            name.contains("bag") || name.contains("shop") -> Icons.Outlined.ShoppingBag
+            name.contains("person") -> Icons.Outlined.Person
+            name.contains("basket") || name.contains("groc") -> Icons.Outlined.ShoppingBasket
+            name.contains("book") -> Icons.Outlined.CalendarMonth
+            else -> null
+        }
     }
 }
-
-val Emojis = listOf("📝", "🛠", "🥛", "📦", "📚", "💼", "🛒", "🏃", "💊", "📞", "🎯", "✈️", "🍳", "💡")
 
 private val dateFmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 
@@ -268,7 +270,9 @@ fun TaskCard(
     ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(scheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-                Text(t.emoji.ifBlank { "📝" }, fontSize = 26.sp)
+                val ic = Tags.icon(t.tag)
+                if (ic != null) Icon(ic, null, Modifier.size(22.dp), tint = scheme.onSurfaceVariant)
+                else Box(Modifier.size(10.dp).clip(CircleShape).background(scheme.outline))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 TText(

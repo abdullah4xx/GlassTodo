@@ -83,7 +83,7 @@ object Reminders {
         val body = if (t.durationMin != null) "Now · ${durationLabel(t.durationMin)}" else "It's time"
         val n = NotificationCompat.Builder(c, CHANNEL_ID)
             .setSmallIcon(R.drawable.gt_mark)
-            .setContentTitle("${t.emoji.ifBlank { "⏰" }} ${t.text}")
+            .setContentTitle(t.text)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

@@ -66,15 +66,12 @@ fun InlineAddField(
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     var text by remember { mutableStateOf("") }
-    var emoji by remember { mutableStateOf(Emojis.first()) }
     var tag by remember { mutableStateOf(initialTag) }
     var schedule by remember { mutableStateOf(Schedule(date = initialDate)) }
-    var emojiOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(visible) {
         if (visible) {
             schedule = Schedule(date = initialDate)
-            emojiOpen = false
             delay(160)
             runCatching { focus.requestFocus() }
             keyboard?.show()
@@ -86,7 +83,7 @@ fun InlineAddField(
 
     fun submit() {
         if (text.isBlank()) return
-        onCreate(text.trim(), emoji, tag, schedule)
+        onCreate(text.trim(), "", tag, schedule)
         text = ""
         keyboard?.hide()
     }
@@ -110,12 +107,6 @@ fun InlineAddField(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(scheme.surfaceContainerHigh)
-                        .tapScale { emojiOpen = !emojiOpen },
-                    contentAlignment = Alignment.Center,
-                ) { Text(emoji, fontSize = 22.sp) }
-
                 TextField(
                     value = text,
                     onValueChange = { text = it },
@@ -144,22 +135,6 @@ fun InlineAddField(
                         Icons.AutoMirrored.Outlined.Send, "Add task", Modifier.size(20.dp),
                         tint = if (text.isBlank()) scheme.onSurfaceVariant.copy(alpha = 0.4f) else scheme.onSecondaryContainer,
                     )
-                }
-            }
-
-            if (emojiOpen) {
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Emojis.forEach { e ->
-                        Box(
-                            Modifier.size(40.dp).clip(RoundedCornerShape(11.dp))
-                                .background(if (e == emoji) scheme.surfaceContainerHigh else Color.Transparent)
-                                .tapScale { emoji = e; emojiOpen = false },
-                            contentAlignment = Alignment.Center,
-                        ) { Text(e, fontSize = 20.sp) }
-                    }
                 }
             }
 

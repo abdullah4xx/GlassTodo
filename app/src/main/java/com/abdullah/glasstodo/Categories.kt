@@ -28,12 +28,11 @@ object Categories {
     private const val PREFS = "todo_prefs"
     private const val KEY = "categories"
 
-    val defaults = listOf(
-        Category("work", "Work", "#7C9CF5", "💼", 0),
-        Category("shopping", "Shopping", "#E0A458", "🛒", 1),
-        Category("personal", "Personal", "#A98BF0", "🙂", 2),
-        Category("groceries", "Groceries", "#7FC8A9", "🥛", 3),
-    )
+    /**
+     * مفيش تصنيفات جاهزة خلاص: كل تصنيف بيعمله هو من صفحة الويب.
+     * القايمة دي بتفضل فاضية لحد أول مزامنة تجيب تصنيفاته.
+     */
+    val defaults: List<Category> = emptyList()
 
     /** آخر قايمة اتقرت من الـ prefs أو من السيرفر — بتستخدمها الـ composables. */
     var items by mutableStateOf<List<Category>>(emptyList())
