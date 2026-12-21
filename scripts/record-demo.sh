@@ -266,7 +266,11 @@ adb shell settings put system user_rotation 0 >/dev/null 2>&1
 adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1
 sleep 3
 
-# the radial menu, open: the still that shows the five items and the count badge
+# the radial menu, open: the still that shows the five items and the count badge.
+# The landscape still ends with a back press, so the app has to be brought forward again
+# before anything can be tapped in it.
+launch || say "WARN: the app did not come back for the fan still"
+sleep 4
 tap content-desc "Open menu" || true
 sleep 3
 shot shot-fan.png
