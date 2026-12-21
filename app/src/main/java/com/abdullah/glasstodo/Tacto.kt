@@ -391,7 +391,7 @@ fun TactoBottomBar(tab: Int, onTab: (Int) -> Unit, onAdd: () -> Unit) {
             Modifier.align(Alignment.TopCenter).size(72.dp).background(scheme.background, CircleShape).padding(7.dp)
                 .clip(CircleShape).background(scheme.secondaryContainer).tapScale(onAdd),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Outlined.Add, "New task", Modifier.size(26.dp), tint = scheme.onSecondaryContainer) }
+        ) { Icon(Icons.Outlined.Add, stringResource(R.string.fab_new_task), Modifier.size(26.dp), tint = scheme.onSecondaryContainer) }
     }
 }
 
@@ -411,7 +411,7 @@ fun TactoNavRail(tab: Int, onTab: (Int) -> Unit, onAdd: () -> Unit) {
                 Modifier.padding(top = 8.dp, bottom = 12.dp).size(56.dp)
                     .clip(CircleShape).background(scheme.secondaryContainer).tapScale(onAdd),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.Add, "New task", Modifier.size(24.dp), tint = scheme.onSecondaryContainer) }
+            ) { Icon(Icons.Outlined.Add, stringResource(R.string.fab_new_task), Modifier.size(24.dp), tint = scheme.onSecondaryContainer) }
         },
     ) {
         @Composable
