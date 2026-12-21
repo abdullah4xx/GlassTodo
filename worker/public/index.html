@@ -347,6 +347,10 @@
       <label for="displayName">الاسم (اختياري)</label>
       <input id="displayName" type="text" autocomplete="name" placeholder="مثال: ماما">
     </div>
+    <div id="signupInviteField" class="hidden">
+      <label for="invite">كود الدعوة</label>
+      <input id="invite" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="الكود اللي وصلك">
+    </div>
     <button class="go" type="submit" id="loginGo">دخول</button>
     <div style="margin-top:10px;text-align:center"><button type="button" id="toSignup" style="background:none;color:var(--t3);font-size:12px;padding:6px">معنديش حساب — أعمل حساب جديد</button></div>
   </form>
@@ -480,6 +484,13 @@
           <div class="field"><label for="newPass">كلمة السر الجديدة</label><input id="newPass" type="password" autocomplete="new-password"></div>
           <button class="btn solid" id="chPass" type="button">غيّر كلمة السر</button>
           <p class="hint" style="margin-bottom:0">تغيير كلمة السر بيلغي كل التوكنات (التطبيق هيسألك تدخل تاني) وكل الجلسات التانية.</p>
+        </div>
+
+        <div class="sec"><h2>كود الدعوة</h2></div>
+        <div class="card">
+          <p class="hint" style="margin-top:0">أي حد بيعمل حساب جديد على الصفحة لازم يكتب الكود ده. غيّره وقت ما تحب، والكود القديم بيبطل على طول.</p>
+          <div class="field"><label for="inviteNew">كود جديد</label><input id="inviteNew" type="text" autocomplete="off" spellcheck="false" placeholder="٦ حروف أو أكتر"></div>
+          <button class="btn solid" id="inviteSave" type="button">غيّر الكود</button>
         </div>
 
         <div class="sec"><h2>التوكنات الشخصية</h2></div>

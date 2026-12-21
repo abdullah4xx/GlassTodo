@@ -298,6 +298,29 @@ async function throttleClear(env, key) {
   try { await env.DB.prepare("DELETE FROM auth_throttle WHERE key = ?").bind(key).run(); } catch (_) {}
 }
 
+/* ---------- كود الدعوة ---------- */
+
+// الكود نفسه مش متخزن: بنخزن sha256 بس. الأولوية للكود المتغير من الصفحة، وإلا السر بتاع الوركر.
+async function inviteWant(env) {
+  try {
+    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'invite_hash'").bind().first();
+    if (row && row.value) return { hash: row.value, source: "page" };
+  } catch (_) {}
+  const sec = String(env.SIGNUP_CODE || "").trim();
+  if (sec) return { hash: await sha256Hex(sec), source: "secret" };
+  return null;
+}
+
+// ok / missing / bad / unset
+async function inviteCheck(env, given) {
+  const want = await inviteWant(env);
+  if (!want) return "unset";
+  const g = String(given == null ? "" : given).trim();
+  if (!g) return "missing";
+  const h = await sha256Hex(g);
+  return timingSafeEqualStr(h, want.hash) ? "ok" : "bad";
+}
+
 /* ---------- المصادقة ---------- */
 
 const needsWrite = (method) => method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
@@ -1407,6 +1430,10 @@ async function route(request, env, ctx, url, p, method) {
       const skey = "signup|" + sip;
       if (await throttleBlocked(env, skey)) return err("too_many_attempts", 429);
       await throttleFail(env, skey, 8);
+      const inv = await inviteCheck(env, body && (body.invite != null ? body.invite : body.code));
+      if (inv === "unset") return json({ error: "signup_closed", message: "التسجيل مقفول دلوقتي" }, 403);
+      if (inv === "missing") return json({ error: "invite_required", message: "محتاج كود الدعوة" }, 400);
+      if (inv === "bad") return json({ error: "invite_invalid", message: "كود الدعوة غلط" }, 403);
       await ensureOwner(env);
       const r = await signupUser(env, body);
       if (r.error) return r.error;
@@ -1613,6 +1640,30 @@ async function route(request, env, ctx, url, p, method) {
       return err("method_not_allowed", 405);
     }
 
+    if (p === "/admin/invite") {
+      if (!isAdmin(auth)) return err("admin_only", 403);
+      if (method === "GET") {
+        const want = await inviteWant(env);
+        let rotatedAt = null;
+        try {
+          const r = await env.DB.prepare("SELECT updated_at FROM app_settings WHERE key = 'invite_hash'").bind().first();
+          rotatedAt = r ? r.updated_at : null;
+        } catch (_) {}
+        return json({ has_code: !!want, source: want ? want.source : null, rotated_at: rotatedAt });
+      }
+      if (method === "POST") {
+        const { body, tooLarge } = await readJson(request);
+        if (tooLarge) return err("too_large", 413);
+        const code = String((body && body.invite) || "").trim();
+        if (code.length < 6 || code.length > 64) return err("weak_invite", 400);
+        const h = await sha256Hex(code);
+        await env.DB.prepare(
+          "INSERT INTO app_settings (key, value, updated_at) VALUES ('invite_hash', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
+        ).bind(h, Date.now()).run();
+        return json({ ok: true, rotated_at: Date.now() });
+      }
+      return err("method_not_allowed", 405);
+    }
     if (p === "/push/key" && method === "GET") {
       return json({ key: env.VAPID_PUBLIC_KEY || "", enabled: !!env.VAPID_PRIVATE_JWK });
     }

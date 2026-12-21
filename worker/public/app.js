@@ -707,6 +707,7 @@
       ? "اختار اسم مستخدم وكلمة سر. كل حساب ليه مهامه لوحده، ومحدش بيشوف مهام التاني."
       : "ادخل باسم المستخدم وكلمة السر بتوعك.";
     $("signupNameField").classList.toggle("hidden", m !== "signup");
+    $("signupInviteField").classList.toggle("hidden", m !== "signup");
     $("loginGo").textContent = m === "signup" ? "اعمل الحساب" : "دخول";
     $("toSignup").textContent = m === "signup" ? "عندي حساب — دخول" : "معنديش حساب — أعمل حساب جديد";
     $("password").setAttribute("autocomplete", m === "signup" ? "new-password" : "current-password");
@@ -719,6 +720,9 @@
     weak_password: "كلمة السر لازم ٨ حروف على الأقل",
     invalid_credentials: "اسم المستخدم أو كلمة السر غلط",
     too_many_attempts: "محاولات كتير غلط — استنى ربع ساعة وجرّب تاني",
+    invite_required: "اكتب كود الدعوة",
+    invite_invalid: "كود الدعوة غلط",
+    signup_closed: "التسجيل مقفول دلوقتي",
   };
 
   $("toSignup").onclick = () => setAuthMode(authMode === "signup" ? "login" : "signup");
@@ -735,7 +739,7 @@
       const res = await fetch(base() + "/auth/" + (authMode === "signup" ? "signup" : "login"), {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password, displayName: $("displayName").value.trim() }),
+        body: JSON.stringify({ username, password, displayName: $("displayName").value.trim(), invite: $("invite").value.trim() }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) { errBox.textContent = AUTH_ERRORS[j.error] || "مش نافع، جرّب تاني"; return; }
@@ -743,6 +747,15 @@
       setStatus(""); start();
     } catch { errBox.textContent = "مش قادر أوصل للسيرفر، اتأكد من النت"; }
     finally { btn.disabled = false; }
+  };
+
+  $("inviteSave").onclick = async () => {
+    const v = $("inviteNew").value.trim();
+    if (v.length < 6) { toast("الكود ٦ حروف أو أكتر"); return; }
+    try {
+      await api("POST", "/admin/invite", { invite: v });
+      $("inviteNew").value = ""; toast("اتغير ✓");
+    } catch (e) { toast(e.message === "admin_only" ? "الحساب ده مش مسؤول" : "مش نافع"); }
   };
 
   $("logout3").onclick = () => logout(false);
