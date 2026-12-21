@@ -606,6 +606,7 @@
 
   async function loadSettings() {
     $("apiBase").textContent = base() + "/openapi.json";
+    pushState();
     try {
       S.tokens = await api("GET", "/tokens");
       const box = $("tokenList"); box.textContent = "";
@@ -803,11 +804,59 @@
   $("calPrev").onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() - 1, 1); renderCalendar(); };
   $("calNext").onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() + 1, 1); renderCalendar(); };
   $("calToday").onclick = () => { S.calMonth = new Date(); renderCalendar(); };
-  $("notifBtn").onclick = async () => {
-    if (!("Notification" in window)) { toast("المتصفح ده مش بيدعم الإشعارات"); return; }
-    try { const p = await Notification.requestPermission(); toast(p === "granted" ? "الإشعارات اتفعّلت" : "الإشعارات مرفوضة من المتصفح"); }
-    catch { toast("مش نافع"); }
+  /* ---------- إشعارات الويب بوش ---------- */
+  const urlB64ToUint8 = (s) => {
+    const pad = "=".repeat((4 - (s.length % 4)) % 4);
+    const b = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    const out = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+    return out;
   };
+
+  async function pushState() {
+    const btn = $("notifBtn");
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      btn.textContent = "مش مدعوم";
+      btn.disabled = true;
+      return;
+    }
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = reg && (await reg.pushManager.getSubscription());
+      btn.textContent = sub ? "اتفعّلت ✓ (اقفلها)" : "فعّل";
+    } catch { btn.textContent = "فعّل"; }
+  }
+
+  async function togglePush() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) { toast("المتصفح ده مش بيدعم الإشعارات"); return; }
+    const btn = $("notifBtn");
+    btn.disabled = true;
+    try {
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      await navigator.serviceWorker.ready;
+      const existing = await reg.pushManager.getSubscription();
+      if (existing) {
+        await api("POST", "/push/unsubscribe", { endpoint: existing.endpoint });
+        await existing.unsubscribe();
+        toast("الإشعارات اتقفلت");
+      } else {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") { toast("المتصفح رافض الإشعارات — فعّلها من إعدادات الموقع"); return; }
+        const { key } = await api("GET", "/push/key");
+        if (!key) { toast("الإشعارات مش متظبطة على السيرفر"); return; }
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(key) });
+        await api("POST", "/push/subscribe", { subscription: sub.toJSON() });
+        toast("الإشعارات اتفعّلت ✓");
+      }
+    } catch (e) {
+      toast("مش نافع، جرب تاني");
+    } finally {
+      btn.disabled = false;
+      pushState();
+    }
+  }
+
+  $("notifBtn").onclick = togglePush;
   $("themeBtn").onclick = () => { applyTheme(document.body.dataset.theme === "light" ? "dark" : "light"); };
   $("newToken").onclick = createToken;
   $("newHook").onclick = createHook;

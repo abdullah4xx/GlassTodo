@@ -99,7 +99,27 @@ The API is documented by the Worker itself: `GET /openapi.json` (no token needed
 
 A task carries `id`, `text`, `description`, `category`, `done`, `deleted`, `status` (`open`, `done`, `archived`), `priority` (`0`-`3`), `createdAt`, `updatedAt`, `dueDate`, `endDate`, `allDay`, `time`, `tz`, `reminderMin`, `emoji`, `repeat`, `repeatUntil`, `link`, `externalId` and `subtasks`.
 
-**Two kinds of token.** The sync password (`API_TOKEN`, a Worker secret, compared in constant time) keeps full access and is what the app and the page use. A **personal access token** is separate: `POST /tokens` with `{"name": "claude", "scopes": ["read","write"]}` returns the value once, only its SHA-256 is stored, `read` refuses every write, and `DELETE /tokens/:id` revokes it without touching the password. `GET`/`POST`/`DELETE` on `/tokens` need the password, so a token cannot mint more tokens.
+## Accounts: one list per person
+
+GlassTodo is made for a household, not one person. Anyone creates an account on the web page with a username and password, and each account sees only its own data: tasks, categories, subtasks, attachments, activity, tokens and webhooks.
+
+| Method | Route | What it does |
+| --- | --- | --- |
+| `POST` | `/auth/signup` | `{"username", "password", "displayName"}` — a new account, with its own default categories |
+| `POST` | `/auth/login` | Sign in. Add `"token": true` to get a token for the app in the same reply |
+| `POST` | `/auth/logout` | End the session |
+| `GET` | `/auth/me` | Who is signed in, and how |
+| `POST` | `/auth/password` | `{"current", "new"}` — revokes every token and every other session |
+
+**How the isolation holds.** Every row carries a `user_id` and every query filters on it in SQL, so nothing is filtered after loading. `todos` and `categories` are keyed on `(user_id, id)`, so a task id from one account cannot overwrite a task in another, and `external_id` is unique per user, so an idempotency key never hands one person another person's task. Tokens belong to a user and expire; a token can never read or write another account's data, and cannot mint more tokens.
+
+**Passwords** are PBKDF2-SHA256 with a random salt per user and a secret pepper held as a Worker secret (`PASS_PEPPER`), so a database dump alone cannot be cracked. The web page holds a session cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) and every write checks `Origin`. Wrong passwords are throttled per account and IP.
+
+**The app** opens on a sign-in screen asking only for username and password; the Worker address is built in, and the token it receives is kept in encrypted preferences. An install from before accounts keeps working: its existing sync password opens the owner account, and every task already in the database was moved onto it.
+
+**Tokens for tools.** `POST /tokens` with `{"name": "claude", "scopes": ["read","write"]}` still mints a personal token, now owned by the account that made it and with an expiry. `read` refuses every write, `DELETE /tokens/:id` revokes one, `POST /tokens/revoke-all` revokes them all.
+
+**Notifications.** The app schedules the reminder on the phone itself, so it fires with the app closed and costs nothing. The web app uses Web Push (VAPID, no Firebase): Settings → notifications subscribes the browser, a cron trigger on the Worker runs every minute, and a service worker shows the reminder even when the page is closed. It needs the page installed as an app and the browser's notification permission.
 
 **No duplicate tasks.** Send `external_id` in the body (or an `Idempotency-Key` header). The same value twice returns the same task with `X-Idempotent-Replay: true` instead of creating a second one; a unique index backs it up under concurrent requests.
 
@@ -108,12 +128,15 @@ A task carries `id`, `text`, `description`, `category`, `done`, `deleted`, `stat
 ```bash
 cd worker
 npm install
-npx wrangler d1 migrations apply glasstodo-db --remote   # 0001 through 0006
-npx wrangler secret put API_TOKEN                        # choose a long random token
-npx wrangler deploy
+npx wrangler d1 migrations apply glasstodo-db --remote   # 0001 through 0008
+npx wrangler secret put API_TOKEN                        # the old sync password, still accepted
+npx wrangler secret put PASS_PEPPER                      # long random string; passwords are hashed with it
+npx wrangler secret put VAPID_PRIVATE_JWK                # Web Push key (private, JWK)
+npx wrangler secret put VAPID_PUBLIC_KEY                 # the matching public key, base64url
+npx wrangler deploy                                      # also registers the every-minute cron
 ```
 
-**Connect the app:** Profile → Sync, paste the Worker URL and the token, then `Test connection`. The Home screen shows one quiet line with the last successful sync and only turns into an error card when something is actually wrong. The app pulls in the foreground and every fifteen minutes in the background through WorkManager.
+**Connect the app:** it opens on a sign-in screen — username and password, nothing else. Profile → Sync still accepts a Worker URL and a token by hand for a self-hosted Worker. The Home screen shows one quiet line with the last successful sync and only turns into an error card when something is actually wrong. The app pulls in the foreground and every fifteen minutes in the background through WorkManager.
 
 The landing page lives in [`docs/index.html`](docs/index.html) and is served from GitHub Pages.
 
@@ -304,7 +327,27 @@ GlassTodo قائمة مهام لموبايل واحد. بتفتح على الن�
 
 المهمة فيها `id` و`text` و`description` و`category` و`done` و`deleted` و`status` (`open`/`done`/`archived`) و`priority` (`0`-`3`) و`createdAt` و`updatedAt` و`dueDate` و`endDate` و`allDay` و`time` و`tz` و`reminderMin` و`emoji` و`repeat` و`repeatUntil` و`link` و`externalId` و`subtasks`.
 
-**نوعين توكن.** كلمة سر المزامنة (`API_TOKEN`، secret في الـ Worker وبتتقارن بطريقة ثابتة الوقت) لسه كل الصلاحيات، وهي اللي التطبيق والصفحة بيستخدموها. و**التوكن الشخصي** منفصل: `POST /tokens` بجسم `{"name": "claude", "scopes": ["read","write"]}` بيرجع القيمة مرة واحدة، ومش بيتخزن غير SHA-256 بتاعها، و`read` بترفض أي كتابة، و`DELETE /tokens/:id` بيلغيه من غير ما يلمس كلمة السر. و`GET`/`POST`/`DELETE` على `/tokens` محتاجين كلمة السر، فالتوكن مش قادر يعمل توكنات تانية.
+## حسابات: كل واحد ليه قايمته
+
+GlassTodo معمول لبيت، مش لشخص واحد. أي حد بيعمل حساب من صفحة الويب باسم مستخدم وكلمة سر، وكل حساب بيشوف بياناته هو بس: مهامه وتصنيفاته وخطواته ومرفقاته وسجل نشاطه وتوكناته وويبهوكسه.
+
+| المسار | بيعمل إيه |
+| --- | --- |
+| `POST /auth/signup` | `{"username", "password", "displayName"}` — حساب جديد بتصنيفاته الافتراضية |
+| `POST /auth/login` | دخول. ضيف `"token": true` ويرجع توكن للتطبيق في نفس الرد |
+| `POST /auth/logout` | خروج |
+| `GET /auth/me` | مين داخل، وبإيه |
+| `POST /auth/password` | `{"current", "new"}` — بيلغي كل التوكنات وكل الجلسات التانية |
+
+**العزل إزاي مضمون.** كل صف فيه `user_id` وكل استعلام بيفلتر بيه في SQL، مش بعد ما البيانات تتحمّل. `todos` و`categories` مفتاحهم `(user_id, id)`، فمعرّف مهمة من حساب مش قادر يكتب فوق مهمة حساب تاني، و`external_id` فريد لكل حساب، فمفتاح منع التكرار عمره ما بيرجّع مهمة حد لحد تاني. التوكنات تابعة لحساب وبتنتهي، والتوكن مش قادر يقرا أو يكتب بيانات حساب تاني، ومش قادر يعمل توكنات تانية.
+
+**الباسوردات** PBKDF2-SHA256 بملح عشوائي لكل حساب وpepper سري في secret الـWorker (`PASS_PEPPER`)، فتسريب قاعدة البيانات لوحده مش كفاية. صفحة الويب بتشيل كوكي جلسة (`HttpOnly`, `Secure`, `SameSite=Lax`) وكل كتابة بتتحقق من `Origin`. المحاولات الغلط محدودة لكل حساب ولكل IP.
+
+**التطبيق** بيفتح على شاشة دخول باسم المستخدم وكلمة السر بس؛ رابط الـWorker مدمج جواه، والتوكن بيتحفظ مشفّر على الجهاز. أي تثبيت قديم بيفضل شغال: كلمة سر المزامنة القديمة بتفتح حساب صاحبه، وكل المهام اللي كانت في قاعدة البيانات اتنقلت عليه.
+
+**توكنات للأدوات.** `POST /tokens` بجسم `{"name": "claude", "scopes": ["read","write"]}` لسه بيعمل توكن شخصي، بس بقى تابع للحساب اللي عمله وليه تاريخ انتهاء. `read` بترفض أي كتابة، `DELETE /tokens/:id` بيلغي واحد، و`POST /tokens/revoke-all` بيلغيهم كلهم.
+
+**الإشعارات.** التطبيق بيظبط التذكير على الموبايل نفسه، فبيوصل والتطبيق مقفول ومن غير أي فلوس. صفحة الويب بتستخدم Web Push (VAPID، من غير Firebase): من الإعدادات ← الإشعارات بتشترك المتصفح، والـWorker عنده كرون كل دقيقة، والـservice worker بيعرض التذكير وانت قافل الصفحة. محتاجة الصفحة مثبتة كتطبيق وإذن الإشعارات من المتصفح.
 
 **مفيش مهام مكررة.** ابعت `external_id` في الجسم (أو هيدر `Idempotency-Key`). نفس القيمة مرتين بترجع نفس المهمة مع `X-Idempotent-Replay: true` بدل ما تعمل نسخة تانية، وفيه unique index بيحمي من التكرار لو الطلبات جت في نفس اللحظة.
 
@@ -314,11 +357,14 @@ GlassTodo قائمة مهام لموبايل واحد. بتفتح على الن�
 cd worker
 npm install
 npx wrangler d1 migrations apply glasstodo-db --remote   # من 0001 لـ 0006
-npx wrangler secret put API_TOKEN                        # اختار توكن طويل وعشوائي
+npx wrangler secret put API_TOKEN                        # كلمة سر المزامنة القديمة، لسه مقبولة
+npx wrangler secret put PASS_PEPPER                      # نص عشوائي طويل؛ الباسوردات بتتشفّر بيه
+npx wrangler secret put VAPID_PRIVATE_JWK                # مفتاح Web Push (خاص، JWK)
+npx wrangler secret put VAPID_PUBLIC_KEY                 # المفتاح العام المقابل، base64url
 npx wrangler deploy
 ```
 
-**ربط التطبيق:** البروفايل ← Sync، الصق رابط الـ Worker والتوكن، وبعدين `Test connection`. الشاشة الرئيسية بتعرض سطر واحد هادي بآخر مزامنة ناجحة، وبتتحول لكارت خطأ بس لما يكون فيه مشكلة حقيقية. التطبيق بيسحب في المقدمة وكل ربع ساعة في الخلفية عن طريق WorkManager.
+**ربط التطبيق:** بيفتح على شاشة دخول — اسم المستخدم وكلمة السر، مش أكتر. والبروفايل ← Sync لسه بيقبل رابط Worker وتوكن بإيدك لو بتستضيفه بنفسك. الشاشة الرئيسية بتعرض سطر واحد هادي بآخر مزامنة ناجحة، وبتتحول لكارت خطأ بس لما يكون فيه مشكلة حقيقية. التطبيق بيسحب في المقدمة وكل ربع ساعة في الخلفية عن طريق WorkManager.
 
 صفحة الهبوط في [`docs/index.html`](docs/index.html) وبتتقدم من GitHub Pages.
 

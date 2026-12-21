@@ -1586,6 +1586,36 @@ async function route(request, env, ctx, url, p, method) {
       return err("method_not_allowed", 405);
     }
 
+    if (p === "/push/key" && method === "GET") {
+      return json({ key: env.VAPID_PUBLIC_KEY || "", enabled: !!env.VAPID_PRIVATE_JWK });
+    }
+    if (p === "/push/subscribe" && method === "POST") {
+      const { body, tooLarge } = await readJson(request);
+      if (tooLarge) return err("too_large", 413);
+      const sub = body && body.subscription;
+      const endpoint = sub && typeof sub.endpoint === "string" ? sub.endpoint.slice(0, 500) : "";
+      const keys = (sub && sub.keys) || {};
+      if (!/^https:\/\//.test(endpoint) || !keys.p256dh || !keys.auth) return err("bad_subscription");
+      await env.DB.prepare(
+        "INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?, ?) " +
+        "ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth"
+      ).bind(crypto.randomUUID(), uid, endpoint, String(keys.p256dh).slice(0, 200), String(keys.auth).slice(0, 100), Date.now()).run();
+      return json({ ok: true }, 201);
+    }
+    if (p === "/push/unsubscribe" && method === "POST") {
+      const { body } = await readJson(request);
+      const endpoint = body && typeof body.endpoint === "string" ? body.endpoint.slice(0, 500) : "";
+      if (endpoint) {
+        await env.DB.prepare("DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?").bind(uid, endpoint).run();
+      } else {
+        await env.DB.prepare("DELETE FROM push_subscriptions WHERE user_id = ?").bind(uid).run();
+      }
+      return json({ ok: true });
+    }
+    if (p === "/reminders/recent" && method === "GET") {
+      return json(await dueReminders(env, uid, Date.now(), 3));
+    }
+
     if (p === "/stats" && method === "GET") return await stats(env, uid, url);
     if (p === "/activity" && method === "GET") return await activityList(env, uid, url);
     if (p === "/export" && method === "GET") return await exportData(env, uid, url);
@@ -1623,11 +1653,136 @@ async function route(request, env, ctx, url, p, method) {
 }
 
 /* ================= تذكيرات الويب بوش ================= */
-// بتتظبط في الجزء اللي بعد الحسابات — الفانكشن موجودة هنا علشان الكرون ينادى عليها.
+// الويب بوش مجاني ومن غير Firebase: اشتراك المتصفح + توقيع VAPID بمفتاح في الـWorker.
+// الإشعار نفسه بيتبعت من غير محتوى (payload-less)، والـservice worker بيجيب
+// قايمة التذكيرات المستحقة من /reminders/recent ويعرضها. كده مفيش تشفير payload.
+
+const b64urlBytes = (buf) =>
+  btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64urlStr = (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+const isoDow = (day) => {
+  const d = new Date(day + "T00:00:00Z").getUTCDay();
+  return d === 0 ? 7 : d;
+};
+const addDays = (day, n) => {
+  const d = new Date(day + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/** المهمة بتحصل في اليوم ده ولا لأ — نفس منطق التطبيق (occursOn). */
+function occursOn(t, day) {
+  const start = t.due_date;
+  if (!start) return false;
+  const end = t.end_date && t.end_date > start ? t.end_date : null;
+  if (end) return day >= start && day <= end;
+  const rule = t.repeat_rule || "";
+  if (!rule) return day === start;
+  if (rule === "all" || rule === "daily") return day >= start;
+  const c = /^count:(\d{1,2})$/.exec(rule);
+  if (c) return day >= start && day < addDays(start, Number(c[1]));
+  const w = /^(?:dow|weekly):([\d,]+)$/.exec(rule);
+  if (w) {
+    const dows = w[1].split(",").map(Number);
+    return day >= start && dows.includes(isoDow(day));
+  }
+  const mo = /^monthly:(\d{1,2})$/.exec(rule);
+  if (mo) return day >= start && Number(day.slice(8, 10)) === Number(mo[1]);
+  return day === start;
+}
+
+/** اليوم والدقيقة في توقيت المستخدم. */
+function localParts(tz, nowMs) {
+  try {
+    const fmt = new Intl.DateTimeFormat("en-CA", {
+      timeZone: tz || "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: false,
+    });
+    const parts = fmt.formatToParts(new Date(nowMs));
+    const get = (t) => (parts.find((p) => p.type === t) || {}).value || "00";
+    const day = get("year") + "-" + get("month") + "-" + get("day");
+    const hh = get("hour") === "24" ? "00" : get("hour");
+    return { day, minutes: Number(hh) * 60 + Number(get("minute")) };
+  } catch (_) {
+    return { day: new Date(nowMs).toISOString().slice(0, 10), minutes: 0 };
+  }
+}
+
+/** التذكيرات اللي معادها جه خلال آخر [windowMin] دقيقة. */
+async function dueReminders(env, userId, nowMs, windowMin) {
+  const { results: rows } = await env.DB.prepare(
+    "SELECT id, text, due_date, end_date, repeat_rule, time, reminder_min, tz, done, deleted, status FROM todos WHERE user_id = ? AND deleted = 0 AND done = 0"
+  ).bind(userId).all();
+  const out = [];
+  for (const t of rows || []) {
+    if (!t.time || t.reminder_min == null) continue;
+    if (t.status === "archived") continue;
+    const { day, minutes } = localParts(t.tz, nowMs);
+    if (!occursOn(t, day)) continue;
+    const [h, m] = String(t.time).split(":").map(Number);
+    const due = h * 60 + m - Number(t.reminder_min);
+    if (minutes >= due && minutes < due + windowMin) {
+      out.push({ id: t.id, text: t.text, time: t.time, dueDate: t.due_date, key: t.id + ":" + day + ":" + t.time });
+    }
+  }
+  return out;
+}
+
+async function vapidHeader(env, audience) {
+  const header = b64urlStr(JSON.stringify({ typ: "JWT", alg: "ES256" }));
+  const payload = b64urlStr(JSON.stringify({
+    aud: audience,
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    sub: env.VAPID_SUBJECT || "mailto:abdullah684u@gmail.com",
+  }));
+  const data = header + "." + payload;
+  const jwk = JSON.parse(env.VAPID_PRIVATE_JWK);
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(data));
+  return "vapid t=" + data + "." + b64urlBytes(sig) + ", k=" + (env.VAPID_PUBLIC_KEY || jwk.x);
+}
+
+/** بيبعت إشعار فاضي لاشتراك واحد. بيرجع false لو الاشتراك مات. */
+async function sendPush(env, sub) {
+  if (!env.VAPID_PRIVATE_JWK) return true;
+  let audience;
+  try { audience = new URL(sub.endpoint).origin; } catch (_) { return false; }
+  try {
+    const auth = await vapidHeader(env, audience);
+    const res = await fetch(sub.endpoint, {
+      method: "POST",
+      headers: { TTL: "600", Urgency: "high", Authorization: auth },
+    });
+    if (res.status === 404 || res.status === 410) {
+      await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?").bind(sub.id).run();
+      return false;
+    }
+    const ok = res.status >= 200 && res.status < 300;
+    await env.DB.prepare("UPDATE push_subscriptions SET last_ok_at = ?, last_err = ? WHERE id = ?")
+      .bind(ok ? Date.now() : null, ok ? null : "HTTP " + res.status, sub.id).run();
+    return true;
+  } catch (e) {
+    try { await env.DB.prepare("UPDATE push_subscriptions SET last_err = ? WHERE id = ?").bind(String(e).slice(0, 120), sub.id).run(); } catch (_) {}
+    return true;
+  }
+}
+
+/** الكرون: كل دقيقة، لكل حساب عنده اشتراك، لو فيه تذكير مستحق بنبعت إشعار فاضي. */
 async function pushTick(env) {
   try {
+    if (!env.VAPID_PRIVATE_JWK) return;
     const { results: subs } = await env.DB.prepare("SELECT * FROM push_subscriptions").all();
     if (!subs || !subs.length) return;
-    // (بيتملا في النسخة اللي بعد كده)
-  } catch (_) {}
+    const byUser = {};
+    for (const s of subs) (byUser[s.user_id] = byUser[s.user_id] || []).push(s);
+    const now = Date.now();
+    for (const userId of Object.keys(byUser)) {
+      const due = await dueReminders(env, userId, now, 1);
+      if (!due.length) continue;
+      for (const sub of byUser[userId]) await sendPush(env, sub);
+    }
+  } catch (e) {
+    console.error("pushTick", e && e.message ? e.message : String(e));
+  }
 }

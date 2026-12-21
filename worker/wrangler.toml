@@ -16,3 +16,7 @@ database_id = "09ae3eb8-6098-4237-9c6a-c36cfc5cfd99"
 migrations_dir = "migrations"
 
 # التوكن مش هنا. بنحطه كـsecret: npx wrangler secret put API_TOKEN
+
+# كرون كل دقيقة: بيشوف التذكيرات المستحقة ويبعت إشعار ويب بوش لأصحابها
+[triggers]
+crons = ["* * * * *"]
