@@ -144,12 +144,31 @@ for i in 1 2 3 4 5 6 7 8; do
   sleep 2
 done
 tap text "Glass Todo" || true
-sleep 4
+sleep 3
+# Tapping the row expands it and the preview sits just below the fold: bring it up first.
+adb shell input swipe 540 1700 540 1150 400 >/dev/null 2>&1 || true
+sleep 3
 adb exec-out screencap -p > "$OUT/ui-widget-after-tap.png" 2>/dev/null
 dump_ui ui-widget-preview.xml
 say "widget preview dump: $(wc -c < "$OUT/ui-widget-preview.xml" 2>/dev/null || echo 0) bytes"
 # long-press the preview, then drag it up to the first free row of the home screen
 PREVIEW_XY=$(UIX="$OUT/ui-widget-preview.xml" python3 scripts/widget-preview-xy.py)
+if [ -z "${PREVIEW_XY:-}" ]; then
+  # no labelled preview: the drag starts just under the Glass Todo row instead
+  PREVIEW_XY=$(UIX="$OUT/ui-widget-preview.xml" python3 - <<'PYPICK'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+row = None
+for n in root.iter("node"):
+    if "Glass Todo" in (n.get("text") or ""):
+        row = n
+if row is not None and row.get("bounds"):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", row.get("bounds")))
+    print((x1 + x2) // 2, min(y2 + 220, 2200))
+PYPICK
+)
+  say "widget preview guessed at: ${PREVIEW_XY:-not found}"
+fi
 say "widget preview at: ${PREVIEW_XY:-not found}"
 if [ -n "${PREVIEW_XY:-}" ]; then
   adb shell input swipe $PREVIEW_XY 540 700 1600 >/dev/null 2>&1 || true

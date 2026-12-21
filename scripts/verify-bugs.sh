@@ -54,12 +54,16 @@ print((x1 + x2) // 2, (y1 + y2) // 2, x1, y1, x2, y2)
 PY
 }
 
-prefs() { adb shell "run-as $PKG cat shared_prefs/todo_prefs.xml" 2>/dev/null | tr -d '\r'; }
+prefs() { # writes the app's stored task list to $OUT/prefs.xml and prints its size
+  adb shell "run-as $PKG cat shared_prefs/todo_prefs.xml" 2>/dev/null | tr -d '\r' > "$OUT/prefs.xml"
+  wc -c < "$OUT/prefs.xml"
+}
 done_state() { # $1 = task id -> true/false/unknown
-  prefs | python3 - "$1" <<'PY'
+  prefs >/dev/null
+  python3 - "$1" "$OUT/prefs.xml" <<'PY'
 import html, json, re, sys
-tid = sys.argv[1]
-raw = sys.stdin.read()
+tid, path = sys.argv[1], sys.argv[2]
+raw = open(path, encoding="utf-8", errors="replace").read()
 m = re.search(r'<string name="items">(.*)</string>', raw, re.S)
 if not m:
     print("unknown(len=%d)" % len(raw)); sys.exit(0)
@@ -102,9 +106,8 @@ if dump_ui verify-a1.xml; then
     # the ring is 30dp, centred 12dp padding + 15dp in from the card's right edge
     DENS=$(adb shell wm density | grep -o '[0-9]\+' | head -1)
     [ -n "${DENS:-}" ] || DENS=420
-    RING=$(printf '%s\n' "$XY" | python3 -c "import sys;\nf=sys.stdin.read().split();\nprint(int(float(f[4]) - 27*$DENS/160), f[1])")
-    RING_X=$(printf '%s' "$RING" | cut -d' ' -f1)
-    RING_Y=$(printf '%s' "$RING" | cut -d' ' -f2)
+    RING_X=$(printf '%s\n' "$XY" | awk -v d="$DENS" '{printf "%d", $5 - 27*d/160}')
+    RING_Y=$(printf '%s\n' "$XY" | awk '{print $2}')
     say "tapping the ring at ($RING_X,$RING_Y) density=$DENS"
     adb shell input tap "$RING_X" "$RING_Y"
     sleep 4
