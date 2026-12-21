@@ -43,6 +43,8 @@ wait_ui() {
     sleep 1
   done
   say "APP UI NEVER APPEARED (last focus: $(focus_now))"
+  say "--- logcat (last 60 lines, filtered) ---"
+  adb logcat -d 2>/dev/null | grep -iE 'glasstodo|FATAL EXCEPTION|AndroidRuntime|ActivityTaskManager' | tail -60 | tee -a "$OUT/launch-failure-logcat.txt"
   return 1
 }
 
@@ -125,6 +127,19 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 ||
 
 # --- seed tasks: first launch creates the prefs dir, then we overwrite and relaunch ---
 . scripts/seed-tasks.sh
+
+if [ -f scripts/verify-only ]; then
+  say "verify-only marker present: running the bug checks and stopping"
+  launch || { echo "app did not start in verify-only mode"; exit 1; }
+  sleep 3
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  seed
+  launch || { echo "app did not start after seeding"; exit 1; }
+  sleep 6
+  bash scripts/verify-bugs.sh || say "verify exited $?"
+  ls -la "$OUT"
+  exit 0
+fi
 
 launch || { echo "app did not start; aborting before taking pictures"; exit 1; }
 sleep 4
