@@ -1,6 +1,7 @@
 package com.abdullah.glasstodo
 
 import android.app.PendingIntent
+import android.util.Log
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName

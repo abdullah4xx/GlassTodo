@@ -1,6 +1,7 @@
 package com.abdullah.glasstodo
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -9,6 +10,8 @@ import java.util.UUID
 class AddTodoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // سطر واحد بيبان في اللوجكات: لو الزرار مش بيوصل خالص، السطر ده مش هيظهر
+        Log.i("GlassTodoWidget", "AddTodoActivity opened from widget")
         enableEdgeToEdge()
         val activity = this@AddTodoActivity
 
