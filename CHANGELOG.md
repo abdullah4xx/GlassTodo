@@ -4,6 +4,22 @@ All notable changes to GlassTodo are recorded here. The format follows [Keep a C
 
 Entries are written from the actual commit history, not from plans. Versions without a tag are marked as such.
 
+## [1.9.2] - 2026-12-21
+
+The radial menu, measured this time.
+
+### Fixed
+- The five items did not sit on one circle. Items and button were anchored by their bottom
+  edges, so the smaller items were 8dp closer to the button's centre than the button's own
+  centre, and the ring read lopsided: measured 217, 236, 239, 254 and 259px from the centre.
+  Everything is now centred on the same point, and the measured distances are 238, 242,
+  246, 238 and 240px.
+- The centre button showed a plus while the menu was open, because the close mark was
+  rotated 45 degrees and a rotated close mark is a plus. It now shows the close mark and
+  does not rotate.
+- The count badge sat over the card behind the item. It now sits on the item's own corner
+  with a ring around it.
+
 ## [1.9.1] - 2026-12-21
 
 The radial menu fixed, and one sync message that was missing.
