@@ -6,6 +6,40 @@ Entries are written from the actual commit history, not from plans. Versions wit
 
 ## [1.9.0] - 2026-12-21
 
+Everything between v1.8.0 and this release: the home screen he asked for, the bugs he
+reported, and the first-run experience.
+
+### Fixed
+- Ticking a task done could come back undone. The tap was saving, but the next sync
+  replaced it with the server's copy whenever the server's timestamp was newer than the
+  phone's. A task changed on the phone now keeps its value until its own update reaches
+  the server, so a tick stays ticked.
+- The home-screen widget's + fired an intent with no task flag and a shared request code,
+  which some launchers drop without opening anything. It now starts the composer in its
+  own task.
+
+### Added
+- A radial menu around the plus: five items 72 degrees apart, the open-task count upper
+  left, the composer on top, alerts upper right, profile lower right, home lower left,
+  with a spring expansion, a scrim and a grey count badge.
+- A profile photo picked from the phone's gallery, cropped square and kept inside the
+  app. It is not part of the sync.
+- A welcome screen before sign-in, and four first-run steps on the real screen: the first
+  task, the week strip, the categories, and the widget offer with a launcher fallback.
+  Skip is on every step, and notifications are asked for only after the first task exists.
+
+### Removed
+- The bottom navigation bar. Navigation is the menu around the plus. The rail stays on
+  wide screens.
+- JellyFab. Its public API cannot place five items on a circle, so the motion is built
+  directly on Compose's spring APIs.
+
+### Changed
+- The demo and README stills are taken from a seeded, signed-in state, so they show the
+  app instead of the sign-in screen.
+
+
+
 The home screen, after he looked at it: less of it, and the tasks higher up.
 
 ### Removed
