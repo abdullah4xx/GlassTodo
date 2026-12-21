@@ -60,14 +60,23 @@ const CORS = {
   "Access-Control-Allow-Methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS",
   "Access-Control-Allow-Headers": "Authorization,Content-Type,Idempotency-Key,X-GT-Client",
   "Access-Control-Max-Age": "86400",
-  "Access-Control-Expose-Headers": "X-Idempotent-Replay",
+  "Access-Control-Expose-Headers": "X-Idempotent-Replay,X-GT-Body-Bytes",
 };
 
-const json = (data, status = 200, extra = {}) =>
-  new Response(JSON.stringify(data), {
+// X-GT-Body-Bytes: طول الرد بعد فك الضغط، عشان الصفحة تعرف نسبة تقدّم حقيقية
+const json = (data, status = 200, extra = {}) => {
+  const body = JSON.stringify(data);
+  return new Response(body, {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...CORS, ...extra },
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-GT-Body-Bytes": String(new TextEncoder().encode(body).length),
+      ...CORS,
+      ...extra,
+    },
   });
+};
 
 const err = (code, status = 400, extra = {}) => json({ error: code }, status, extra);
 

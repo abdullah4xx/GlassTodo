@@ -201,6 +201,31 @@
   @media (min-width:980px){ .bulkbar{max-width:760px} }
 
   /* toast */
+  /* شريط تقدّم حقيقي: نسبة من البايتات اللي وصلت فعلاً */
+  .net{position:fixed;inset-block-start:0;inset-inline:0;z-index:70;pointer-events:none}
+  .netFill{height:3px;width:0;background:var(--t1);opacity:0;transition:width .16s linear,opacity .2s}
+  .net.on .netFill{opacity:.92}
+  .netFill.indet{width:30%;border-radius:2px;background:linear-gradient(90deg,transparent,var(--t1),transparent);
+    animation:netSlide 1.05s cubic-bezier(.4,0,.6,1) infinite}
+  @keyframes netSlide{0%{transform:translateX(-110%)}100%{transform:translateX(430%)}}
+  html[dir="rtl"] .netFill.indet{animation-name:netSlideR}
+  @keyframes netSlideR{0%{transform:translateX(430%)}100%{transform:translateX(-110%)}}
+  .netPill{position:absolute;inset-block-start:9px;inset-inline-start:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:8px;background:#1A1A1A;border:1px solid var(--tile);border-radius:999px;
+    padding:5px 12px;font-size:12.5px;color:var(--t1);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+  html[dir="rtl"] .netPill{transform:translateX(50%)}
+  .netPill.hidden{display:none}
+  .netPct{color:var(--t2);font-variant-numeric:tabular-nums}
+  .netPill.err{border-color:#5A2A2A}
+  /* الزرار وهو شغال */
+  .btn[aria-busy="true"],.go[aria-busy="true"],.chip[aria-busy="true"]{opacity:.62;cursor:progress}
+  .bspin{width:13px;height:13px;border-radius:50%;border:1.6px solid var(--t3);border-top-color:var(--t1);
+    display:inline-block;vertical-align:-2px;animation:netSpin .8s linear infinite;margin-inline-end:7px}
+  @keyframes netSpin{to{transform:rotate(360deg)}}
+  /* هيكل قبل أول تحميل */
+  .skel{height:64px;border-radius:var(--r-card);background:linear-gradient(90deg,#141414,#1E1E1E,#141414);
+    background-size:200% 100%;animation:skel 1.2s ease-in-out infinite}
+  @keyframes skel{0%{background-position:120% 0}100%{background-position:-20% 0}}
   .toast{position:fixed;inset-inline-start:50%;transform:translateX(-50%);bottom:96px;background:#242424;color:var(--t1);padding:11px 18px;border-radius:12px;font-size:13px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.5)}
   html[dir="rtl"] .toast{transform:translateX(50%)}
 
@@ -247,6 +272,11 @@
 </style>
 </head>
 <body>
+
+<div class="net" id="net" aria-hidden="true">
+  <div class="netFill" id="netFill"></div>
+  <div class="netPill hidden" id="netPill" role="status" aria-live="polite"><span id="netTxt"></span><span class="netPct" id="netPct"></span></div>
+</div>
 
 <!-- ============ الدخول / حساب جديد ============ -->
 <section id="auth" class="auth hidden">

@@ -75,6 +75,9 @@
       catDelQ: "تحذف تصنيف \"{n}\"؟ المهام بتاعته هتفضل موجودة من غير تصنيف.", catNameQ: "اكتب اسم التصنيف", catsHint: "التصنيفات بتظهر كشرايط فوق المهام. امسح تصنيف ومهامه بتفضل زي ما هي.", catName: "اسم التصنيف", catAdd: "أضف",
       attBig: "الملف أكبر من ١ ميجا", subEmpty: "مفيش خطوات",
       actCategory: "تصنيف", actToken: "توكن", actImport: "استورد بيانات", actAttach: "مرفق", actBulk: "تعديل جماعي",
+      netLoad: "بيتم التحميل", netSave: "بيتحفظ", netSignIn: "بيتم الدخول", netSync: "بيتزامن",
+      netUpload: "بيترفع", netImport: "بيتستورد", netSend: "بيبعت",
+      netOffline: "مش قادر أوصل للسيرفر — هيعيد المحاولة", kb: "ك.ب",
     },
     en: {
       dir: "ltr", locale: "en-GB",
@@ -136,6 +139,9 @@
       catDelQ: "Delete \"{n}\"? Its tasks stay, without a category.", catNameQ: "Name the category", catsHint: "Categories show up as chips above your tasks. Deleting one keeps its tasks.", catName: "Category name", catAdd: "Add",
       attBig: "That file is over 1 MB", subEmpty: "No steps yet",
       actCategory: "category", actToken: "token", actImport: "imported data", actAttach: "attachment", actBulk: "bulk edit",
+      netLoad: "Loading", netSave: "Saving", netSignIn: "Signing in", netSync: "Syncing",
+      netUpload: "Uploading", netImport: "Importing", netSend: "Sending",
+      netOffline: "Can't reach the server — retrying", kb: "KB",
     },
   };
 
@@ -165,20 +171,188 @@
     showDone: false, bulk: false, sel: new Set(), catEdit: null, catDraft: { color: "#7C9CF5", icon: "📚" },
   };
 
-  async function api(method, path, body) {
-    const res = await fetch(base() + path, {
-      method, credentials: "same-origin",
-      headers: body ? { "Content-Type": "application/json" } : {},
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    if (res.status === 401) { logout(true); throw new Error("unauthorized"); }
-    if (!res.ok) {
-      let msg = "HTTP " + res.status;
-      try { const j = await res.json(); if (j && j.error) msg = j.error; } catch {}
-      throw new Error(msg);
+  /* ---------------- شبكة: تقدّم حقيقي ----------------
+     رقم بالنسبة المئوية بس لما نكون عارفين الإجمالي فعلاً: Content-Length لرد مش مضغوط،
+     أو بايتات الرفع. لو الإجمالي مش معروف بنقول بنعمل إيه من غير رقم مخترع. */
+  const NET = (() => {
+    const jobs = new Map();
+    let seq = 0, hideT = null, failT = null, revealed = null;
+
+    const root = () => document.getElementById("net");
+    const fillEl = () => document.getElementById("netFill");
+    const pillEl = () => document.getElementById("netPill");
+
+    function hide() {
+      clearTimeout(hideT);
+      hideT = setTimeout(() => {
+        if (jobs.size || failT) return;
+        root().classList.remove("on");
+        fillEl().style.width = "0";
+        pillEl().classList.add("hidden");
+      }, 380);
     }
-    if (res.status === 204) return null;
-    return res.json();
+
+    function paint() {
+      const list = [...jobs.values()].filter((j) => !j.quiet || j.shown);
+      if (!list.length) { hide(); return; }
+      clearTimeout(hideT);
+      root().classList.add("on");
+      const known = list.every((j) => j.total > 0);
+      const got = list.reduce((a, j) => a + j.got, 0);
+      const total = list.reduce((a, j) => a + (j.total || 0), 0);
+      const pct = known && total ? Math.max(0, Math.min(100, Math.round((got / total) * 100))) : null;
+      const f = fillEl();
+      f.classList.toggle("indet", pct === null);
+      if (pct !== null) f.style.width = Math.max(3, pct) + "%";
+      document.getElementById("netTxt").textContent = t(list[0].label);
+      document.getElementById("netPct").textContent =
+        pct !== null ? num(pct) + "%" : (got >= 1024 ? num(Math.round(got / 1024)) + " " + t("kb") : "");
+      const p = pillEl();
+      p.classList.remove("hidden", "err");
+    }
+
+    function begin(label, opts) {
+      const id = ++seq;
+      const j = { label: label || "netLoad", got: 0, total: 0, quiet: !!(opts && opts.quiet), shown: !(opts && opts.quiet) };
+      jobs.set(id, j);
+      if (j.quiet) {
+        // البول الصامت مايظهرش إلا لو الطلب اتأخر فعلاً، عشان الشريط مايرمش كل ٣٠ ثانية
+        j.timer = setTimeout(() => { if (jobs.has(id)) { j.shown = true; paint(); } }, 650);
+      }
+      paint();
+      return id;
+    }
+
+    function bytes(id, got, total) {
+      const j = jobs.get(id);
+      if (!j) return;
+      j.got = got;
+      // لو الإجمالي أقل من اللي استلمناه فعلاً (رد مضغوط) نعتبره مجهول بدل ما نكدب
+      j.total = total > 0 && got <= total ? total : 0;
+      paint();
+    }
+
+    function end(id) {
+      const j = jobs.get(id);
+      if (!j) return;
+      clearTimeout(j.timer);
+      jobs.delete(id);
+      paint();
+    }
+
+    function fail(label) {
+      clearTimeout(failT);
+      root().classList.add("on");
+      const f = fillEl();
+      f.classList.remove("indet");
+      f.style.width = "0";
+      const p = pillEl();
+      p.classList.remove("hidden");
+      p.classList.add("err");
+      document.getElementById("netTxt").textContent = t(label || "netOffline");
+      document.getElementById("netPct").textContent = "";
+      failT = setTimeout(() => { failT = null; p.classList.remove("err"); hide(); }, 4000);
+    }
+
+    return { begin, bytes, end, fail };
+  })();
+
+  // رد بيقرا بالبايت، فالنسبة بتتحرك مع اللي وصل فعلاً
+  async function readBody(res, id) {
+    // الخادم بيقول طول الرد بعد فك الضغط؛ لو مش موجود نستخدم Content-Length لرد مش مضغوط
+    const declared = Number(res.headers.get("x-gt-body-bytes")) || 0;
+    const enc = res.headers.get("content-encoding");
+    const total = declared || (enc ? 0 : (Number(res.headers.get("content-length")) || 0));
+    if (!res.body || !res.body.getReader) return res.json();
+    const reader = res.body.getReader();
+    const chunks = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value && value.byteLength) {
+        chunks.push(value);
+        got += value.byteLength;
+        NET.bytes(id, got, total);
+      }
+    }
+    if (!got) return null;
+    const buf = new Uint8Array(got);
+    let off = 0;
+    for (const c of chunks) { buf.set(c, off); off += c.byteLength; }
+    const text = new TextDecoder().decode(buf);
+    return text ? JSON.parse(text) : null;
+  }
+
+  async function api(method, path, body, opts) {
+    const o = opts || {};
+    const id = NET.begin(o.label || (method === "GET" ? "netLoad" : "netSave"), { quiet: o.quiet });
+    try {
+      const res = await fetch(base() + path, {
+        method, credentials: "same-origin",
+        headers: body ? { "Content-Type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (res.status === 401) {
+        // 401 بيجي كمان لما كلمة السر الحالية تكون غلط — مش معناها إن الجلسة خلصت
+        let j = null;
+        try { j = await res.json(); } catch {}
+        const code = j && j.error;
+        if (code && code !== "unauthorized" && STR[LANG][code]) throw new Error(code);
+        logout(true);
+        throw new Error("unauthorized");
+      }
+      if (!res.ok) {
+        let msg = "HTTP " + res.status;
+        try { const j = await res.json(); if (j && j.error) msg = j.error; } catch {}
+        throw new Error(msg);
+      }
+      if (res.status === 204) return null;
+      return await readBody(res, id);
+    } finally { NET.end(id); }
+  }
+
+  // رفع: النسبة من بايتات اللي اتبعتت فعلاً (XMLHttpRequest بيقولها)
+  function apiUpload(method, path, body, label) {
+    return new Promise((resolve, reject) => {
+      const id = NET.begin(label || "netUpload");
+      const xhr = new XMLHttpRequest();
+      xhr.open(method, base() + path, true);
+      xhr.withCredentials = true;
+      xhr.setRequestHeader("Content-Type", "application/json");
+      const payload = JSON.stringify(body);
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable) NET.bytes(id, e.loaded, e.total); };
+      xhr.onload = () => {
+        NET.end(id);
+        if (xhr.status === 401) { logout(true); return reject(new Error("unauthorized")); }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          let j = null;
+          try { j = JSON.parse(xhr.responseText || "null"); } catch {}
+          return resolve(j);
+        }
+        let msg = "HTTP " + xhr.status;
+        try { const j = JSON.parse(xhr.responseText); if (j && j.error) msg = j.error; } catch {}
+        reject(new Error(msg));
+      };
+      xhr.onerror = () => { NET.end(id); reject(new Error("network")); };
+      xhr.ontimeout = () => { NET.end(id); reject(new Error("network")); };
+      xhr.send(payload);
+    });
+  }
+
+  // زرار بيبان إنه شغال، ومن غير ما نكدب عليه رقم
+  function busy(btn, on, label) {
+    if (!btn) return;
+    if (on) {
+      if (btn.dataset.old == null) btn.dataset.old = btn.innerHTML;
+      btn.setAttribute("aria-busy", "true");
+      btn.disabled = true;
+      if (label) btn.innerHTML = '<span class="bspin"></span>' + esc(label);
+    } else {
+      btn.removeAttribute("aria-busy");
+      btn.disabled = false;
+      if (btn.dataset.old != null) { btn.innerHTML = btn.dataset.old; delete btn.dataset.old; }
+    }
   }
 
   function toast(msg) {
@@ -293,22 +467,20 @@
     if (authMode === "signup" && password.length < 8) { err.textContent = t("errWeak"); return; }
     const invite = $("invite").value.trim();
     if (authMode === "signup" && !invite) { err.textContent = t("errInvite"); return; }
-    const btn = $("authGo"); btn.disabled = true;
+    const btn = $("authGo"); busy(btn, true, t("netSignIn"));
     try {
       const body = { username, password, displayName: $("displayName").value.trim() };
       if (authMode === "signup") body.invite = invite;
-      const res = await fetch(base() + "/auth/" + (authMode === "signup" ? "signup" : "login"), {
-        method: "POST", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) { err.textContent = (j && j.error && t(j.error)) || t("genericErr"); return; }
+      const j = await api("POST", "/auth/" + (authMode === "signup" ? "signup" : "login"), body, { label: "netSignIn" });
       S.user = j.user;
       $("password").value = ""; $("displayName").value = ""; $("invite").value = "";
       start();
-    } catch { err.textContent = t("network"); }
-    finally { btn.disabled = false; }
+    } catch (e) {
+      const known = e && e.message && STR[LANG][e.message];
+      err.textContent = known ? t(e.message) : (e && e.message === "unauthorized" ? "" : t("genericErr"));
+      if (!known && e && e.message !== "unauthorized") err.textContent = t("network");
+    }
+    finally { busy(btn, false); }
   };
 
   /* ---------------- navigation ---------------- */
@@ -331,14 +503,37 @@
   $("searchBtn").onclick = () => { setView("all"); setTimeout(() => $("search").focus(), 50); };
 
   /* ---------------- data ---------------- */
-  async function load() {
+  let firstLoad = true;
+
+  function showSkeleton() {
+    const el = $("cards");
+    if (!el || S.todos.length) return;
+    el.dataset.skel = "1";
+    el.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  }
+  function hideSkeleton() {
+    const el = $("cards");
+    if (!el) return;
+    delete el.dataset.skel;
+    el.querySelectorAll(".skel").forEach((n) => n.remove());
+  }
+
+  async function load(opts) {
+    const quiet = !!(opts && opts.quiet);
+    if (firstLoad) showSkeleton();
     try {
-      const [todos, cats] = await Promise.all([api("GET", "/todos?include_deleted=0&with=subtasks"), api("GET", "/categories")]);
+      const [todos, cats] = await Promise.all([
+        api("GET", "/todos?include_deleted=0&with=subtasks", null, { quiet, label: quiet ? "netSync" : "netLoad" }),
+        api("GET", "/categories", null, { quiet, label: quiet ? "netSync" : "netLoad" }),
+      ]);
       S.todos = Array.isArray(todos) ? todos : [];
       S.cats = Array.isArray(cats) ? cats : [];
       renderAll();
     } catch (e) {
-      if (e.message !== "unauthorized") toast(t("network"));
+      if (e.message !== "unauthorized") { toast(t("network")); if (quiet) NET.fail("netOffline"); }
+    } finally {
+      firstLoad = false;
+      hideSkeleton();
     }
   }
 
@@ -443,13 +638,13 @@
       b.type = "button";
       b.className = "btn sm " + (cls || "ghost");
       b.textContent = text;
-      b.onclick = fn;
+      b.onclick = () => fn(b);
       bar.append(b);
     };
-    mk(t("bDone"), () => bulk("complete"), "");
-    mk(t("bUndo"), () => bulk("uncomplete"));
-    mk(t("bArchive"), () => bulk("archive"));
-    mk(t("bDelete"), () => bulk("delete"), "ghost");
+    mk(t("bDone"), (b) => bulk("complete", null, b), "");
+    mk(t("bUndo"), (b) => bulk("uncomplete", null, b));
+    mk(t("bArchive"), (b) => bulk("archive", null, b));
+    mk(t("bDelete"), (b) => bulk("delete", null, b), "ghost");
     const sel = document.createElement("select");
     sel.innerHTML = '<option value="">' + esc(t("bMove")) + "</option>" +
       S.cats.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>").join("") +
@@ -460,15 +655,17 @@
     bar.append(sel);
   }
 
-  async function bulk(action, extra) {
+  async function bulk(action, extra, btn) {
     if (!S.sel.size) { toast(t("selNone")); return; }
+    busy(btn, true);
     try {
-      await api("POST", "/todos/bulk", { action, ids: [...S.sel], ...(extra || {}) });
+      await api("POST", "/todos/bulk", { action, ids: [...S.sel], ...(extra || {}) }, { label: "netSave" });
       toast(t("selDone"));
       S.sel.clear();
-      await load();
+      await load({ quiet: true });
       renderBulkBar();
     } catch { toast(t("genericErr")); }
+    finally { busy(btn, false); }
   }
 
   function chipsHtml(el, onPick) {
@@ -638,14 +835,14 @@
       dueDate: d.day, endDate: d.end, time: d.time, durationMin: d.dur, allDay: false,
       repeat: d.repeat, priority: d.priority, status: d.status, done: d.status === "done",
     };
-    const btn = $("sheetSave"); btn.disabled = true;
+    const btn = $("sheetSave"); busy(btn, true, t("netSave"));
     try {
-      if (S.editId) await api("PATCH", "/todos/" + encodeURIComponent(S.editId), body);
-      else await api("POST", "/todos", { ...body, id: uuid() });
+      if (S.editId) await api("PATCH", "/todos/" + encodeURIComponent(S.editId), body, { label: "netSave" });
+      else await api("POST", "/todos", { ...body, id: uuid() }, { label: "netSave" });
       const wasEdit = !!S.editId;
-      closeSheet(); await load(); toast(wasEdit ? t("edited") : t("added"));
+      closeSheet(); await load({ quiet: true }); toast(wasEdit ? t("edited") : t("added"));
     } catch (e) { toast(t("genericErr")); }
-    finally { btn.disabled = false; }
+    finally { busy(btn, false); }
   };
 
   async function drawSubtasks() {
@@ -723,7 +920,7 @@
     const bytes = new Uint8Array(buf);
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     try {
-      await api("POST", "/todos/" + encodeURIComponent(S.editId) + "/attachments", { filename: f.name, mime: f.type || "application/octet-stream", data: btoa(bin) });
+      await apiUpload("POST", "/todos/" + encodeURIComponent(S.editId) + "/attachments", { filename: f.name, mime: f.type || "application/octet-stream", data: btoa(bin) }, "netUpload");
       $("attFile").value = "";
       drawAttachments();
     } catch { toast(t("genericErr")); }
@@ -865,17 +1062,21 @@
   $("chPass").onclick = async () => {
     const cur = $("curPass").value, nw = $("newPass").value;
     if (nw.length < 8) { toast(t("passShort")); return; }
+    const btn = $("chPass"); busy(btn, true, t("netSave"));
     try {
-      await api("POST", "/auth/password", { current: cur, new: nw });
+      await api("POST", "/auth/password", { current: cur, new: nw }, { label: "netSave" });
       $("curPass").value = ""; $("newPass").value = ""; toast(t("passChanged"));
     } catch (e) { toast(e.message === "invalid_credentials" ? t("passWrong") : t("genericErr")); }
+    finally { busy(btn, false); }
   };
 
   $("inviteSave").onclick = async () => {
     const v = $("inviteNew").value.trim();
     if (v.length < 6) { toast(t("codeShort")); return; }
-    try { await api("POST", "/admin/invite", { invite: v }); $("inviteNew").value = ""; toast(t("codeChanged")); }
+    const btn = $("inviteSave"); busy(btn, true, t("netSave"));
+    try { await api("POST", "/admin/invite", { invite: v }, { label: "netSave" }); $("inviteNew").value = ""; toast(t("codeChanged")); }
     catch (e) { toast(e.message === "admin_only" ? t("genericErr") : t("genericErr")); }
+    finally { busy(btn, false); }
   };
 
   const CAT_COLORS = ["#7C9CF5", "#E0A458", "#A98BF0", "#7FC8A9", "#E07A7A", "#C4A87F", "#6FC3E0", "#D9A6C8", "#B5C77A", "#8FA0B8"];
@@ -905,16 +1106,16 @@
         b.style.cssText = "padding:0 7px;width:34px;display:inline-flex;align-items:center;justify-content:center";
         b.innerHTML = '<svg viewBox="0 0 24 24" style="width:15px;height:15px">' + ICONS[ic] + "</svg>";
         b.title = title || "";
-        b.onclick = fn;
+        b.onclick = () => fn(b);
         return b;
       };
       const tools = document.createElement("div");
       tools.style.cssText = "display:flex;gap:4px;flex:none";
       tools.append(
-        mk("up", () => moveCat(i, -1)),
-        mk("down", () => moveCat(i, 1)),
+        mk("up", (b) => moveCat(i, -1, b)),
+        mk("down", (b) => moveCat(i, 1, b)),
         mk("edit", () => startCatEdit(c)),
-        mk("del", () => deleteCat(c))
+        mk("del", (b) => deleteCat(c, b))
       );
       row.append(n, tools);
       box.append(row);
@@ -967,6 +1168,7 @@
   $("catSave").onclick = async () => {
     const name = $("catName").value.trim();
     if (!name) { toast(t("catNameQ")); return; }
+    const btn = $("catSave"); busy(btn, true, t("netSave"));
     try {
       if (S.catEdit) await api("PATCH", "/categories/" + encodeURIComponent(S.catEdit), { name, color: S.catDraft.color, icon: S.catDraft.icon });
       else await api("POST", "/categories", { name, color: S.catDraft.color, icon: S.catDraft.icon });
@@ -978,21 +1180,25 @@
       drawCatEditor();
       toast(t("edited"));
     } catch { toast(t("genericErr")); }
+    finally { busy(btn, false); }
   };
 
-  async function deleteCat(c) {
+  async function deleteCat(c, btn) {
     if (!confirm(t("catDelQ", { n: c.name }))) return;
+    busy(btn, true);
     try {
-      await api("DELETE", "/categories/" + encodeURIComponent(c.id));
-      await load();
+      await api("DELETE", "/categories/" + encodeURIComponent(c.id), null, { label: "netSave" });
+      await load({ quiet: true });
       drawCats();
       toast(t("deleted"));
     } catch { toast(t("genericErr")); }
+    finally { busy(btn, false); }
   }
 
-  async function moveCat(i, dir) {
+  async function moveCat(i, dir, btn) {
     const j = i + dir;
     if (j < 0 || j >= S.cats.length) return;
+    busy(btn, true);
     const order = S.cats.map((c) => c.id);
     const tmp = order[i];
     order[i] = order[j];
@@ -1000,9 +1206,10 @@
     try {
       const rows = await api("POST", "/categories/reorder", { order });
       S.cats = Array.isArray(rows) ? rows : S.cats;
-      await load();
+      await load({ quiet: true });
       drawCats();
     } catch { toast(t("genericErr")); }
+    finally { busy(btn, false); }
   }
 
   /* ---------------- backup ---------------- */
@@ -1014,13 +1221,15 @@
   $("impFile").onchange = async () => {
     const f = $("impFile").files && $("impFile").files[0];
     if (!f) return;
+    const inp = $("impFile"); inp.disabled = true;
     try {
       const data = JSON.parse(await f.text());
-      const r = await api("POST", "/import", data);
+      const r = await apiUpload("POST", "/import", data, "netImport");
       toast(t("impOk", { t: num(r.createdTasks || 0), c: num(r.createdCategories || 0) }));
-      await load();
+      await load({ quiet: true });
       drawCats();
     } catch { toast(t("impBad")); }
+    finally { inp.disabled = false; }
     $("impFile").value = "";
   };
 
@@ -1043,7 +1252,10 @@
         b.className = "btn sm ghost";
         b.textContent = t("del");
         b.onclick = async () => {
-          try { await api("DELETE", "/webhooks/" + encodeURIComponent(h.id)); loadHooks(); } catch { toast(t("genericErr")); }
+          busy(b, true);
+          try { await api("DELETE", "/webhooks/" + encodeURIComponent(h.id), null, { label: "netSave" }); loadHooks(); }
+          catch { toast(t("genericErr")); }
+          finally { busy(b, false); }
         };
         row.append(n, b);
         box.append(row);
@@ -1145,17 +1357,20 @@
     setView(S.view);
     load();
     clearInterval(S.timer);
-    S.timer = setInterval(() => { if (!document.hidden) load(); }, 30000);
+    S.timer = setInterval(() => { if (!document.hidden) load({ quiet: true }); }, 30000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) load({ quiet: true }); });
   }
 
   applyLang(LANG, false);
   setAuthMode("login");
 
   (async () => {
+    const id = NET.begin("netLoad", { quiet: true });
     try {
       const r = await fetch(base() + "/auth/me", { credentials: "same-origin" });
-      if (r.ok) { const j = await r.json(); S.user = j.user; start(); return; }
+      if (r.ok) { const j = await r.json(); S.user = j.user; NET.end(id); start(); return; }
     } catch {}
+    NET.end(id);
     showApp(false);
   })();
 })();
