@@ -373,6 +373,8 @@ sleep 3
 launch >/dev/null 2>&1 || true
 sleep 4
 
+widget_click_path
+
 # the radial menu, open: the still that shows the five items and the count badge.
 # The landscape still ends with a back press, so the app has to be brought forward again
 # before anything can be tapped in it.
