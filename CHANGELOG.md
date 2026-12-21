@@ -4,6 +4,29 @@ All notable changes to GlassTodo are recorded here. The format follows [Keep a C
 
 Entries are written from the actual commit history, not from plans. Versions without a tag are marked as such.
 
+## [2.0.0] - 2026-12-21
+
+The web page and the API, not the Android app: the app keeps syncing exactly as it did.
+
+### Added
+- Categories you manage yourself: add, rename, recolour, change the icon, reorder and delete, each stored in D1 with a colour, an icon and a position (migration `0005`, with the four old tags seeded as categories so existing tasks keep their list). The page renders its chips and its sidebar from the database, and the composer picks from the same list.
+- A documented HTTP API on the same Worker: `GET`/`POST`/`PATCH`/`DELETE` for tasks, categories, subtasks, tokens and webhooks, with filters (`category`, `status`, `q`, `due_from`, `due_to`, `done`, `with=subtasks`), bulk actions, `GET /stats`, `GET /activity`, `GET`/`POST` `/export` `/import`, and `GET /openapi.json` as an OpenAPI 3.1 document. `/api.html` renders that document as a page you can read on a phone.
+- Personal access tokens: `POST /tokens` returns the value once, only its SHA-256 is stored, `read` and `write` scopes are enforced per request, `DELETE /tokens/:id` revokes it, and only the sync password can mint or list them. The sync password keeps full access, so nothing the app or the page does changes.
+- `external_id` (or an `Idempotency-Key` header) makes `POST /todos` idempotent: the same task sent twice returns the first one with `X-Idempotent-Replay: true`. A partial unique index backs it up when two requests race.
+- Full task fields: `description`, `category`, `dueDate` with `time` and `tz`, `priority`, `status` (`open`/`done`/`archived`), `link`, `reminderMin`, `repeatUntil`, and a `repeat` grammar extended with `daily`, `weekly:1,3` and `monthly:15` (the old `all`, `count:N` and `dow:1,3,5` still work).
+- Subtasks: a checklist per task, each step checked on its own, with `GET`/`POST` `/todos/:id/subtasks` and `PATCH`/`DELETE` `/subtasks/:id` (migration `0006`).
+- Small attachments on a task (up to 512 KB, stored in D1), served from `/attachments/:id`.
+- Webhooks: register a URL, choose the events, and the Worker POSTs each task event with an HMAC-SHA256 signature in `X-GT-Signature`, keeping the last response code.
+- A calendar month view, statistics with a completion streak and per-category bars, an activity log, bulk select-and-act, export as JSON or CSV and import that merges without deleting, a light theme next to the dark one, keyboard shortcuts, and a web app manifest so the page installs to a phone home screen.
+- A mobile navigation bar: the five views and the settings were reachable only from the desktop sidebar before.
+
+### Changed
+- `GET /todos` still returns every task including tombstones when called with no query parameters, which is what the app's sync depends on; with a filter present it returns live tasks only unless `include_deleted=1`.
+- The web composer was rebuilt as one sheet that also edits an existing task, with the delete action inside it.
+
+### Fixed
+- A task completed from the Android app now reads back as `status: "done"` instead of staying `open`, because the status is derived from `done` unless the task is archived.
+
 ## [1.7.0] - 2026-12-12
 
 ### Added

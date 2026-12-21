@@ -69,25 +69,47 @@ Every screenshot in this README is taken from the real APK by the emulator workf
 
 ## The web app and the API
 
-The Worker serves the web app and the API from the same origin. The page is a second client for the same tasks: today and all lists, a composer with emoji, date, repeat and duration, search, a sidebar with the categories and progress on a desktop, and an About page. It is protected by one password you choose.
+The Worker serves the web app and the API from the same origin. The page is a full client for the same tasks as the app:
+
+- **Today and all tasks**, a week strip, and category chips that come from the database rather than a hard-coded list.
+- **A task sheet** with title, notes, category, date, time and time zone, duration or all day, a repeat rule with an end date, priority, status, a link, subtasks and small attachments.
+- **Categories you manage**: add, rename, recolour, change the icon, reorder, delete. Each one lives in D1 with a colour and an icon, and the app and the page both read the same list.
+- **Calendar, statistics (including a completion streak), an activity log, bulk actions, search, export/import and webhooks.**
+- A **light or dark** theme, keyboard shortcuts (`N` new, `/` search, `1`-`5` views, `Esc` close) and an installable PWA manifest.
+
+The API is documented by the Worker itself: `GET /openapi.json` (no token needed) is the OpenAPI 3.1 document, and `/api.html` renders it as a readable page.
 
 | Method | Route | What it does |
 | --- | --- | --- |
-| `GET` | `/todos` | Every task, tombstones included, so a delete can travel between devices |
-| `POST` | `/todos` | Upsert by the id the client generated |
-| `PATCH` | `/todos/:id` | Partial update (`text`, `done`) |
-| `DELETE` | `/todos/:id` | Tombstone delete, kept for 30 days |
+| `GET` | `/todos` | Every task, tombstones included, so a delete can travel between devices. Filters: `category`, `status`, `q`, `due_from`, `due_to`, `done`, `include_deleted`, `with=subtasks`, `limit`, `offset` |
+| `POST` | `/todos` | Upsert by the id the client generated, or create with `external_id` |
+| `GET` `PATCH` `DELETE` | `/todos/:id` | Read, partial update, tombstone delete |
+| `POST` | `/todos/bulk` | `complete`, `uncomplete`, `archive`, `delete`, `move`, `update`, or a `create`/`update` list |
+| `GET` `POST` | `/todos/:id/subtasks` | A task's checklist |
+| `PATCH` `DELETE` | `/subtasks/:id` | Update or remove one step |
+| `GET` `POST` | `/categories` | The categories, in order |
+| `PATCH` `DELETE` | `/categories/:id` | Rename, recolour, re-icon, or delete (with `?reassign=` to move its tasks) |
+| `POST` | `/categories/reorder` | `{"order": ["id", …]}` |
+| `GET` `POST` | `/tokens` | List tokens, or mint one. Sync password only |
+| `DELETE` | `/tokens/:id` | Revoke a token |
+| `GET` | `/stats` | Totals, completion rate, streak, per-day and per-category counts |
+| `GET` | `/activity` | The activity log |
+| `GET` `POST` | `/export` `/import` | Backup as JSON or CSV, and merge a backup back in |
+| `GET` `POST` `DELETE` | `/webhooks` `/webhooks/:id` | URLs that receive task events with an HMAC signature |
 
-A task carries `id`, `text`, `done`, `deleted`, `createdAt`, `updatedAt`, `dueDate` (`yyyy-MM-dd`), `endDate` (the last day of a task that spans days), `allDay`, `tag`, `emoji`, `time` (`HH:mm`), `repeat` (`all`, `count:N` or `dow:1,3,5`) and `durationMin`. Every request needs `Authorization: Bearer <API_TOKEN>`; the token is a Worker secret compared in constant time, and `OPTIONS` answers `204` for CORS. There are no user accounts.
+A task carries `id`, `text`, `description`, `category`, `done`, `deleted`, `status` (`open`, `done`, `archived`), `priority` (`0`-`3`), `createdAt`, `updatedAt`, `dueDate`, `endDate`, `allDay`, `time`, `tz`, `reminderMin`, `emoji`, `repeat`, `repeatUntil`, `link`, `externalId` and `subtasks`.
+
+**Two kinds of token.** The sync password (`API_TOKEN`, a Worker secret, compared in constant time) keeps full access and is what the app and the page use. A **personal access token** is separate: `POST /tokens` with `{"name": "claude", "scopes": ["read","write"]}` returns the value once, only its SHA-256 is stored, `read` refuses every write, and `DELETE /tokens/:id` revokes it without touching the password. `GET`/`POST`/`DELETE` on `/tokens` need the password, so a token cannot mint more tokens.
+
+**No duplicate tasks.** Send `external_id` in the body (or an `Idempotency-Key` header). The same value twice returns the same task with `X-Idempotent-Replay: true` instead of creating a second one; a unique index backs it up under concurrent requests.
 
 **Deploy the Worker:**
 
 ```bash
 cd worker
 npm install
-npx wrangler d1 create glasstodo-db        # copy the database_id into wrangler.toml
-npx wrangler d1 migrations apply glasstodo-db
-npx wrangler secret put API_TOKEN          # choose a long random token
+npx wrangler d1 migrations apply glasstodo-db --remote   # 0001 through 0006
+npx wrangler secret put API_TOKEN                        # choose a long random token
 npx wrangler deploy
 ```
 
@@ -252,25 +274,47 @@ GlassTodo قائمة مهام لموبايل واحد. بتفتح على الن�
 <a id="ar-api"></a>
 ## صفحة الويب والـ API
 
-الـ Worker بيقدّم صفحة الويب والـ API من نفس العنوان. الصفحة عميل تاني لنفس المهام: النهارده وكل القوايم، وخانة إضافة فيها الإيموجي والتاريخ والتكرار والمدة، وبحث، وعلى الديسكتوب سايدبار بالتصنيفات والتقدّم، وصفحة About. ومحمية بباسورد واحد انت اللي بتختاره.
+الـ Worker بيقدّم صفحة الويب والـ API من نفس العنوان. الصفحة بقت عميل كامل لنفس المهام:
+
+- **النهارده وكل المهام**، شريط أسبوع، وتصنيفات بتيجي من الداتابيز مش قايمة ثابتة.
+- **شيت المهمة**: عنوان، ملاحظات، تصنيف، تاريخ ووقت ومنطقة زمنية، مدة أو اليوم كله، تكرار بتاريخ نهاية، أولوية، حالة، رابط، خطوات، ومرفقات صغيرة.
+- **تصنيفات بتديرها بنفسك**: ضيف، غيّر الاسم، اللون، الأيقونة، رتّب، امسح. كل تصنيف في D1 بلون وأيقونة، والتطبيق والصفحة بيقروا نفس القايمة.
+- **تقويم، إحصائيات (وفيها سلسلة إنجاز)، سجل نشاط، تعديل جماعي، بحث، تصدير واستيراد، وويبهوكس.**
+- **وضع فاتح أو غامق**، اختصارات كيبورد (`N` مهمة جديدة، `/` بحث، `1`-`5` تنقّل، `Esc` اقفل)، وملف PWA تقدر تثبته على الموبايل.
+
+الـ API موثّق من الـ Worker نفسه: `GET /openapi.json` (من غير توكن) هو ملف OpenAPI 3.1، و`/api.html` بيعرضه صفحة مقروءة.
 
 | الطريقة | المسار | الوظيفة |
 | --- | --- | --- |
-| `GET` | `/todos` | كل المهام، بما فيها المحذوفة، علشان الحذف يوصل بين الأجهزة |
-| `POST` | `/todos` | إضافة أو تحديث بمعرّف من العميل |
-| `PATCH` | `/todos/:id` | تعديل جزئي (`text`, `done`) |
-| `DELETE` | `/todos/:id` | حذف (tombstone) بيتحفظ 30 يوم |
+| `GET` | `/todos` | كل المهام، بما فيها المحذوفة، علشان الحذف يوصل بين الأجهزة. فلترة: `category`, `status`, `q`, `due_from`, `due_to`, `done`, `include_deleted`, `with=subtasks`, `limit`, `offset` |
+| `POST` | `/todos` | إضافة أو تحديث بمعرّف من العميل، أو إنشاء بـ `external_id` |
+| `GET` `PATCH` `DELETE` | `/todos/:id` | قراءة، تعديل جزئي، حذف (tombstone) |
+| `POST` | `/todos/bulk` | `complete` أو `uncomplete` أو `archive` أو `delete` أو `move` أو `update`، أو قايمة `create`/`update` |
+| `GET` `POST` | `/todos/:id/subtasks` | خطوات المهمة |
+| `PATCH` `DELETE` | `/subtasks/:id` | تعديل أو حذف خطوة |
+| `GET` `POST` | `/categories` | التصنيفات بالترتيب |
+| `PATCH` `DELETE` | `/categories/:id` | تعديل أو حذف (ومعاه `?reassign=` لنقل مهامه) |
+| `POST` | `/categories/reorder` | `{"order": ["id", …]}` |
+| `GET` `POST` | `/tokens` | عرض التوكنات أو إنشاء واحد — بكلمة سر المزامنة بس |
+| `DELETE` | `/tokens/:id` | إلغاء توكن |
+| `GET` | `/stats` | الإجماليات ونسبة الإنجاز والسلسلة وحساب كل يوم وكل تصنيف |
+| `GET` | `/activity` | سجل النشاط |
+| `GET` `POST` | `/export` `/import` | نسخة احتياطية JSON أو CSV، وإرجاعها |
+| `GET` `POST` `DELETE` | `/webhooks` `/webhooks/:id` | روابط بتستقبل أحداث المهام بتوقيع HMAC |
 
-المهمة فيها `id` و`text` و`done` و`deleted` و`createdAt` و`updatedAt` و`dueDate` (`yyyy-MM-dd`) و`tag` و`emoji` و`time` (`HH:mm`) و`repeat` (`all` أو `count:N` أو `dow:1,3,5`) و`durationMin`. كل طلب محتاج `Authorization: Bearer <API_TOKEN>`، والتوكن secret في الـ Worker وبيتقارن بطريقة ثابتة الوقت، و`OPTIONS` بترد `204` للـ CORS. مفيش حسابات مستخدمين.
+المهمة فيها `id` و`text` و`description` و`category` و`done` و`deleted` و`status` (`open`/`done`/`archived`) و`priority` (`0`-`3`) و`createdAt` و`updatedAt` و`dueDate` و`endDate` و`allDay` و`time` و`tz` و`reminderMin` و`emoji` و`repeat` و`repeatUntil` و`link` و`externalId` و`subtasks`.
+
+**نوعين توكن.** كلمة سر المزامنة (`API_TOKEN`، secret في الـ Worker وبتتقارن بطريقة ثابتة الوقت) لسه كل الصلاحيات، وهي اللي التطبيق والصفحة بيستخدموها. و**التوكن الشخصي** منفصل: `POST /tokens` بجسم `{"name": "claude", "scopes": ["read","write"]}` بيرجع القيمة مرة واحدة، ومش بيتخزن غير SHA-256 بتاعها، و`read` بترفض أي كتابة، و`DELETE /tokens/:id` بيلغيه من غير ما يلمس كلمة السر. و`GET`/`POST`/`DELETE` على `/tokens` محتاجين كلمة السر، فالتوكن مش قادر يعمل توكنات تانية.
+
+**مفيش مهام مكررة.** ابعت `external_id` في الجسم (أو هيدر `Idempotency-Key`). نفس القيمة مرتين بترجع نفس المهمة مع `X-Idempotent-Replay: true` بدل ما تعمل نسخة تانية، وفيه unique index بيحمي من التكرار لو الطلبات جت في نفس اللحظة.
 
 **نشر الـ Worker:**
 
 ```bash
 cd worker
 npm install
-npx wrangler d1 create glasstodo-db        # انسخ database_id في wrangler.toml
-npx wrangler d1 migrations apply glasstodo-db
-npx wrangler secret put API_TOKEN          # اختار توكن طويل وعشوائي
+npx wrangler d1 migrations apply glasstodo-db --remote   # من 0001 لـ 0006
+npx wrangler secret put API_TOKEN                        # اختار توكن طويل وعشوائي
 npx wrangler deploy
 ```
 
