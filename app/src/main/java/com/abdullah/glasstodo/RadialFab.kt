@@ -1,6 +1,8 @@
 package com.abdullah.glasstodo
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -100,9 +102,10 @@ fun RadialFab(
     val reach: Dp = 96.dp
     val itemSize: Dp = 48.dp
 
-    // كل عنصر ليه نفس المرساة بتاعة الزرار (تحت في النص)، وبعدها بيتزح بمقدار
-    // محسوب من الزاوية. مفيش حاوية بمقاس مشتق، فالمكان مايتغيّرش مع القياس.
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+    // الحاوية بمقاس الزرار بالظبط: العناصر والزرار كلهم متوسّطين فيها، فالمسافة من
+    // مركز الزرار لمركز أي عنصر بتبقى reach بالظبط. (المحاذاة لتحت كانت بتخلّي
+    // العنصر الأصغر أقرب بـ ٨ نقط، فالدايرة كانت بتطلع مش مستوية.)
+    Box(modifier.size(64.dp), contentAlignment = Alignment.Center) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
@@ -111,6 +114,7 @@ fun RadialFab(
                 val dy = -cos(rad) * reach.value * p
                 Box(
                     Modifier
+                        .align(Alignment.Center)
                         .offset(x = dx.dp, y = dy.dp)
                         .size(itemSize)
                         .alpha(p.coerceIn(0f, 1f)),
@@ -132,10 +136,11 @@ fun RadialFab(
                         Box(
                             Modifier
                                 .align(Alignment.TopEnd)
-                                .offset(x = 4.dp, y = (-4).dp)
-                                .size(20.dp)
+                                .offset(x = 10.dp, y = (-10).dp)
+                                .size(18.dp)
                                 .clip(CircleShape)
-                                .background(scheme.outline),
+                                .background(scheme.outline)
+                                .border(1.5.dp, scheme.surfaceContainerHigh, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -149,11 +154,13 @@ fun RadialFab(
             }
         }
 
-        // الزرار نفسه: بيلف ٤٥ درجة لما يفتح، فيبقى + أو ×
+        // الزرار نفسه: لما يفتح بيبقى علامة قفل، وبيعمل ربع لفة في الطريق
+        val turn by animateFloatAsState(if (expanded) 45f else 0f, label = "fTurn")
         Box(
             Modifier
+                .align(Alignment.Center)
                 .size(64.dp)
-                .rotate(if (expanded) 45f else 0f)
+                .rotate(turn)
                 .clip(CircleShape)
                 .background(scheme.secondaryContainer)
                 .tapScale { onToggle(!expanded) },

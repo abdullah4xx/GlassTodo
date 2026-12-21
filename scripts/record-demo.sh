@@ -272,7 +272,9 @@ sleep 3
 launch || say "WARN: the app did not come back for the fan still"
 sleep 4
 tap content-desc "Open menu" || true
-sleep 3
+# the items spring out with a stagger; give them time to settle before the still, otherwise
+# each one is caught at a different radius and the ring looks lopsided
+sleep 6
 shot shot-fan.png
 tap content-desc "Close menu" || true
 sleep 2
