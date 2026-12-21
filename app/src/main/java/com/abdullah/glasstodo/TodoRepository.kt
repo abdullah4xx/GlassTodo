@@ -23,6 +23,8 @@ data class SyncStatus(
     val lastOk: Long = 0L,
     val error: String? = null,
     val configured: Boolean = true,
+    /** نوع الخطأ كرمز ثابت، عشان الواجهة تترجمه بدل ما تعرض نص جاهز بلغة واحدة. */
+    val errorKind: String = "",
     /** خطوة المزامنة الحقيقية: بنقرأ، بنرفع، بنخلّص. */
     val phase: Phase = Phase.Idle,
     val done: Int = 0,
@@ -118,6 +120,17 @@ object TodoRepository {
     }
 
     private fun explain(e: Throwable): String = classify(e).text()
+
+    /** رمز نوع الخطأ للواجهة: auth / offline / timeout / server / url / other. */
+    private fun kindOf(e: Throwable): String = when (val r = classify(e)) {
+        is ConnectionResult.Unauthorized -> "auth"
+        is ConnectionResult.NoInternet -> "offline"
+        is ConnectionResult.Timeout -> "timeout"
+        is ConnectionResult.ServerError, is ConnectionResult.ServerMisconfigured -> "server"
+        is ConnectionResult.InvalidUrl -> "url"
+        is ConnectionResult.TooManyAttempts -> "auth"
+        else -> "other"
+    }
 
     private class HttpException(val code: Int, val body: String = "") : java.io.IOException("HTTP $code")
     private class Resp(val code: Int, val body: String)
@@ -282,17 +295,19 @@ object TodoRepository {
             val res = runCatching { doSync(c) }
             val now = System.currentTimeMillis()
             val p = prefs(c)
+            val kind = res.exceptionOrNull()?.let { kindOf(it) } ?: ""
             if (res.isSuccess) {
-                p.edit().putLong("last_ok", now).remove("last_err").apply()
+                p.edit().putLong("last_ok", now).remove("last_err").remove("last_err_kind").apply()
                 // صورة البروفايل جزء من المزامنة: اللي اتحط على الويب بيظهر هنا
                 AvatarSync.pull(c)
             }
-            else p.edit().putString("last_err", explain(res.exceptionOrNull()!!)).apply()
+            else p.edit().putString("last_err", explain(res.exceptionOrNull()!!)).putString("last_err_kind", kind).apply()
             main.post {
                 status = SyncStatus(
                     syncing = false,
                     lastOk = p.getLong("last_ok", 0L),
                     error = p.getString("last_err", null),
+                    errorKind = p.getString("last_err_kind", "") ?: "",
                     configured = true,
                 )
                 TodoWidgetProvider.refresh(c)

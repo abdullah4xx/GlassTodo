@@ -299,7 +299,12 @@ class MainActivity : ComponentActivity() {
                             VerticalDivider(color = scheme.outlineVariant)
                             Box(Modifier.weight(1f).fillMaxHeight().background(scheme.surface)) {
                                 val t = openTask
-                                if (t == null) EmptyDetailPane()
+                                if (t == null) TodayCanvas(
+                                    items = items,
+                                    today = today,
+                                    onOpen = { detail = it.id },
+                                    onToggle = ::toggle,
+                                )
                                 else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                                 Box(Modifier.widthIn(max = 720.dp).fillMaxHeight()) {
                                 TaskEditPanel(

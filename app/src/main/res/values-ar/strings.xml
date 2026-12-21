@@ -178,4 +178,16 @@
     <string name="signin_fp_unavailable">البصمة مشغولة أو مقفولة. جرب بعد شوية.</string>
     <string name="signin_fp_lockout">محاولات كتير. استخدم العين لإظهار كلمة السر.</string>
     <string name="signin_fp_failed">البصمة مش مطابقة.</string>
+    <string name="sync_err_auth">ادخل تاني عشان المزامنة تشتغل</string>
+    <string name="sync_err_offline">مفيش إنترنت، فمفيش مزامنة.</string>
+    <string name="sync_err_timeout">السيرفر ماردّش في الوقت.</string>
+    <string name="sync_err_server">السيرفر فيه مشكلة.</string>
+    <string name="sync_err_url">رابط المزامنة غلط.</string>
+    <string name="sync_err_other">المزامنة ماعدتش.</string>
+    <string name="canvas_today">النهاردة</string>
+    <string name="canvas_overdue">متأخر</string>
+    <string name="canvas_done">خلص</string>
+    <string name="canvas_clear">مفيش حاجة فاضلة النهاردة</string>
+    <string name="canvas_clear_hint">اختار مهمة من القايمة، أو ضيف واحدة من الزائد.</string>
+    <string name="canvas_pick">دوس على مهمة تفتحها هنا</string>
 </resources>

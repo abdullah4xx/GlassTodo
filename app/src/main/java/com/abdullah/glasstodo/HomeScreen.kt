@@ -335,13 +335,25 @@ fun SyncBar(st: SyncStatus, now: Long, onRetry: () -> Unit, onSetup: () -> Unit)
             Text("·", style = MaterialTheme.typography.labelSmall, color = scheme.outline)
             Text(stringResource(R.string.home_sync_set_up), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
         }
+        // خطأ توكن مش "المزامنة فشلت": دي حالة دخول، وبتتقال بهدوء مش بشريط أحمر
+        st.error != null && st.errorKind == "auth" -> Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerLow).padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                stringResource(R.string.sync_err_auth),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+            )
+        }
         st.error != null -> Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.home_sync_failed), style = MaterialTheme.typography.titleSmall, color = warn)
-                Text(st.error + if (st.lastOk > 0) "  ·  " + stringResource(R.string.home_last_synced, ago(st.lastOk, now)) else "", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                Text(syncErrorText(st) + if (st.lastOk > 0) "  ·  " + stringResource(R.string.home_last_synced, ago(st.lastOk, now)) else "", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
             }
             Text(stringResource(R.string.home_sync_retry), Modifier.clip(RoundedCornerShape(50)).background(scheme.secondaryContainer).tapScale(onRetry).padding(horizontal = 14.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer)
@@ -365,6 +377,17 @@ fun SyncBar(st: SyncStatus, now: Long, onRetry: () -> Unit, onSetup: () -> Unit)
     }
 }
 
+
+/** نص الخطأ بلغة الواجهة، من الرمز مش من نص جاهز. */
+@Composable
+private fun syncErrorText(st: SyncStatus): String = when (st.errorKind) {
+    "offline" -> stringResource(R.string.sync_err_offline)
+    "timeout" -> stringResource(R.string.sync_err_timeout)
+    "server" -> stringResource(R.string.sync_err_server)
+    "url" -> stringResource(R.string.sync_err_url)
+    "auth" -> stringResource(R.string.sync_err_auth)
+    else -> st.error ?: stringResource(R.string.sync_err_other)
+}
 
 /** نص خطوة المزامنة الحقيقية: بيقرأ، بيرفع كام من كام، أو بيخلّص. */
 @Composable

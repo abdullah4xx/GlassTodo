@@ -195,4 +195,16 @@
     <string name="signin_fp_unavailable">Fingerprint is busy or locked. Try again in a moment.</string>
     <string name="signin_fp_lockout">Too many attempts. Use the eye to show the password.</string>
     <string name="signin_fp_failed">Fingerprint did not match.</string>
+    <string name="sync_err_auth">Sign in again to sync</string>
+    <string name="sync_err_offline">No internet, so nothing synced.</string>
+    <string name="sync_err_timeout">The server did not answer in time.</string>
+    <string name="sync_err_server">The server had a problem.</string>
+    <string name="sync_err_url">The sync address is wrong.</string>
+    <string name="sync_err_other">The sync did not go through.</string>
+    <string name="canvas_today">Today</string>
+    <string name="canvas_overdue">Overdue</string>
+    <string name="canvas_done">Done</string>
+    <string name="canvas_clear">Nothing left for today</string>
+    <string name="canvas_clear_hint">Pick a task from the list, or add one with the plus.</string>
+    <string name="canvas_pick">Tap a task to open it here</string>
 </resources>
