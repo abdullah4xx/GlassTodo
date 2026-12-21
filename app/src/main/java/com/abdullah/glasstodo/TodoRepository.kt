@@ -111,8 +111,15 @@ object TodoRepository {
         }
     }
 
-    fun token(c: Context): String =
-        SyncUrl.clean(c.getSharedPreferences(SYNC_PREFS, 0).getString("token", "") ?: "")
+    /** التوكن بيتقرا من التخزين المشفّر، ولو لسه في الـ prefs العادي بيتنقل هناك. */
+    fun token(c: Context): String {
+        val raw = SecurePrefs.read(c, "token") ?: ""
+        val clean = SyncUrl.clean(raw)
+        if (clean.isNotEmpty() && SecurePrefs.secure(c)?.getString("token", null) == null) {
+            SecurePrefs.write(c, "token", clean)
+        }
+        return clean
+    }
 
     fun isConfigured(c: Context) = baseUrl(c).startsWith("https://") && token(c).isNotEmpty()
 
@@ -124,8 +131,8 @@ object TodoRepository {
             return check
         }
         val base = (check as UrlCheck.Ok).base
-        c.getSharedPreferences(SYNC_PREFS, 0).edit()
-            .putString("url", base).putString("token", SyncUrl.clean(token)).apply()
+        c.getSharedPreferences(SYNC_PREFS, 0).edit().putString("url", base).apply()
+        SecurePrefs.write(c, "token", SyncUrl.clean(token))
         status = status.copy(configured = isConfigured(c), error = null)
         return check
     }

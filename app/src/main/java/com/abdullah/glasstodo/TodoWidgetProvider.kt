@@ -20,14 +20,8 @@ class TodoWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_TOGGLE) {
-            val id = intent.getStringExtra("id") ?: return
-            TodoStore.toggle(context, id)
-            refresh(context)
-            Reminders.schedule(context)
-            val pending = goAsync()
-            TodoRepository.sync(context.applicationContext) { pending.finish() }
-        }
+        // أفعال تغيير الحالة بقت في TaskActionReceiver (مش exported)،
+        // فمفيش حاجة هنا غير تحديثات النظام للودجت.
     }
 
     companion object {
@@ -78,7 +72,7 @@ class TodoWidgetProvider : AppWidgetProvider() {
 
             val template = PendingIntent.getBroadcast(
                 c, 1,
-                Intent(c, TodoWidgetProvider::class.java).setAction(ACTION_TOGGLE),
+                Intent(c, TaskActionReceiver::class.java).setAction(ACTION_TOGGLE),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
             )
             rv.setPendingIntentTemplate(R.id.list, template)

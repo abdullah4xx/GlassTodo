@@ -52,7 +52,7 @@ object Reminders {
 
     private fun alarmIntent(c: Context) = PendingIntent.getBroadcast(
         c, ALARM_REQ,
-        Intent(c, ReminderReceiver::class.java).setAction(ACTION_DUE),
+        Intent(c, TaskActionReceiver::class.java).setAction(ACTION_DUE),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
@@ -77,7 +77,7 @@ object Reminders {
         )
         val done = PendingIntent.getBroadcast(
             c, t.id.hashCode(),
-            Intent(c, ReminderReceiver::class.java).setAction(ACTION_DONE).putExtra("id", t.id),
+            Intent(c, TaskActionReceiver::class.java).setAction(ACTION_DONE).putExtra("id", t.id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val body = if (t.durationMin != null) "Now · ${durationLabel(t.durationMin)}" else "It's time"
@@ -97,29 +97,12 @@ object Reminders {
 }
 
 /** بيتنادى من الألارم أو من BOOT_COMPLETED. */
+/**
+ * النظام بس هو اللي بيبعتله (بوت، تحديث التطبيق، تغيير الوقت). الأفعال اللي
+ * بتغيّر حالة مهمة اتنقلت لـ TaskActionReceiver اللي مش exported.
+ */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val app = context.applicationContext
-        when (intent.action) {
-            Reminders.ACTION_DONE -> {
-                val id = intent.getStringExtra("id")
-                if (id != null) {
-                    TodoStore.toggle(app, id)
-                    TodoWidgetProvider.refresh(app)
-                    TodoRepository.sync(app)
-                }
-            }
-            Reminders.ACTION_DUE -> {
-                val now = System.currentTimeMillis()
-                TodoStore.load(app)
-                    .filter { !it.done && it.time != null }
-                    .forEach { t ->
-                        val at = t.nextDueAfter(now - 60_000L) ?: return@forEach
-                        if (at <= now) Reminders.notify(app, t)
-                    }
-            }
-            else -> Unit // BOOT_COMPLETED وأي حاجة تانية: بنعيد الجدولة بس
-        }
-        Reminders.schedule(app)
+        Reminders.schedule(context.applicationContext)
     }
 }

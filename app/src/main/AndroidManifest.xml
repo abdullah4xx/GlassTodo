@@ -13,6 +13,8 @@
         android:name=".GtApp"
         android:label="Glass Todo"
         android:icon="@mipmap/ic_gt"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
         android:supportsRtl="true"
         android:theme="@style/Theme.GlassTodo">
         <activity android:name=".MainActivity" android:exported="false" />
@@ -89,14 +91,17 @@
             android:taskAffinity=""
             android:theme="@style/Theme.GlassTodo.Sheet"
             android:windowSoftInputMode="stateVisible|adjustResize" />
+        <!-- النظام بس هو اللي بيبعت دول؛ الأفعال اللي بتغيّر حالة مهمة بقت في
+             TaskActionReceiver اللي مش exported، فمحدش من برّه يقدر يعلّم مهمة. -->
         <receiver android:name=".ReminderReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-                <action android:name="com.abdullah.glasstodo.action.DUE" />
-                <action android:name="com.abdullah.glasstodo.action.DONE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".TaskActionReceiver" android:exported="false" />
         <receiver android:name=".TodoWidgetProvider" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
