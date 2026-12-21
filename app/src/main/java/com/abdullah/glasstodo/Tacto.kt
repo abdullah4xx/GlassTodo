@@ -235,7 +235,7 @@ fun TagChips(selected: String, onSelect: (String) -> Unit, modifier: Modifier = 
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(Tags.icon(tag), null, Modifier.size(15.dp), tint = if (on) scheme.onSurface else scheme.onSurfaceVariant)
+                Tags.icon(tag)?.let { Icon(it, null, Modifier.size(15.dp), tint = if (on) scheme.onSurface else scheme.onSurfaceVariant) }
                 Text(label, style = MaterialTheme.typography.labelMedium.forText(label), color = if (on) scheme.onSurface else scheme.onSurfaceVariant, maxLines = 1)
             }
         }
