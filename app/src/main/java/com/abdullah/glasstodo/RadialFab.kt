@@ -91,8 +91,10 @@ fun RadialFab(
     val reach: Dp = 96.dp
     val itemSize: Dp = 48.dp
 
-    // الجذر بمقاس الزرار بالظبط، والعناصر بتتوسّط وتتبعد عنه، فالمقاس مايتأثرش بالحركة
-    Box(modifier.size(64.dp), contentAlignment = Alignment.Center) {
+    // الحاوية بمقاس معروف: نصها = reach + نص العنصر، فكل عنصر ليه مكان ثابت بالنسبة
+    // للمركز، ومفيش اعتماد على ترتيب القياس. الزرار في نص الحاوية بالظبط.
+    val half: Dp = reach + itemSize / 2 + itemSize / 2
+    Box(modifier.size(half * 2), contentAlignment = Alignment.Center) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
@@ -101,8 +103,12 @@ fun RadialFab(
                 val dy = (-cos(rad) * reach.value * p).toFloat()
                 Box(
                     Modifier
-                        .align(Alignment.Center)
-                        .offset(x = dx.dp, y = dy.dp)
+                        .align(Alignment.TopStart)
+                        .offset(
+                            // مركز الحاوية + الإزاحة - نص العنصر = أعلى يسار العنصر
+                            x = (reach + itemSize / 2 + dx).dp,
+                            y = (reach + itemSize / 2 + dy).dp,
+                        )
                         .size(itemSize)
                         .alpha(p.coerceIn(0f, 1f))
                         .clip(CircleShape)
