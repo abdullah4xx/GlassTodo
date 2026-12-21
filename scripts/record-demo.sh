@@ -334,6 +334,23 @@ adb shell settings put system user_rotation 0 >/dev/null 2>&1
 adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1
 sleep 3
 
+# ---------------- tablet: a real wide window, not a phone turned sideways ----------------
+# 2560x1600 بكثافة 240 = حوالي 1706x1066 dp، يعني نافذة Expanded حقيقية بالريل والكانفاس.
+adb shell wm size 2560x1600 >/dev/null 2>&1
+adb shell wm density 240 >/dev/null 2>&1
+sleep 4
+launch >/dev/null 2>&1 || true
+sleep 5
+shot shot-tablet-home.png
+tap text "Fix widget refresh bug" || true
+sleep 4
+shot shot-tablet-detail.png
+adb shell wm size reset >/dev/null 2>&1
+adb shell wm density reset >/dev/null 2>&1
+sleep 3
+launch >/dev/null 2>&1 || true
+sleep 4
+
 # the radial menu, open: the still that shows the five items and the count badge.
 # The landscape still ends with a back press, so the app has to be brought forward again
 # before anything can be tapped in it.
