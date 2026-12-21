@@ -121,4 +121,5 @@
     <string name="sched_no_time">من غير وقت</string>
     <string name="sched_set_time">حدد وقت</string>
     <string name="sched_how_long">قد إيه؟</string>
+    <string name="signin_no_account">معندكش حساب؟ اعمله من صفحة الويب</string>
 </resources>

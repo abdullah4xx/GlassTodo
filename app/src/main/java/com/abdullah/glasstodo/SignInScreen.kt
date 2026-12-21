@@ -129,7 +129,7 @@ fun SignInScreen(onSignedIn: () -> Unit) {
                 }
             },
         ) {
-            Text("معندكش حساب؟ اعمله من صفحة الويب", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.signin_no_account), style = MaterialTheme.typography.bodySmall)
         }
     }
 }

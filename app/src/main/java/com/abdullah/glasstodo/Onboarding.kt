@@ -99,12 +99,6 @@ fun WelcomeScreen(onSignIn: () -> Unit, onCreateAccount: () -> Unit, onWeb: () -
                 .background(scheme.primary).tapScale(onSignIn),
             contentAlignment = Alignment.Center,
         ) { Text(stringResource(R.string.welcome_sign_in), style = MaterialTheme.typography.titleMedium, color = scheme.onPrimary) }
-        Spacer(Modifier.height(10.dp))
-        Box(
-            Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp))
-                .background(scheme.surfaceContainerHigh).tapScale(onCreateAccount),
-            contentAlignment = Alignment.Center,
-        ) { Text(stringResource(R.string.welcome_create_account), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface) }
         Spacer(Modifier.height(14.dp))
         Text(
             stringResource(R.string.welcome_web),
