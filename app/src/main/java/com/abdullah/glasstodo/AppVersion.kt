@@ -6,6 +6,25 @@ package com.abdullah.glasstodo
  * بالرقم اللي التطبيق متسجل بيه، رقم رقم من الشمال.
  */
 object AppVersion {
+    /** رقم الإصدار اللي التطبيق متسجل بيه، زي ما بيظهر في الإعدادات. */
+    val name: String
+        get() = runCatching {
+            val c = appContext
+            if (c == null) "" else c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: ""
+        }.getOrDefault("")
+
+    val code: Long
+        get() = runCatching {
+            val c = appContext
+            if (c == null) 0L else {
+                val info = c.packageManager.getPackageInfo(c.packageName, 0)
+                if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+            }
+        }.getOrDefault(0L)
+
+    /** بيتظبط من GtApp، عشان الكراش لوج يقرا النسخة من غير activity. */
+    var appContext: android.content.Context? = null
+
     fun isNewer(remote: String, local: String): Boolean {
         val a = parts(remote)
         val b = parts(local)

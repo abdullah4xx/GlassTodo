@@ -5,6 +5,9 @@ import android.app.Application
 class GtApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        AppVersion.appContext = this
+        // أي كراش بيتكتب في ملف، وسطر في البروفايل بيبعته في دوسة
+        CrashLog.install(this)
         // بتتظبط مرة واحدة وبتفضل شغالة بعد كده حتى لو التطبيق مقفول
         SyncWorker.schedule(this)
     }

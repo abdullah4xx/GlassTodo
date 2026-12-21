@@ -129,6 +129,8 @@ fun ProfileTab(
                 }
             }
         }
+        // بيظهر بس لما يكون فيه كراش متسجل
+        item { CrashRow() }
         item { Text(stringResource(R.string.profile_customize), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface) }
         item {
             Panel(0, Icons.Outlined.Brush, stringResource(R.string.profile_appearance)) {
@@ -207,6 +209,29 @@ fun ProfileTab(
             confirmButton = { TextButton(onClick = { if (v.isNotBlank()) onName(v.trim()); editName = false }) { Text("Save") } },
             dismissButton = { TextButton(onClick = { editName = false }) { Text("Cancel") } },
         )
+    }
+}
+
+/** سطر بيظهر بس لو فيه كراش متسجل، وبيفتح شير فيه الـ stack. */
+@Composable
+fun CrashRow() {
+    val ctx = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    var has by remember { mutableStateOf(CrashLog.latest(ctx) != null) }
+    if (!has) return
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerHigh)
+            .tapScale { CrashLog.share(ctx) }.padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(stringResource(R.string.crash_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+            Text(stringResource(R.string.crash_hint), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+        }
+        TextButton(onClick = { CrashLog.clear(ctx); has = false }) {
+            Text(stringResource(R.string.crash_dismiss), style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 

@@ -208,4 +208,7 @@
     <string name="canvas_clear_hint">Pick a task from the list, or add one with the plus.</string>
     <string name="canvas_pick">Tap a task to open it here</string>
     <string name="home_done_btn">Done</string>
+    <string name="crash_title">The app crashed last time</string>
+    <string name="crash_hint">Tap to send me the details</string>
+    <string name="crash_dismiss">Dismiss</string>
 </resources>
