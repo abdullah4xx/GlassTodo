@@ -48,9 +48,29 @@ wait_ui() {
   return 1
 }
 
+# A runtime-permission dialog steals focus and hides the app, which reads as "did not start".
+# Grant what the app asks for and dismiss any dialog that still shows up.
+grant_perms() {
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+}
+clear_permission_dialog() {
+  for _ in 1 2 3; do
+    focus=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
+    case "$focus" in
+      *permissioncontroller*|*packageinstaller*)
+        adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+        adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+        sleep 2 ;;
+      *) return 0 ;;
+    esac
+  done
+}
+
 launch() {
   adb shell am force-stop $PKG >/dev/null 2>&1
+  grant_perms
   adb shell am start -W -n "$LAUNCH" 2>&1 | tail -3
+  clear_permission_dialog
   wait_ui && return 0
   say "retrying with the launcher intent"
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
@@ -127,6 +147,7 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 ||
 
 # --- first run: the welcome and the sign-in screen, before anything is seeded ---
 adb shell pm clear $PKG >/dev/null 2>&1 || true
+grant_perms   # pm clear wipes granted permissions, so grant again for the fresh-install run
 launch || say "WARN: the app did not come up for the welcome still"
 sleep 5
 shot shot-welcome.png
