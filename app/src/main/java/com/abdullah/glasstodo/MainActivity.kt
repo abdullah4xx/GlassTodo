@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
         var onboard by remember { mutableIntStateOf(Onboarding.step(ctx)) }
         var welcomeSeen by remember { mutableStateOf(Onboarding.welcomeSeen(ctx)) }
         var notifAsk by remember { mutableStateOf(false) }
+        var fanOpen by remember { mutableStateOf(false) }
         var ready by rememberSaveable { mutableStateOf(false) }
         var today by remember { mutableStateOf(LocalDate.now()) }
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -310,10 +311,19 @@ class MainActivity : ComponentActivity() {
 
             // على الموبايل: القائمة الدائرية في نص الشاشة تحت
             if (!wide) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+              // الستارة لوحدها: بتغطي الشاشة كلها وتقفل القائمة لما تتضغط
+              if (fanOpen) {
+                Box(
+                    Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
+                        .tapScale { fanOpen = false },
+                )
+              }
               Box(Modifier.padding(bottom = 24.dp)) {
                 RadialFab(
                     tab = tab,
                     openCount = items.count { !it.done && it.dueDate == today.toString() },
+                    open = fanOpen,
+                    onToggle = { fanOpen = it },
                     onTab = { t -> tab = t; if (t != 3) profileOpen = -1 },
                     onAdd = { tab = 0; composer = true },
                 )

@@ -60,12 +60,14 @@ private data class RadialAction(
 fun RadialFab(
     tab: Int,
     openCount: Int,
+    open: Boolean,
+    onToggle: (Boolean) -> Unit,
     onTab: (Int) -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    var expanded by remember { mutableStateOf(false) }
+    val expanded = open
     val actions = listOf(
         RadialAction(Icons.AutoMirrored.Outlined.List, "All lists", -72f, badge = true) { onTab(1) },
         RadialAction(Icons.Outlined.Add, "New task", 0f) { onAdd() },
@@ -89,20 +91,8 @@ fun RadialFab(
     val reach: Dp = 96.dp
     val itemSize: Dp = 48.dp
 
-    Box(modifier) {
-        // الستارة: بتغمق الشاشة ورا القائمة، والضغط عليها بيقفل
-        if (expanded || progress.any { it.value > 0.01f }) {
-            val a = progress.maxOfOrNull { it.value } ?: 0f
-            Box(
-                Modifier
-                    .size(600.dp)
-                    .offset(x = (-300).dp, y = (-300).dp)
-                    .alpha((a * 0.55f).coerceIn(0f, 0.55f))
-                    .background(Color.Black)
-                    .tapScale { expanded = false },
-            )
-        }
-
+    // الجذر بمقاس الزرار بالظبط، والعناصر بتتوسّط وتتبعد عنه، فالمقاس مايتأثرش بالحركة
+    Box(modifier.size(64.dp), contentAlignment = Alignment.Center) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
@@ -111,13 +101,14 @@ fun RadialFab(
                 val dy = (-cos(rad) * reach.value * p).toFloat()
                 Box(
                     Modifier
+                        .align(Alignment.Center)
                         .offset(x = dx.dp, y = dy.dp)
                         .size(itemSize)
                         .alpha(p.coerceIn(0f, 1f))
                         .clip(CircleShape)
                         .background(scheme.surfaceContainerHigh)
                         .tapScale {
-                            expanded = false
+                            onToggle(false)
                             action.onClick()
                         },
                     contentAlignment = Alignment.Center,
@@ -152,7 +143,7 @@ fun RadialFab(
                 .rotate(if (expanded) 45f else 0f)
                 .clip(CircleShape)
                 .background(scheme.secondaryContainer)
-                .tapScale { expanded = !expanded },
+                .tapScale { onToggle(!expanded) },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
