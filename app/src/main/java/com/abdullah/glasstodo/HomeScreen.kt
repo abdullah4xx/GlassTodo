@@ -75,12 +75,6 @@ fun HomeTab(
     var composerMounted by remember { mutableStateOf(composing) }
 
     val listState = rememberLazyListState()
-    val collapse by remember {
-        derivedStateOf {
-            if (listState.firstVisibleItemIndex > 1) 1f
-            else (listState.firstVisibleItemScrollOffset / 200f).coerceIn(0f, 1f)
-        }
-    }
 
     LaunchedEffect(composing) {
         if (composing) {
@@ -98,8 +92,6 @@ fun HomeTab(
         .filter { query.isBlank() || it.text.contains(query, ignoreCase = true) }
     val dayItems = dayAll.filter { !it.done }
     val doneItems = dayAll.filter { it.done }
-    val total = items.count { it.occursOn(selected, today) }
-    val done = items.count { it.occursOn(selected, today) && it.done }
 
     RefreshBox(onRefresh) {
     LazyColumn(
@@ -142,18 +134,17 @@ fun HomeTab(
             }
         }
         item {
-            // العنوان بيكبر ويصغر مع السكرول، فالمساحة بتفضل للمهام
-            val size = (40f - 16f * collapse).sp
+            // سطر واحد صغير: المهام تبقى أول حاجة العين تشوفها، مش الشعار
             Text(
-                "Simplify\nYour Task ✏️",
-                Modifier.padding(top = (16f - 10f * collapse).dp, bottom = (12f - 6f * collapse).dp),
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontSize = size,
-                    lineHeight = (size.value * 1.15f).sp,
+                "Simplify Your Task",
+                Modifier.padding(top = 8.dp, bottom = 4.dp),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontSize = 24.sp,
+                    lineHeight = 30.sp,
                     fontWeight = FontWeight.Light,
-                    letterSpacing = (-0.2f + 0.1f * collapse).sp,
+                    letterSpacing = (-0.2).sp,
                 ),
-                color = scheme.onSurface.copy(alpha = 1f - 0.25f * collapse),
+                color = scheme.onSurface,
             )
         }
         item { WeekStrip(today, selected) { selected = it } }
@@ -164,10 +155,7 @@ fun HomeTab(
             }
         }
         item { TagChips(tag, { tag = it }) }
-        if (dayItems.isEmpty()) {
-            item { EmptyState() }
-        } else {
-            itemsIndexed(dayItems, key = { _, t -> t.id }) { i, t ->
+        itemsIndexed(dayItems, key = { _, t -> t.id }) { i, t ->
                 // يمين = خلصت (الكارت بيدوب)، شمال = اتمسحت (مع تراجع)
                 val st = rememberSwipeToDismissBoxState(
                     confirmValueChange = { v ->
@@ -204,7 +192,6 @@ fun HomeTab(
                         onCheck = { dissolving = dissolving + t.id },
                     )
                 }
-            }
         }
         if (doneItems.isNotEmpty()) {
             item(key = "done-header") {
@@ -226,25 +213,6 @@ fun HomeTab(
             if (showDone) {
                 items(doneItems, key = { "done-" + it.id }) { t ->
                     TaskCard(t, onClick = { onOpen(t) }, onCheck = { onToggle(t) })
-                }
-            }
-        }
-        item {
-            Text("Progress", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp), color = scheme.onSurface)
-        }
-        item {
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow).padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                Donut(if (total == 0) 0f else done.toFloat() / total)
-                Column {
-                    Text("$done of $total tasks done", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
-                    val left = total - done
-                    Text(
-                        if (total == 0) "Nothing planned for this day" else if (left == 0) "All done, nice work" else "Keep going, $left left",
-                        style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant,
-                    )
                 }
             }
         }

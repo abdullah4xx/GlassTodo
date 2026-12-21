@@ -17,8 +17,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -201,19 +199,21 @@ fun WeekStrip(today: LocalDate, selected: LocalDate, onSelect: (LocalDate) -> Un
 
 /* ---------- category chips ---------- */
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TagChips(selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val ctx = LocalContext.current
-    // الشيبس بقت من التصنيفات المتزامنة، وممكن تبقى أكتر من أربعة فبنسكرول أفقي
+    // التصنيفات المتزامنة من صفحة الويب؛ ولو زادت عن سطرها بتنزل سطر تاني
+    // بدل ما تتقطع من الطرف
     val cats = run {
         val live = Tags.current()
         if (live.isEmpty()) Categories.load(ctx) else live
     }
-    Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    FlowRow(
+        modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         cats.forEach { c ->
             val tag = c.id

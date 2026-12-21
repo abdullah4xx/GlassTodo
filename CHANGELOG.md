@@ -4,6 +4,19 @@ All notable changes to GlassTodo are recorded here. The format follows [Keep a C
 
 Entries are written from the actual commit history, not from plans. Versions without a tag are marked as such.
 
+## [1.9.0] - 2026-12-21
+
+The home screen, after he looked at it: less of it, and the tasks higher up.
+
+### Removed
+- The "Nothing here yet" block. An empty day now simply has no tasks under the categories; nothing is drawn in their place.
+- The Progress card, its ring and its "0 of 0 tasks done" line. The home no longer counts anything.
+
+### Changed
+- The hero is one line at 24sp instead of two lines at 40sp, and it no longer grows and shrinks with the scroll, so the day's tasks sit right under the week strip instead of a third of the way down the screen.
+- The pencil emoji is gone from the heading; there is no emoji in the app's design.
+- Category chips wrap onto a second row when they do not fit instead of running past the right edge, so a chip is never cut mid-word. They still come from the synced categories.
+
 ## [1.8.0] - 2026-12-21
 
 ### Changed
