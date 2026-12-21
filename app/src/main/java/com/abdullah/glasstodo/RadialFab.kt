@@ -106,8 +106,8 @@ fun RadialFab(
                         .align(Alignment.TopStart)
                         .offset(
                             // مركز الحاوية + الإزاحة - نص العنصر = أعلى يسار العنصر
-                            x = (reach + itemSize / 2 + dx).dp,
-                            y = (reach + itemSize / 2 + dy).dp,
+                            x = reach + itemSize / 2 + dx.dp,
+                            y = reach + itemSize / 2 + dy.dp,
                         )
                         .size(itemSize)
                         .alpha(p.coerceIn(0f, 1f))
