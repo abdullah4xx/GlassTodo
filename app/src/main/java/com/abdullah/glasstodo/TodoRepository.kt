@@ -169,6 +169,12 @@ object TodoRepository {
                         is UrlCheck.Ok -> SignInResult.Ok
                     }
                 } else {
+                    // السيرفر بيرجّع رسالة عربي جاهزة في message؛ بنعرضها زي ما هي
+                    // بدل ما نخمّن من الكود، وبنرجع للخريطة القديمة لو مفيش message
+                    val serverMessage = runCatching { JSONObject(txt).optString("message", "") }.getOrDefault("")
+                    if (serverMessage.isNotBlank()) {
+                        SignInResult.Wrong(serverMessage)
+                    } else {
                     val err = runCatching { JSONObject(txt).optString("error", "") }.getOrDefault("")
                     SignInResult.Wrong(
                         when (err) {
@@ -178,6 +184,7 @@ object TodoRepository {
                             else -> "مش نافع (HTTP $code)"
                         }
                     )
+                    }
                 }
             } catch (e: Throwable) {
                 SignInResult.Wrong(explain(e))

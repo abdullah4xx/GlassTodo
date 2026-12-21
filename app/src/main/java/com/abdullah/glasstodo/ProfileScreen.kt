@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -97,7 +98,7 @@ fun ProfileTab(
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = Space.bottomClear),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Text("Profile", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
+        item { Text(stringResource(R.string.profile_title), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
         item {
             Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Avatar(name, 96.dp, avatarVersion)
@@ -107,12 +108,12 @@ fun ProfileTab(
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Edit name",
+                        stringResource(R.string.profile_edit_name),
                         Modifier.clip(RoundedCornerShape(50)).border(1.dp, scheme.outline, RoundedCornerShape(50)).tapScale { editName = true }.padding(horizontal = 18.dp, vertical = 7.dp),
                         style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant,
                     )
                     Text(
-                        if (AvatarStore.path(ctx) != null) "Change photo" else "Add photo",
+                        if (AvatarStore.path(ctx) != null) stringResource(R.string.profile_change_photo) else stringResource(R.string.profile_add_photo),
                         Modifier.clip(RoundedCornerShape(50)).border(1.dp, scheme.outline, RoundedCornerShape(50)).tapScale {
                             picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
                         }.padding(horizontal = 18.dp, vertical = 7.dp),
@@ -120,7 +121,7 @@ fun ProfileTab(
                     )
                     if (AvatarStore.path(ctx) != null) {
                         Text(
-                            "Remove",
+                            stringResource(R.string.profile_remove_photo),
                             Modifier.clip(RoundedCornerShape(50)).tapScale { AvatarStore.clear(ctx); avatarVersion++ }.padding(horizontal = 10.dp, vertical = 7.dp),
                             style = MaterialTheme.typography.labelMedium, color = scheme.outline,
                         )
@@ -128,9 +129,28 @@ fun ProfileTab(
                 }
             }
         }
-        item { Text("Customize", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface) }
+        item { Text(stringResource(R.string.profile_customize), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface) }
         item {
-            Panel(0, Icons.Outlined.Brush, "Appearance") {
+            Panel(0, Icons.Outlined.Brush, stringResource(R.string.profile_appearance)) {
+                // اللغة: إنجليزي افتراضي، وعربي بيحوّل الواجهة كلها RTL
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(LocalePrefs.EN to stringResource(R.string.profile_language_english),
+                           LocalePrefs.AR to stringResource(R.string.profile_language_arabic)).forEach { (code, label) ->
+                        val on = LocalePrefs.language(ctx) == code
+                        Text(
+                            label,
+                            Modifier.clip(RoundedCornerShape(50)).background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
+                                .border(1.dp, if (on) Color.Transparent else scheme.outlineVariant, RoundedCornerShape(50))
+                                .tapScale {
+                                    if (LocalePrefs.language(ctx) != code) {
+                                        LocalePrefs.set(ctx, code)
+                                        (ctx as? android.app.Activity)?.recreate()
+                                    }
+                                }.padding(horizontal = 14.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.labelLarge, color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeType.entries.forEach { t ->
                         val on = t == theme
@@ -145,10 +165,10 @@ fun ProfileTab(
                 }
             }
         }
-        item { Panel(1, Icons.Outlined.Sync, "Sync & Account") { SyncSettings(onSynced = onSynced) } }
-        item { Panel(3, Icons.Outlined.SystemUpdate, "App updates") { UpdateSettings() } }
+        item { Panel(1, Icons.Outlined.Sync, stringResource(R.string.profile_sync)) { SyncSettings(onSynced = onSynced) } }
+        item { Panel(3, Icons.Outlined.SystemUpdate, stringResource(R.string.profile_updates)) { UpdateSettings() } }
         item {
-            Panel(2, Icons.Outlined.Notifications, "Widget & App Icon") {
+            Panel(2, Icons.Outlined.Notifications, stringResource(R.string.profile_widget)) {
                 Text("App icon", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     IconStyle.entries.forEach { st ->

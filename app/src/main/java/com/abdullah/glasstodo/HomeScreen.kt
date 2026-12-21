@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -128,7 +129,7 @@ fun HomeTab(
             item {
                 OutlinedTextField(
                     value = query, onValueChange = { query = it }, singleLine = true,
-                    placeholder = { TText("Search tasks", color = scheme.outline) },
+                    placeholder = { TText(stringResource(R.string.home_search), color = scheme.outline) },
                     shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -136,7 +137,7 @@ fun HomeTab(
         item {
             // سطر واحد صغير: المهام تبقى أول حاجة العين تشوفها، مش الشعار
             Text(
-                "Simplify Your Task",
+                stringResource(R.string.home_hero),
                 Modifier.padding(top = 8.dp, bottom = 4.dp),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontSize = 24.sp,
@@ -150,8 +151,8 @@ fun HomeTab(
         item { WeekStrip(today, selected) { selected = it } }
         item {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("My Task", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp), color = scheme.onSurface)
-                Text("View all", Modifier.tapScale(onViewAll), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+                Text(stringResource(R.string.home_my_task), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp), color = scheme.onSurface)
+                Text(stringResource(R.string.home_view_all), Modifier.tapScale(onViewAll), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             }
         }
         item { TagChips(tag, { tag = it }) }
@@ -197,7 +198,7 @@ fun HomeTab(
             item(key = "done-header") {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Done · ${doneItems.size}",
+                        stringResource(R.string.home_done) + " · ${doneItems.size}",
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.titleSmall,
                         color = scheme.onSurfaceVariant,
@@ -329,23 +330,23 @@ fun SyncBar(st: SyncStatus, now: Long, onRetry: () -> Unit, onSetup: () -> Unit)
             Modifier.fillMaxWidth().tapScale(onSetup).padding(horizontal = 2.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Sync is off", style = MaterialTheme.typography.labelSmall, color = scheme.outline)
+            Text(stringResource(R.string.home_sync_off), style = MaterialTheme.typography.labelSmall, color = scheme.outline)
             Text("·", style = MaterialTheme.typography.labelSmall, color = scheme.outline)
-            Text("Set up", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            Text(stringResource(R.string.home_sync_set_up), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
         }
         st.error != null -> Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Sync failed", style = MaterialTheme.typography.titleSmall, color = warn)
-                Text(st.error + if (st.lastOk > 0) "  ·  last synced ${ago(st.lastOk, now)}" else "", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                Text(stringResource(R.string.home_sync_failed), style = MaterialTheme.typography.titleSmall, color = warn)
+                Text(st.error + if (st.lastOk > 0) "  ·  " + stringResource(R.string.home_last_synced, ago(st.lastOk, now)) else "", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
             }
-            Text("Retry", Modifier.clip(RoundedCornerShape(50)).background(scheme.secondaryContainer).tapScale(onRetry).padding(horizontal = 14.dp, vertical = 8.dp),
+            Text(stringResource(R.string.home_sync_retry), Modifier.clip(RoundedCornerShape(50)).background(scheme.secondaryContainer).tapScale(onRetry).padding(horizontal = 14.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer)
         }
         else -> Text(
-            if (st.syncing) "Syncing…" else if (st.lastOk > 0) "Synced ${ago(st.lastOk, now)}" else "Not synced yet",
+            if (st.syncing) stringResource(R.string.home_sync_syncing) else if (st.lastOk > 0) stringResource(R.string.home_sync_ago, ago(st.lastOk, now)) else stringResource(R.string.home_sync_never),
             Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelSmall, color = scheme.outline,
         )
     }

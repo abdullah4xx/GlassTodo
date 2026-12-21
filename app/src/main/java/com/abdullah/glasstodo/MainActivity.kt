@@ -37,6 +37,17 @@ import java.util.UUID
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    /**
+     * اللغة بتتقرا قبل ما الشاشة تتبني، فالموارد بتتحمّل باللغة المختارة والاتجاه
+     * بيتحول RTL لوحدها مع اللغة. الافتراضي إنجليزي زي ما كان.
+     */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        val lang = LocalePrefs.language(newBase)
+        val cfg = android.content.res.Configuration(newBase.resources.configuration)
+        cfg.setLocale(java.util.Locale(lang))
+        super.attachBaseContext(newBase.createConfigurationContext(cfg))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

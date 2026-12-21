@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_tagline">قائمة هادية بكل اللي وراك النهاردة.</string>
+    <string name="welcome_sign_in">دخول</string>
+    <string name="welcome_create_account">اعمل حساب</string>
+    <string name="welcome_web">افتح نسخة الويب</string>
+
+    <string name="sign_in_title">دخول</string>
+    <string name="sign_in_sub">مهامك بتفضل معاك بين الموبايل والويب.</string>
+    <string name="sign_in_username">اسم المستخدم</string>
+    <string name="sign_in_password">كلمة السر</string>
+    <string name="sign_in_action">دخول</string>
+
+    <string name="home_hero">بسّط مهامك</string>
+    <string name="home_my_task">مهامي</string>
+    <string name="home_view_all">الكل</string>
+    <string name="home_done">خلصت</string>
+    <string name="home_show">اعرض</string>
+    <string name="home_hide">اخفي</string>
+    <string name="home_search">دوّر على مهمة</string>
+    <string name="home_due_now">معادها جه</string>
+    <string name="home_done_action">تم</string>
+    <string name="home_dismiss">إخفاء</string>
+    <string name="home_sync_failed">المزامنة فشلت</string>
+    <string name="home_sync_off">المزامنة مقفولة</string>
+    <string name="home_sync_set_up">ظبطها</string>
+    <string name="home_sync_retry">جرب تاني</string>
+    <string name="home_sync_syncing">بيزامن…</string>
+    <string name="home_sync_never">لسه ما اتعملش مزامنة</string>
+    <string name="home_sync_ago">اتزامن %1$s</string>
+    <string name="home_last_synced">آخر مزامنة %1$s</string>
+    <string name="home_late">متأخر</string>
+
+    <string name="fab_open">افتح القائمة</string>
+    <string name="fab_close">اقفل القائمة</string>
+    <string name="fab_new_task">مهمة جديدة</string>
+    <string name="fab_lists">كل القوايم</string>
+    <string name="fab_alerts">التنبيهات</string>
+    <string name="fab_profile">حسابي</string>
+    <string name="fab_home">الرئيسية</string>
+
+    <string name="onb_week_title">شريط الأسبوع</string>
+    <string name="onb_week_body">اضغط على يوم تشوف مهامه. النهاردة بيفضل مختار إلا لو غيّرته.</string>
+    <string name="onb_cats_title">التصنيفات</string>
+    <string name="onb_cats_body">رتّب مهامك باللي بتنتمي له. ضغطة واحدة بتفلتر القايمة، والتصنيف بيفضل لحد ما تشيله.</string>
+    <string name="onb_widget_title">خليها على الهوم شاشة</string>
+    <string name="onb_widget_body">علّم مهمة خلصت من غير ما تفتح التطبيق. لو اللانشر سأل، اضغط مطول على مكان فاضي في الهوم شاشة، اختار الودجات، وبعدين Glass Todo.</string>
+    <string name="onb_widget_add">ضيف الودجت</string>
+    <string name="onb_notif_title">فكّرني لما معادها يجي</string>
+    <string name="onb_notif_body">شغّل التنبيهات والمهمة هتقولك لما وقتها يجي.</string>
+    <string name="onb_turn_on">شغّلها</string>
+    <string name="onb_not_now">مش دلوقتي</string>
+    <string name="onb_next">التالي</string>
+    <string name="onb_skip">تخطي</string>
+    <string name="onb_first_task">أول مهمة ليك</string>
+    <string name="onb_first_task_hint">اكتب أول مهمة</string>
+    <string name="onb_add_task">ضيف المهمة</string>
+
+    <string name="profile_title">حسابي</string>
+    <string name="profile_edit_name">غيّر الاسم</string>
+    <string name="profile_add_photo">ضيف صورة</string>
+    <string name="profile_change_photo">غيّر الصورة</string>
+    <string name="profile_remove_photo">شيلها</string>
+    <string name="profile_customize">خصّص</string>
+    <string name="profile_appearance">الشكل</string>
+    <string name="profile_sync">المزامنة والحساب</string>
+    <string name="profile_updates">تحديثات التطبيق</string>
+    <string name="profile_widget">الودجت وأيقونة التطبيق</string>
+    <string name="profile_language">اللغة</string>
+    <string name="profile_language_english">English</string>
+    <string name="profile_language_arabic">العربية</string>
+
+    <string name="common_close">اقفل</string>
+    <string name="common_save">حفظ</string>
+    <string name="common_delete">حذف</string>
+    <string name="common_cancel">إلغاء</string>
+</resources>

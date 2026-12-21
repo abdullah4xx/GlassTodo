@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,7 +88,7 @@ fun WelcomeScreen(onSignIn: () -> Unit, onCreateAccount: () -> Unit, onWeb: () -
         Text("GlassTodo", style = MaterialTheme.typography.headlineMedium, color = scheme.onBackground)
         Spacer(Modifier.height(10.dp))
         Text(
-            "A quiet list of what you have to do today.",
+            stringResource(R.string.welcome_tagline),
             style = MaterialTheme.typography.bodyMedium,
             color = scheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -97,16 +98,16 @@ fun WelcomeScreen(onSignIn: () -> Unit, onCreateAccount: () -> Unit, onWeb: () -
             Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp))
                 .background(scheme.primary).tapScale(onSignIn),
             contentAlignment = Alignment.Center,
-        ) { Text("Sign in", style = MaterialTheme.typography.titleMedium, color = scheme.onPrimary) }
+        ) { Text(stringResource(R.string.welcome_sign_in), style = MaterialTheme.typography.titleMedium, color = scheme.onPrimary) }
         Spacer(Modifier.height(10.dp))
         Box(
             Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp))
                 .background(scheme.surfaceContainerHigh).tapScale(onCreateAccount),
             contentAlignment = Alignment.Center,
-        ) { Text("Create an account", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface) }
+        ) { Text(stringResource(R.string.welcome_create_account), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface) }
         Spacer(Modifier.height(14.dp))
         Text(
-            "Open the web version",
+            stringResource(R.string.welcome_web),
             Modifier.tapScale(onWeb).padding(6.dp),
             style = MaterialTheme.typography.labelMedium,
             color = scheme.outline,
@@ -141,7 +142,7 @@ fun OnboardTip(index: Int, title: String, body: String, nextLabel: String, onNex
         Row(verticalAlignment = Alignment.CenterVertically) {
             OnboardDots(index)
             Spacer(Modifier.weight(1f))
-            Text("Skip", Modifier.tapScale(onSkip).padding(4.dp), style = MaterialTheme.typography.labelMedium, color = scheme.outline)
+            Text(stringResource(R.string.onb_skip), Modifier.tapScale(onSkip).padding(4.dp), style = MaterialTheme.typography.labelMedium, color = scheme.outline)
         }
         Text(title, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
         Text(body, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
@@ -164,11 +165,11 @@ fun WidgetOfferCard(onAdd: () -> Unit, onNotNow: () -> Unit, onSkip: () -> Unit)
         Row(verticalAlignment = Alignment.CenterVertically) {
             OnboardDots(3)
             Spacer(Modifier.weight(1f))
-            Text("Skip", Modifier.tapScale(onSkip).padding(4.dp), style = MaterialTheme.typography.labelMedium, color = scheme.outline)
+            Text(stringResource(R.string.onb_skip), Modifier.tapScale(onSkip).padding(4.dp), style = MaterialTheme.typography.labelMedium, color = scheme.outline)
         }
-        Text("Keep it on the home screen", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        Text(stringResource(R.string.onb_widget_title), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         Text(
-            "Tick a task off without opening the app. If your launcher asks, long-press an empty spot on the home screen, choose Widgets, then Glass Todo.",
+            stringResource(R.string.onb_widget_body),
             style = MaterialTheme.typography.bodySmall,
             color = scheme.onSurfaceVariant,
         )
@@ -176,9 +177,9 @@ fun WidgetOfferCard(onAdd: () -> Unit, onNotNow: () -> Unit, onSkip: () -> Unit)
             Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp))
                 .background(scheme.secondaryContainer).tapScale(onAdd),
             contentAlignment = Alignment.Center,
-        ) { Text("Add the widget", style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer) }
+        ) { Text(stringResource(R.string.onb_widget_add), style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer) }
         Text(
-            "Not now",
+            stringResource(R.string.onb_not_now),
             Modifier.fillMaxWidth().tapScale(onNotNow).padding(6.dp),
             style = MaterialTheme.typography.labelMedium,
             color = scheme.outline,
@@ -195,9 +196,9 @@ fun NotificationAskCard(onEnable: () -> Unit, onNotNow: () -> Unit) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Remind me when it is due", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+        Text(stringResource(R.string.onb_notif_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
         Text(
-            "Turn on notifications and a task tells you when its time comes.",
+            stringResource(R.string.onb_notif_body),
             style = MaterialTheme.typography.bodySmall,
             color = scheme.onSurfaceVariant,
         )
@@ -206,12 +207,12 @@ fun NotificationAskCard(onEnable: () -> Unit, onNotNow: () -> Unit) {
                 Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp))
                     .background(scheme.secondaryContainer).tapScale(onEnable),
                 contentAlignment = Alignment.Center,
-            ) { Text("Turn on", style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer) }
+            ) { Text(stringResource(R.string.onb_turn_on), style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer) }
             Box(
                 Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp))
                     .background(scheme.surfaceContainerHigh).tapScale(onNotNow),
                 contentAlignment = Alignment.Center,
-            ) { Text("Not now", style = MaterialTheme.typography.labelLarge, color = scheme.onSurface) }
+            ) { Text(stringResource(R.string.onb_not_now), style = MaterialTheme.typography.labelLarge, color = scheme.onSurface) }
         }
     }
 }

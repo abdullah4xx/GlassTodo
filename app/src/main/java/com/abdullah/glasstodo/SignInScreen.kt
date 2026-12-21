@@ -61,7 +61,7 @@ fun SignInScreen(onSignedIn: () -> Unit) {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "ادخل بحسابك، ومهامك هتظهر هنا.",
+            stringResource(R.string.sign_in_sub),
             style = MaterialTheme.typography.bodyMedium,
             color = scheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -71,7 +71,7 @@ fun SignInScreen(onSignedIn: () -> Unit) {
         OutlinedTextField(
             value = username,
             onValueChange = { username = it; message = "" },
-            label = { Text("اسم المستخدم") },
+            label = { Text(stringResource(R.string.sign_in_username)) },
             singleLine = true,
             enabled = !busy,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
@@ -81,7 +81,7 @@ fun SignInScreen(onSignedIn: () -> Unit) {
         OutlinedTextField(
             value = password,
             onValueChange = { password = it; message = "" },
-            label = { Text("كلمة السر") },
+            label = { Text(stringResource(R.string.sign_in_password)) },
             singleLine = true,
             enabled = !busy,
             visualTransformation = PasswordVisualTransformation(),
@@ -103,7 +103,7 @@ fun SignInScreen(onSignedIn: () -> Unit) {
                     color = scheme.onPrimary,
                 )
             } else {
-                Text("دخول")
+                Text(stringResource(R.string.sign_in_action))
             }
         }
 

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  كل نص بيظهر للمستخدم. الإنجليزي هو الافتراضي، والعربي في values-ar/strings.xml
+  بنفس المفاتيح. أي نص جديد بيتضاف هنا الأول وبعدين هناك.
+-->
+<resources>
+    <!-- الشاشة اللي قبل الدخول -->
+    <string name="welcome_tagline">A quiet list of what you have to do today.</string>
+    <string name="welcome_sign_in">Sign in</string>
+    <string name="welcome_create_account">Create an account</string>
+    <string name="welcome_web">Open the web version</string>
+
+    <!-- الدخول -->
+    <string name="sign_in_title">Sign in</string>
+    <string name="sign_in_sub">Your tasks follow you between the phone and the web.</string>
+    <string name="sign_in_username">Username</string>
+    <string name="sign_in_password">Password</string>
+    <string name="sign_in_action">Sign in</string>
+
+    <!-- الهوم -->
+    <string name="home_hero">Simplify Your Task</string>
+    <string name="home_my_task">My Task</string>
+    <string name="home_view_all">View all</string>
+    <string name="home_done">Done</string>
+    <string name="home_show">Show</string>
+    <string name="home_hide">Hide</string>
+    <string name="home_search">Search tasks</string>
+    <string name="home_due_now">Due now</string>
+    <string name="home_done_action">Done</string>
+    <string name="home_dismiss">Dismiss</string>
+    <string name="home_sync_failed">Sync failed</string>
+    <string name="home_sync_off">Sync is off</string>
+    <string name="home_sync_set_up">Set up</string>
+    <string name="home_sync_retry">Retry</string>
+    <string name="home_sync_syncing">Syncing…</string>
+    <string name="home_sync_never">Not synced yet</string>
+    <string name="home_sync_ago">Synced %1$s</string>
+    <string name="home_last_synced">last synced %1$s</string>
+    <string name="home_late">late</string>
+
+    <!-- القائمة الدائرية -->
+    <string name="fab_open">Open menu</string>
+    <string name="fab_close">Close menu</string>
+    <string name="fab_new_task">New task</string>
+    <string name="fab_lists">All lists</string>
+    <string name="fab_alerts">Alerts</string>
+    <string name="fab_profile">Profile</string>
+    <string name="fab_home">Home</string>
+
+    <!-- أول تشغيل -->
+    <string name="onb_week_title">The week strip</string>
+    <string name="onb_week_body">Tap a day to see that day\'s tasks. Today stays selected unless you move it.</string>
+    <string name="onb_cats_title">Categories</string>
+    <string name="onb_cats_body">Group tasks by what they belong to. One tap filters the list; the chip stays until you clear it.</string>
+    <string name="onb_widget_title">Keep it on the home screen</string>
+    <string name="onb_widget_body">Tick a task off without opening the app. If your launcher asks, long-press an empty spot on the home screen, choose Widgets, then Glass Todo.</string>
+    <string name="onb_widget_add">Add the widget</string>
+    <string name="onb_notif_title">Remind me when it is due</string>
+    <string name="onb_notif_body">Turn on notifications and a task tells you when its time comes.</string>
+    <string name="onb_turn_on">Turn on</string>
+    <string name="onb_not_now">Not now</string>
+    <string name="onb_next">Next</string>
+    <string name="onb_skip">Skip</string>
+    <string name="onb_first_task">Your first task</string>
+    <string name="onb_first_task_hint">Write your first task</string>
+    <string name="onb_add_task">Add task</string>
+
+    <!-- البروفايل -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_edit_name">Edit name</string>
+    <string name="profile_add_photo">Add photo</string>
+    <string name="profile_change_photo">Change photo</string>
+    <string name="profile_remove_photo">Remove</string>
+    <string name="profile_customize">Customize</string>
+    <string name="profile_appearance">Appearance</string>
+    <string name="profile_sync">Sync &amp; Account</string>
+    <string name="profile_updates">App updates</string>
+    <string name="profile_widget">Widget &amp; App Icon</string>
+    <string name="profile_language">Language</string>
+    <string name="profile_language_english">English</string>
+    <string name="profile_language_arabic">العربية</string>
+
+    <!-- عام -->
+    <string name="common_close">Close</string>
+    <string name="common_save">Save</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_cancel">Cancel</string>
+</resources>

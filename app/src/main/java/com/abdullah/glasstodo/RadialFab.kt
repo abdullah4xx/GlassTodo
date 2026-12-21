@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,12 +74,19 @@ fun RadialFab(
 ) {
     val scheme = MaterialTheme.colorScheme
     val expanded = open
+    val allLists = stringResource(R.string.fab_lists)
+    val newTask = stringResource(R.string.fab_new_task)
+    val alerts = stringResource(R.string.fab_alerts)
+    val profile = stringResource(R.string.fab_profile)
+    val home = stringResource(R.string.fab_home)
+    val openLabel = stringResource(R.string.fab_open)
+    val closeLabel = stringResource(R.string.fab_close)
     val actions = listOf(
-        RadialAction(Icons.AutoMirrored.Outlined.List, "All lists", -72f, badge = true) { onTab(1) },
-        RadialAction(Icons.Outlined.Add, "New task", 0f) { onAdd() },
-        RadialAction(Icons.Outlined.Notifications, "Alerts", 72f) { onTab(2) },
-        RadialAction(Icons.Outlined.Person, "Profile", 144f) { onTab(3) },
-        RadialAction(Icons.Outlined.Home, "Home", -144f) { onTab(0) },
+        RadialAction(Icons.AutoMirrored.Outlined.List, allLists, -72f, badge = true) { onTab(1) },
+        RadialAction(Icons.Outlined.Add, newTask, 0f) { onAdd() },
+        RadialAction(Icons.Outlined.Notifications, alerts, 72f) { onTab(2) },
+        RadialAction(Icons.Outlined.Person, profile, 144f) { onTab(3) },
+        RadialAction(Icons.Outlined.Home, home, -144f) { onTab(0) },
     )
     val progress = remember { List(actions.size) { Animatable(0f) } }
     LaunchedEffect(expanded) {
@@ -167,7 +175,7 @@ fun RadialFab(
         ) {
             Icon(
                 if (expanded) Icons.Outlined.Close else Icons.Outlined.Add,
-                if (expanded) "Close menu" else "Open menu",
+                if (expanded) closeLabel else openLabel,
                 Modifier.size(26.dp),
                 tint = scheme.onSecondaryContainer,
             )
