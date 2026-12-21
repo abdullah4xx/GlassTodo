@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,7 +71,7 @@ fun TodoComposerSheet(
                 },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TText("Task Name", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            TText(stringResource(R.string.composer_name), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
                     Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(scheme.surfaceContainerHigh)
@@ -80,7 +81,7 @@ fun TodoComposerSheet(
                 TextField(
                     value = text,
                     onValueChange = { text = it },
-                    placeholder = { TText("What needs doing?", color = scheme.outline) },
+                    placeholder = { TText(stringResource(R.string.composer_placeholder), color = scheme.outline) },
                     textStyle = MaterialTheme.typography.bodyLarge.forText(text),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -108,10 +109,10 @@ fun TodoComposerSheet(
                 }
             }
 
-            TText("Choose The Category", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            TText(stringResource(R.string.composer_category), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             TagChips(tag, { tag = it })
 
-            TText("Due date", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            TText(stringResource(R.string.composer_due), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 @Composable
                 fun opt(label: String, on: Boolean, click: () -> Unit) = Text(
@@ -122,13 +123,13 @@ fun TodoComposerSheet(
                     style = MaterialTheme.typography.labelLarge.forText(label),
                     color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
                 )
-                opt("Today", date == today) { date = today }
-                opt("Tomorrow", date == today.plusDays(1)) { date = today.plusDays(1) }
-                opt(if (date != today && date != today.plusDays(1)) date.pretty() else "Pick date",
+                opt(stringResource(R.string.composer_today), date == today) { date = today }
+                opt(stringResource(R.string.composer_tomorrow), date == today.plusDays(1)) { date = today.plusDays(1) }
+                opt(if (date != today && date != today.plusDays(1)) date.pretty() else stringResource(R.string.composer_pick_date),
                     date != today && date != today.plusDays(1)) { showPicker = true }
             }
 
-            TText("Time", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            TText(stringResource(R.string.composer_time), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 @Composable
                 fun tOpt(label: String, on: Boolean, click: () -> Unit) = Text(
@@ -139,8 +140,8 @@ fun TodoComposerSheet(
                     style = MaterialTheme.typography.labelLarge.forText(label),
                     color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
                 )
-                tOpt("No time", time == null) { time = null }
-                tOpt(time ?: "Set time", time != null) { showTime = true }
+                tOpt(stringResource(R.string.composer_no_time), time == null) { time = null }
+                tOpt(time ?: stringResource(R.string.composer_set_time), time != null) { showTime = true }
             }
 
             if (showTime) {
@@ -148,25 +149,25 @@ fun TodoComposerSheet(
                 AlertDialog(
                     onDismissRequest = { showTime = false },
                     containerColor = scheme.surfaceContainerLow,
-                    title = { Text("Time") },
+                    title = { Text(stringResource(R.string.composer_time)) },
                     text = { TimePicker(st) },
                     confirmButton = {
                         TextButton(onClick = {
                             time = "%02d:%02d".format(st.hour, st.minute)
                             showTime = false
-                        }) { Text("OK") }
+                        }) { Text(stringResource(R.string.common_ok)) }
                     },
-                    dismissButton = { TextButton(onClick = { showTime = false }) { Text("Cancel") } },
+                    dismissButton = { TextButton(onClick = { showTime = false }) { Text(stringResource(R.string.common_cancel)) } },
                 )
             }
 
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onDismiss, Modifier.weight(1f).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) { Text("Cancel") }
+                OutlinedButton(onClick = onDismiss, Modifier.weight(1f).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) { Text(stringResource(R.string.common_cancel)) }
                 Button(
                     onClick = { save() }, enabled = text.isNotBlank(),
                     modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = scheme.surfaceContainerHigh, contentColor = scheme.onSurface),
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.common_save)) }
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -180,9 +181,9 @@ fun TodoComposerSheet(
                 TextButton(onClick = {
                     st.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
                     showPicker = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.common_ok)) }
             },
-            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.common_cancel)) } },
         ) { DatePicker(state = st) }
     }
 }

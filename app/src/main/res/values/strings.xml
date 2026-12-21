@@ -85,4 +85,16 @@
     <string name="common_save">Save</string>
     <string name="common_delete">Delete</string>
     <string name="common_cancel">Cancel</string>
+    <!-- إضافة/تعديل مهمة -->
+    <string name="composer_name">Task Name</string>
+    <string name="composer_placeholder">What needs doing?</string>
+    <string name="composer_category">Choose The Category</string>
+    <string name="composer_due">Due date</string>
+    <string name="composer_today">Today</string>
+    <string name="composer_tomorrow">Tomorrow</string>
+    <string name="composer_pick_date">Pick date</string>
+    <string name="composer_time">Time</string>
+    <string name="composer_no_time">No time</string>
+    <string name="composer_set_time">Set time</string>
+    <string name="common_ok">OK</string>
 </resources>

@@ -74,4 +74,15 @@
     <string name="common_save">حفظ</string>
     <string name="common_delete">حذف</string>
     <string name="common_cancel">إلغاء</string>
+    <string name="composer_name">اسم المهمة</string>
+    <string name="composer_placeholder">محتاج تعمل إيه؟</string>
+    <string name="composer_category">اختار التصنيف</string>
+    <string name="composer_due">معادها</string>
+    <string name="composer_today">النهاردة</string>
+    <string name="composer_tomorrow">بكرة</string>
+    <string name="composer_pick_date">اختار يوم</string>
+    <string name="composer_time">الوقت</string>
+    <string name="composer_no_time">من غير وقت</string>
+    <string name="composer_set_time">حدد وقت</string>
+    <string name="common_ok">تم</string>
 </resources>
