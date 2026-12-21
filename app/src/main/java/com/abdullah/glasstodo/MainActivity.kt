@@ -37,6 +37,20 @@ import java.util.UUID
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** الودجت بيبعت الإجراء ده لما يتدوس +، والتطبيق بيفتح الكومبوزر بنفسه. */
+        const val ACTION_COMPOSE = "com.abdullah.glasstodo.COMPOSE"
+    }
+
+    /** آخر طلب كومبوزر جاي من الودجت، والتودج بيقراه ويصفّره. */
+    private val composeRequest = androidx.compose.runtime.mutableStateOf(false)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == ACTION_COMPOSE) composeRequest.value = true
+    }
+
     /**
      * اللغة بتتقرا قبل ما الشاشة تتبني، فالموارد بتتحمّل باللغة المختارة والاتجاه
      * بيتحول RTL لوحدها مع اللغة. الافتراضي إنجليزي زي ما كان.
@@ -50,6 +64,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent?.action == ACTION_COMPOSE) {
+            composeRequest.value = true
+            android.util.Log.i("GlassTodoWidget", "compose requested from the widget")
+        }
         enableEdgeToEdge()
         // لون الخلفية من الثيم المحفوظ علشان مفيش وميض أسود في الثيم الفاتح
         window.setBackgroundDrawable(ColorDrawable(colorSchemeFor(TodoStore.theme(this)).background.toArgb()))
@@ -69,6 +87,14 @@ class MainActivity : ComponentActivity() {
         // أول ما يتثبت التطبيق: يوزر وباسورد بس. أي تثبيت قديم عنده توكن بالفعل بيدخل على طول.
         var signedIn by remember { mutableStateOf(TodoRepository.isConfigured(ctx)) }
         var composer by remember { mutableStateOf(false) }
+        // طلب الكومبوزر من الودجت: بيفتح الشيت على الرئيسية
+        LaunchedEffect(composeRequest.value) {
+            if (composeRequest.value) {
+                tab = 0
+                composer = true
+                composeRequest.value = false
+            }
+        }
         var detail by remember { mutableStateOf<String?>(null) }
         var profileOpen by remember { mutableIntStateOf(-1) }
         var splash by rememberSaveable { mutableStateOf(true) }

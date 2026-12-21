@@ -61,8 +61,12 @@ class TodoWidgetProvider : AppWidgetProvider() {
             // NEW_TASK: الودجت مش جوه تاسك التطبيق، ومن غير الفلاج ده اللانشر بيسيب النقرة
             // من غير ما يفتح حاجة على بعض الأجهزة. request code لوحده علشان ميلخبطش
             // مع أي PendingIntent تاني بنفس الـ Intent.
-            val composer = Intent(c, AddTodoActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            // بيفتح التطبيق نفسه وبيطلب منه يفتح الكومبوزر، مش activity شفافة لوحدها:
+            // الشفافة من ودجت بتتقفل على بعض الأجهزة (ColorOS بالذات) وده اللي كان بيخلي
+            // الزرار "يقف". الباب واحد، والنافذة نافذة التطبيق.
+            val composer = Intent(c, MainActivity::class.java)
+                .setAction(MainActivity.ACTION_COMPOSE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             rv.setOnClickPendingIntent(
                 R.id.plus,
                 PendingIntent.getActivity(
