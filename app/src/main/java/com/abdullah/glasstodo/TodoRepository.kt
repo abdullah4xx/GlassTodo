@@ -181,7 +181,6 @@ object TodoRepository {
             main.post { onDone(result) }
         }
     }
-    }
 
     fun isConfigured(c: Context) = baseUrl(c).startsWith("https://") && token(c).isNotEmpty()
 
