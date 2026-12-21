@@ -226,7 +226,11 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().statusBarsPadding()) {
                     Row(Modifier.fillMaxSize()) {
                         // ---- pane 1: the list ----
-                        Box(if (wide) Modifier.width(listWidth).fillMaxHeight() else Modifier.fillMaxSize()) {
+                        // على الواسع القائمة بتبقى عمود ليه سطحه الهادي، والكانفاس اللي جنبه أفتح درجة
+                        Box(
+                            if (wide) Modifier.width(listWidth).fillMaxHeight().background(scheme.surfaceContainerLowest)
+                            else Modifier.fillMaxSize()
+                        ) {
                             when (tab) {
                                 0 -> HomeTab(
                                     items, name, today, sync, now,
@@ -293,22 +297,30 @@ class MainActivity : ComponentActivity() {
                         // ---- pane 2: the editor, wide screens only ----
                         if (wide) {
                             VerticalDivider(color = scheme.outlineVariant)
-                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                            Box(Modifier.weight(1f).fillMaxHeight().background(scheme.surface)) {
                                 val t = openTask
                                 if (t == null) EmptyDetailPane()
-                                else TaskEditPanel(
+                                else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                                Box(Modifier.widthIn(max = 720.dp).fillMaxHeight()) {
+                                TaskEditPanel(
                                     t,
                                     onDismiss = { detail = null },
                                     onSave = { edited -> commit(items.map { if (it.id == edited.id) edited else it }) },
                                     onToggle = { toggle(t) },
                                     onDelete = { delete(t); detail = null },
                                 )
+                                }
+                                }
                             }
                         }
                     }
 
-                    // شريط "معادها جه" — بيظهر فوق الشاشة لما وقت المهمة يوصل والتطبيق مفتوح
-                    Box(Modifier.align(Alignment.TopCenter).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    // شريط "معادها جه" — بيظهر فوق الشاشة لما وقت المهمة يوصل والتطبيق مفتوح.
+                    // على الواسع بيفضل جوه عمود القائمة، مش فوق الكانفاس بتاع المحرر.
+                    Box(
+                        if (wide) Modifier.align(Alignment.TopStart).width(listWidth).padding(horizontal = 12.dp, vertical = 8.dp)
+                        else Modifier.align(Alignment.TopCenter).padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
                         DueBanner(
                             dueNow,
                             onDone = { t -> commit(items.map { if (it.id == t.id) it.copy(done = true) else it }) },

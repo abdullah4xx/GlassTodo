@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -206,18 +207,24 @@ fun TaskEditPanel(
 @Composable
 fun EmptyDetailPane() {
     val scheme = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Box(Modifier.fillMaxSize().padding(40.dp), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.widthIn(max = 360.dp),
+        ) {
             Box(
-                Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow),
+                Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(scheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(scheme.outlineVariant))
-            }
-            TText(stringResource(R.string.edit_nothing_selected), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+            ) { Icon(Icons.Outlined.Check, null, Modifier.size(28.dp), tint = scheme.onSurfaceVariant) }
+            TText(
+                stringResource(R.string.edit_nothing_selected),
+                style = MaterialTheme.typography.titleMedium,
+                color = scheme.onSurface,
+            )
             TText(
                 stringResource(R.string.edit_tap_hint),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = scheme.outline,
             )
         }

@@ -399,32 +399,61 @@ fun TactoBottomBar(tab: Int, onTab: (Int) -> Unit, onAdd: () -> Unit) {
 /* ---------- navigation rail for tablets and landscape ---------- */
 
 /**
- * على الشاشات الواسعة الشريط السفلي بيبقى غلط، فالتنقل بيبقى ريل على الشمال،
- * وزرار الإضافة فوقه في نفس مكانه الوظيفي.
+ * على التابلت والوضع الأفقي الريل بيبقى هو العمود الفقري للواجهة:
+ * علامة التطبيق فوق، زرار الإضافة الكبير، وبعده الأربع أبواب بأسمائها.
+ * مش الـ NavigationRail الجاهز: ده بياخد ٧٢dp وأيقونات صغيرة وخط ١٢،
+ * وبيبان كأنه سكافولد، والتابلت محتاج عمود ليه شخصية ومساحة تنفّس.
  */
 @Composable
 fun TactoNavRail(tab: Int, onTab: (Int) -> Unit, onAdd: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    NavigationRail(
-        containerColor = scheme.surfaceContainer,
-        header = {
-            Box(
-                Modifier.padding(top = 8.dp, bottom = 12.dp).size(56.dp)
-                    .clip(CircleShape).background(scheme.secondaryContainer).tapScale(onAdd),
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.Add, stringResource(R.string.fab_new_task), Modifier.size(24.dp), tint = scheme.onSecondaryContainer) }
-        },
+    Column(
+        Modifier.width(108.dp).fillMaxHeight()
+            .background(scheme.surfaceContainerLow)
+            .padding(vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // علامة التطبيق: نفس علامة شاشة الترحيب
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(scheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Outlined.Check, null, Modifier.size(20.dp), tint = scheme.onSurface) }
+
+        Spacer(Modifier.height(22.dp))
+
+        // زرار الإضافة: أهم فعل في التطبيق، فبياخد أوضح لون
+        Box(
+            Modifier.size(58.dp).clip(RoundedCornerShape(19.dp)).background(scheme.primary).tapScale(onAdd),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Outlined.Add, stringResource(R.string.fab_new_task), Modifier.size(26.dp), tint = scheme.onPrimary) }
+
+        Spacer(Modifier.height(26.dp))
+
         @Composable
-        fun rail(i: Int, icon: ImageVector, label: String) = NavigationRailItem(
-            selected = tab == i,
-            onClick = { onTab(i) },
-            icon = { Icon(icon, null, Modifier.size(24.dp)) },
-            label = { Text(label, style = MaterialTheme.typography.labelSmall.forText("a"), maxLines = 1) },
-        )
-        rail(0, Icons.Outlined.Home, "Home")
-        rail(1, Icons.AutoMirrored.Outlined.List, "All lists")
-        rail(2, Icons.Outlined.Notifications, "Alerts")
-        rail(3, Icons.Outlined.Person, "Profile")
+        fun item(i: Int, icon: ImageVector, label: String) {
+            val on = tab == i
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 6.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (on) scheme.secondaryContainer else Color.Transparent)
+                    .tapScale { onTab(i) }
+                    .padding(vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(icon, null, Modifier.size(22.dp), tint = if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelSmall.forText("a"),
+                    color = if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+
+        item(0, Icons.Outlined.Home, stringResource(R.string.fab_home))
+        item(1, Icons.AutoMirrored.Outlined.List, stringResource(R.string.fab_lists))
+        item(2, Icons.Outlined.Notifications, stringResource(R.string.fab_alerts))
+        item(3, Icons.Outlined.Person, stringResource(R.string.fab_profile))
     }
 }
