@@ -75,7 +75,7 @@ fun ProfileTab(
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        if (uri != null && AvatarStore.save(ctx, uri)) avatarVersion++
+        if (uri != null) { AvatarSync.set(ctx, uri); avatarVersion++ }
     }
 
     @Composable
@@ -113,7 +113,7 @@ fun ProfileTab(
                         style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant,
                     )
                     Text(
-                        if (AvatarStore.path(ctx) != null) stringResource(R.string.profile_change_photo) else stringResource(R.string.profile_add_photo),
+                        if (AvatarSync.path(ctx) != null) stringResource(R.string.profile_change_photo) else stringResource(R.string.profile_add_photo),
                         Modifier.clip(RoundedCornerShape(50)).border(1.dp, scheme.outline, RoundedCornerShape(50)).tapScale {
                             picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
                         }.padding(horizontal = 18.dp, vertical = 7.dp),
@@ -122,7 +122,7 @@ fun ProfileTab(
                     if (AvatarStore.path(ctx) != null) {
                         Text(
                             stringResource(R.string.profile_remove_photo),
-                            Modifier.clip(RoundedCornerShape(50)).tapScale { AvatarStore.clear(ctx); avatarVersion++ }.padding(horizontal = 10.dp, vertical = 7.dp),
+                            Modifier.clip(RoundedCornerShape(50)).tapScale { AvatarSync.clear(ctx); avatarVersion++ }.padding(horizontal = 10.dp, vertical = 7.dp),
                             style = MaterialTheme.typography.labelMedium, color = scheme.outline,
                         )
                     }

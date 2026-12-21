@@ -282,7 +282,11 @@ object TodoRepository {
             val res = runCatching { doSync(c) }
             val now = System.currentTimeMillis()
             val p = prefs(c)
-            if (res.isSuccess) p.edit().putLong("last_ok", now).remove("last_err").apply()
+            if (res.isSuccess) {
+                p.edit().putLong("last_ok", now).remove("last_err").apply()
+                // صورة البروفايل جزء من المزامنة: اللي اتحط على الويب بيظهر هنا
+                AvatarSync.pull(c)
+            }
             else p.edit().putString("last_err", explain(res.exceptionOrNull()!!)).apply()
             main.post {
                 status = SyncStatus(

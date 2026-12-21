@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -302,7 +303,7 @@ fun Avatar(name: String, size: androidx.compose.ui.unit.Dp, version: Int = 0) {
     val scheme = MaterialTheme.colorScheme
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // الصورة لو موجودة، وإلا الحرف الأول زي الأول
-    val photo = remember(version) { AvatarStore.image(ctx) }
+    val photo = remember(version) { AvatarSync.path(ctx)?.let { android.graphics.BitmapFactory.decodeFile(it)?.asImageBitmap() } }
     Box(Modifier.size(size).clip(CircleShape).background(scheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
         if (photo != null) {
             androidx.compose.foundation.Image(
