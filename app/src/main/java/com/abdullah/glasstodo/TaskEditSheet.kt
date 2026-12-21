@@ -57,9 +57,9 @@ import java.util.Locale
  * على الموبايل بيطلع كشيت من تحت، وعلى التابلت/العرضي بيبقى بانل جنب القايمة
  * (نفس المحتوى بالظبط، [TaskEditPanel]).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 private val DATE_FMT = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskEditSheet(
     t: Todo,
@@ -96,7 +96,6 @@ fun TaskEditPanel(
     var tag by remember(t.id) { mutableStateOf(t.tag) }
     var schedule by remember(t.id) { mutableStateOf(t.toSchedule()) }
     var emojiOpen by remember { mutableStateOf(false) }
-    val fmt = remember { DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH) }
 
     fun save() {
         if (text.isBlank()) return
@@ -165,8 +164,11 @@ fun TaskEditPanel(
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TText(
-                stringResource(R.string.edit_created, DATE_FMT.format(Instant.ofEpochMilli(if (t.createdAt == 0L) t.updatedAt else t.createdAt)))
-                    .atZone(ZoneId.systemDefault()).format(fmt),
+                stringResource(
+                    R.string.edit_created,
+                    Instant.ofEpochMilli(if (t.createdAt == 0L) t.updatedAt else t.createdAt)
+                        .atZone(ZoneId.systemDefault()).format(DATE_FMT)
+                ),
                 style = MaterialTheme.typography.labelSmall, color = scheme.outline,
             )
             TText(
