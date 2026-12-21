@@ -228,19 +228,20 @@ if [ -f scripts/verify-only ]; then
   exit 0
 fi
 
-launch || { echo "app did not start; aborting before taking pictures"; exit 1; }
-sleep 4
+seed
+launch || { echo "app did not start after seeding; aborting"; exit 1; }
+sleep 5
 
-# خطوة أول تشغيل على الشاشة الحقيقية: بنكتب حالة الخطوة في الـ prefs وبعدين نفتح
+# خطوة أول تشغيل على الشاشة الحقيقية: بنكتب حالة الخطوة في الـ prefs وبعدين نفتح.
+# لازم بعد الـ seed، وإلا التطبيق بيفتح على شاشة الدخول مش على الرئيسية.
 adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && printf \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>\n<map>\n    <int name=\\\"step\\\" value=\\\"2\\\" />\n    <boolean name=\\\"welcome_seen\\\" value=\\\"true\\\" />\n</map>\n\" > shared_prefs/onboarding.xml'" >/dev/null 2>&1 || say "WARN: onboarding seed failed"
 launch || say "WARN: relaunch for the onboarding still failed"
 sleep 5
 shot shot-onboarding.png
 adb shell "run-as $PKG rm -f shared_prefs/onboarding.xml" >/dev/null 2>&1 || true
 adb shell am force-stop $PKG >/dev/null 2>&1
-seed
-launch || { echo "app did not start after seeding; aborting"; exit 1; }
-sleep 5
+launch >/dev/null 2>&1 || true
+sleep 4
 
 # ---------------- stills ----------------
 # The "Due now" banner covers the header when a seeded task is already late; keep one picture
