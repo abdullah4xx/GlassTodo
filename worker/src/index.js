@@ -466,22 +466,6 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 const CAT_COLORS = ["#7C9CF5", "#E0A458", "#A98BF0", "#7FC8A9", "#E07A7A", "#C4A87F", "#6FC3E0", "#D9A6C8"];
 
-const DEFAULT_CATEGORIES = [
-  { id: "work", name: "Work", color: "#7C9CF5", icon: "💼", position: 0 },
-  { id: "shopping", name: "Shopping", color: "#E0A458", icon: "🛒", position: 1 },
-  { id: "personal", name: "Personal", color: "#A98BF0", icon: "🙂", position: 2 },
-  { id: "groceries", name: "Groceries", color: "#7FC8A9", icon: "🥛", position: 3 },
-];
-
-async function seedCategories(env, userId) {
-  const now = Date.now();
-  for (const c of DEFAULT_CATEGORIES) {
-    await env.DB.prepare(
-      "INSERT OR IGNORE INTO categories (id, user_id, name, color, icon, position, deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)"
-    ).bind(c.id, userId, c.name, c.color, c.icon, c.position, now, now).run();
-  }
-}
-
 async function categoriesList(env, userId) {
   const { results } = await env.DB.prepare("SELECT * FROM categories WHERE user_id = ? AND deleted = 0 ORDER BY position, created_at").bind(userId).all();
   return (results || []).map(catOut);
@@ -1171,7 +1155,6 @@ async function signupUser(env, b) {
   await env.DB.prepare(
     "INSERT INTO users (id, username, username_lower, display_name, pass_hash, pass_salt, pass_algo, created_at, updated_at, disabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)"
   ).bind(id, username, username, display, p.hash, p.salt, p.algo, now, now).run();
-  await seedCategories(env, id);
   const user = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(id).first();
   return { user };
 }

@@ -48,9 +48,9 @@
       language: "اللغة", arabic: "عربي", english: "English",
       account: "الحساب", changePassword: "غيّر كلمة السر", currentPass: "كلمة السر الحالية", newPass: "كلمة السر الجديدة",
       passHint: "تغيير كلمة السر بيلغي كل التوكنات، والتطبيق هيسألك تدخل تاني.",
-      passChanged: "اتغيرت ✓", passWrong: "كلمة السر الحالية غلط", passShort: "كلمة السر الجديدة لازم ٨ حروف",
+      passChanged: "اتغيرت", passWrong: "كلمة السر الحالية غلط", passShort: "كلمة السر الجديدة لازم ٨ حروف",
       inviteSection: "كود الدعوة", inviteHint: "أي حد بيعمل حساب جديد لازم يكتب الكود ده. غيّره وقت ما تحب، والقديم بيبطل على طول.",
-      newCode: "كود جديد", changeCode: "غيّر الكود", codeShort: "الكود ٦ حروف أو أكتر", codeChanged: "اتغير ✓",
+      newCode: "كود جديد", changeCode: "غيّر الكود", codeShort: "الكود ٦ حروف أو أكتر", codeChanged: "اتغير",
       notifications: "الإشعارات", pushHint: "إشعارات الويب بتوصل وأنت مش فاتح الصفحة. على الآيفون لازم تضيف الصفحة للشاشة الرئيسية الأول.",
       pushOn: "الإشعارات شغالة — اقفلها", pushOff: "شغّل الإشعارات", pushNo: "المتصفح ده مش بيدعم الإشعارات",
       pushDenied: "المتصفح رافض الإشعارات — فعّلها من إعدادات الموقع",
@@ -60,6 +60,7 @@
       signOut: "تسجيل الخروج",
       statsAll: "كل المهام", statsOpen: "مفتوحة", statsDone: "منجزة", statsStreak: "سلسلة إنجاز",
       days: "يوم", week7: "آخر ٧ أيام", byCat: "بالتصنيف", noData: "مفيش بيانات لسه",
+      catNone: "مفيش تصنيفات لسه — اعمل واحد تحت.",
       actEmpty: "مفيش نشاط لسه.",
       actCreated: "أضاف مهمة", actUpdated: "عدّل مهمة", actCompleted: "خلّص مهمة", actDeleted: "مسح مهمة",
       subtasks: "خطوات", add: "إضافة", attachments: "المرفقات", upload: "ارفع ملف",
@@ -112,9 +113,9 @@
       language: "Language", arabic: "عربي", english: "English",
       account: "Account", changePassword: "Change password", currentPass: "Current password", newPass: "New password",
       passHint: "Changing your password signs out other sessions and revokes every token. The app will ask you to sign in again.",
-      passChanged: "Changed ✓", passWrong: "Current password is wrong", passShort: "New password must be at least 8 characters",
+      passChanged: "Changed", passWrong: "Current password is wrong", passShort: "New password must be at least 8 characters",
       inviteSection: "Invite code", inviteHint: "Anyone creating an account needs this code. Change it whenever you like; the old one stops working immediately.",
-      newCode: "New code", changeCode: "Change code", codeShort: "Use at least 6 characters", codeChanged: "Changed ✓",
+      newCode: "New code", changeCode: "Change code", codeShort: "Use at least 6 characters", codeChanged: "Changed",
       notifications: "Notifications", pushHint: "Web notifications arrive while the page is closed. On iPhone, add the page to your home screen first.",
       pushOn: "Notifications are on — turn off", pushOff: "Turn on notifications", pushNo: "This browser doesn't support notifications",
       pushDenied: "Notifications are blocked — allow them in site settings",
@@ -124,6 +125,7 @@
       signOut: "Sign out",
       statsAll: "All tasks", statsOpen: "Open", statsDone: "Done", statsStreak: "Streak",
       days: "days", week7: "Last 7 days", byCat: "By category", noData: "No data yet",
+      catNone: "No categories yet — make one below.",
       actEmpty: "No activity yet.",
       actCreated: "added a task", actUpdated: "edited a task", actCompleted: "completed a task", actDeleted: "deleted a task",
       subtasks: "Steps", add: "Add", attachments: "Attachments", upload: "Upload file",
@@ -155,20 +157,33 @@
   };
 
   /* ---------------- state ---------------- */
-  // نفس أيقونات التطبيق (Tags.icon): خطوط، مش إيموجي
-  const CAT_ICONS = {
-    work: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.2A2.2 2.2 0 0 1 11.2 3h1.6A2.2 2.2 0 0 1 15 5.2V7"/><path d="M3 12.5h18"/>',
-    shopping: '<path d="M6 8h12l-1.2 12H7.2L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
-    personal: '<circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>',
+  /* أيقونات التصنيفات: خطوط بس، زي التطبيق. المفتاح هو اللي بيتخزن في عمود icon. */
+  const ICON_SVG = {
+    briefcase: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.2A2.2 2.2 0 0 1 11.2 3h1.6A2.2 2.2 0 0 1 15 5.2V7"/><path d="M3 12.5h18"/>',
+    cart: '<path d="M6 8h12l-1.2 12H7.2L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    person: '<circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>',
     basket: '<path d="M4 10h16l-1.7 8.2H5.7L4 10z"/><path d="M8.5 10 11 4M15.5 10 13 4"/>',
+    book: '<path d="M4 5.6A2.6 2.6 0 0 1 6.6 3H19v14.4H6.6A2.6 2.6 0 0 0 4 20V5.6Z"/><path d="M4 18.4A2.6 2.6 0 0 1 6.6 16H19"/>',
+    home: '<path d="M4 11.4 12 4l8 7.4"/><path d="M6.6 10.4V20h10.8v-9.6"/>',
+    heart: '<path d="M12 20s-7-4.4-7-9a3.9 3.9 0 0 1 7-2.3A3.9 3.9 0 0 1 19 11c0 4.6-7 9-7 9Z"/>',
+    star: '<path d="m12 4 2.5 5.2 5.5.7-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.7L12 4Z"/>',
+    flag: '<path d="M6 21V4"/><path d="M6 4h11l-2.2 4L17 12H6"/>',
   };
-  const catSvg = (id) => '<svg viewBox="0 0 24 24" class="ci">' + (CAT_ICONS[id] || CAT_ICONS.basket) + "</svg>";
+  // مفاتيح قديمة كانت بأسماء التصنيفات الافتراضية
+  const ICON_ALIAS = { work: "briefcase", shopping: "cart", personal: "person" };
+  const ICON_KEYS = ["briefcase", "cart", "person", "book", "home", "heart", "star", "flag"];
+  const iconKey = (v) => {
+    const k = String(v || "").trim().toLowerCase();
+    const key = ICON_ALIAS[k] || k;
+    return ICON_SVG[key] ? key : "basket";
+  };
+  const iconSvg = (v, cls) => '<svg viewBox="0 0 24 24" class="' + (cls || "ci") + '">' + ICON_SVG[iconKey(v)] + "</svg>";
+  const catSvg = (v) => iconSvg(v, "ci");
 
-  const EMOJIS = ["📘", "💼", "🛒", "🥛", "📞", "🛠", "📚", "🏃", "💡", "✉️", "🎯", "🧪", "🎬", "🧹", "💊", "🍳", "📝"];
   const S = {
     user: null, todos: [], cats: [], view: "today", selDay: todayKey(), tagF: "", q: "",
     editId: null, draft: null, timer: null, calMonth: new Date(), stats: null, tokens: [], pushSub: null,
-    showDone: false, bulk: false, sel: new Set(), catEdit: null, catDraft: { color: "#7C9CF5", icon: "📚" },
+    showDone: false, bulk: false, sel: new Set(), catEdit: null, catDraft: { color: "#7C9CF5", icon: "basket" },
   };
 
   /* ---------------- شبكة: تقدّم حقيقي ----------------
@@ -418,7 +433,12 @@
     $("tokCreate").textContent = t("tokCreate");
     if (rerender !== false) {
       setAuthMode(authMode);
-      if (S.user) { renderAll(); if (S.view === "stats") loadStats(); if (S.view === "activity") loadActivity(); }
+      if (S.user) {
+        renderAll();
+        if (S.view === "stats") loadStats();
+        if (S.view === "activity") loadActivity();
+        if (S.view === "profile") loadProfile();
+      }
     }
   }
   document.querySelectorAll("#langSeg button, #authLang button").forEach((b) => {
@@ -559,6 +579,7 @@
   const isOpen = (x) => !x.done && x.status !== "done" && !x.deleted;
   const catName = (id) => { const c = S.cats.find((x) => x.id === id); return c ? c.name : ""; };
   const catIcon = (id) => { const c = S.cats.find((x) => x.id === id); return c && c.icon ? c.icon : ""; };
+  const taskIcon = (x) => catIcon(x.tag) || "basket";
 
   function covers(x, day) {
     const start = x.dueDate || todayKey();
@@ -578,12 +599,11 @@
   const isLate = (x) => isOpen(x) && (x.dueDate || todayKey()) < todayKey();
 
   function cardHtml(x) {
-    const emoji = x.emoji || "📝";
     const picked = S.bulk && S.sel.has(x.id);
     const tag = catName(x.tag);
     const meta = [tag, dueLabel(x)].filter(Boolean).join(" · ");
     return '<div class="card' + (x.done ? " done" : "") + (picked ? " sel" : "") + '" role="button" tabindex="0" aria-label="' + esc(x.text) + '" data-id="' + esc(x.id) + '">' +
-      '<div class="tile">' + esc(emoji) + "</div>" +
+      '<div class="tile">' + catSvg(taskIcon(x)) + "</div>" +
       '<div class="body"><div class="title">' + esc(x.text) + '</div><div class="meta"><div class="m">' + esc(meta) + "</div>" +
       (isLate(x) ? '<div class="cd late">' + esc(t("late")) + "</div>" : "") +
       '</div></div><button class="check' + (x.done ? " on" : "") + '" data-check="' + esc(x.id) + '" type="button">' +
@@ -753,14 +773,14 @@
 
   /* ---------------- sheet ---------------- */
   function blankDraft() {
-    return { id: null, text: "", emoji: "📝", description: "", tag: S.tagF || "", day: S.view === "all" ? todayKey() : S.selDay,
+    return { id: null, text: "", description: "", tag: S.tagF || "", day: S.view === "all" ? todayKey() : S.selDay,
       end: null, time: null, dur: null, repeat: null, priority: 0, status: "open" };
   }
 
   function openSheet(x) {
     S.editId = x ? x.id : null;
     S.draft = x ? {
-      id: x.id, text: x.text, emoji: x.emoji || "📝", description: x.description || "", tag: x.tag || "",
+      id: x.id, text: x.text, description: x.description || "", tag: x.tag || "",
       day: x.dueDate || todayKey(), end: x.endDate || null, time: x.time || null,
       dur: x.durationMin || null, repeat: x.repeat || null, priority: x.priority || 0,
       status: x.status || (x.done ? "done" : "open"),
@@ -781,14 +801,6 @@
 
   function drawSheetPicks() {
     const d = S.draft;
-    const ep = $("emojiPicks"); ep.textContent = "";
-    for (const e of EMOJIS) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "pick" + (d.emoji === e ? " on" : "");
-      b.textContent = e;
-      b.onclick = () => { d.emoji = e; drawSheetPicks(); };
-      ep.append(b);
-    }
     const cp = $("catPicks"); cp.textContent = "";
     const none = document.createElement("button");
     none.type = "button"; none.className = "pick" + (!d.tag ? " on" : "");
@@ -831,7 +843,7 @@
     const text = $("newText").value.trim();
     if (!text) { toast(t("wroteTask")); return; }
     const body = {
-      text, description: $("desc").value.trim(), emoji: d.emoji, category: d.tag || "",
+      text, description: $("desc").value.trim(), category: d.tag || "",
       dueDate: d.day, endDate: d.end, time: d.time, durationMin: d.dur, allDay: false,
       repeat: d.repeat, priority: d.priority, status: d.status, done: d.status === "done",
     };
@@ -1080,12 +1092,12 @@
   };
 
   const CAT_COLORS = ["#7C9CF5", "#E0A458", "#A98BF0", "#7FC8A9", "#E07A7A", "#C4A87F", "#6FC3E0", "#D9A6C8", "#B5C77A", "#8FA0B8"];
-  const CAT_ICONS_PICK = ["📚", "💼", "🛒", "🥛", "🙂", "🧪", "🎯", "📞", "🏃", "💡", "🧾", "🎧", "🏫", "🧘", "☕", "🚀"];
+  const CAT_ICONS_PICK = ICON_KEYS;
 
   function drawCats() {
     const box = $("catList");
     box.innerHTML = "";
-    if (!S.cats.length) { box.innerHTML = '<div class="hint">' + esc(t("noData")) + "</div>"; return; }
+    if (!S.cats.length) { box.innerHTML = '<div class="hint">' + esc(t("catNone")) + "</div>"; return; }
     S.cats.forEach((c, i) => {
       const row = document.createElement("div");
       row.className = "tokRow";
@@ -1136,13 +1148,14 @@
     }
     const ib = $("catIcons");
     ib.innerHTML = "";
-    for (const e of CAT_ICONS_PICK) {
+    for (const k of CAT_ICONS_PICK) {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "pick" + (S.catDraft.icon === e ? " on" : "");
-      b.style.fontFamily = "var(--emoji)";
-      b.textContent = e;
-      b.onclick = () => { S.catDraft.icon = e; drawCatEditor(); };
+      b.className = "pick" + (iconKey(S.catDraft.icon) === k ? " on" : "");
+      b.style.padding = "0 11px";
+      b.setAttribute("aria-label", k);
+      b.innerHTML = iconSvg(k);
+      b.onclick = () => { S.catDraft.icon = k; drawCatEditor(); };
       ib.append(b);
     }
     $("catSave").textContent = S.catEdit ? t("catSaveEdit") : t("catSaveAdd");
@@ -1151,7 +1164,7 @@
 
   function startCatEdit(c) {
     S.catEdit = c.id;
-    S.catDraft = { color: c.color || CAT_COLORS[0], icon: c.icon || "📚" };
+    S.catDraft = { color: c.color || CAT_COLORS[0], icon: iconKey(c.icon) };
     $("catName").value = c.name;
     drawCatEditor();
     drawCats();
@@ -1160,7 +1173,7 @@
 
   $("catCancel").onclick = () => {
     S.catEdit = null;
-    S.catDraft = { color: CAT_COLORS[0], icon: "📚" };
+    S.catDraft = { color: CAT_COLORS[0], icon: "basket" };
     $("catName").value = "";
     drawCatEditor();
   };
@@ -1173,7 +1186,7 @@
       if (S.catEdit) await api("PATCH", "/categories/" + encodeURIComponent(S.catEdit), { name, color: S.catDraft.color, icon: S.catDraft.icon });
       else await api("POST", "/categories", { name, color: S.catDraft.color, icon: S.catDraft.icon });
       S.catEdit = null;
-      S.catDraft = { color: CAT_COLORS[0], icon: "📚" };
+      S.catDraft = { color: CAT_COLORS[0], icon: "basket" };
       $("catName").value = "";
       await load();
       drawCats();
