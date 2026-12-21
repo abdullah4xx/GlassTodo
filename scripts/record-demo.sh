@@ -310,34 +310,38 @@ shot shot-profile.png
 tap text "Home" || true
 sleep 3
 
-# ---------------- Arabic: switch through the app's own setting, then photograph ----------------
-# بنغيّر اللغة من زرار البروفايل نفسه، فالصور بتثبت إن التبديل شغال مش بس إن النصوص متكررة.
-tap text "Profile" || true
-sleep 3
-tap text "العربية" || true
-sleep 6
-shot shot-ar-profile.png
-# القائمة الدائرية بقت عربي: بنفتحها من الزرار اللي في النص
-tap content-desc "افتح القائمة" || tap content-desc "Open menu" || true
-sleep 3
-tap text "الرئيسية" || true
-sleep 4
+# ---------------- Arabic: switch the language, then photograph ----------------
+# التبديل من الـ pref مباشرة: نقرات القائمة الدائرية مش مضمونة في الـ CI،
+# والـ pref هو نفس اللي بيحفظه زرار البروفايل، والتطبيق بيقراه قبل ما يبني الشاشة.
+set_lang() { # $1 = ar | en
+  # profile_prefs مافيهاش غير اللغة (الثيم في todo_prefs)، فبنكتب الملف من الأول
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && printf \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>\n<map>\n    <string name=\\\"lang\\\">$1</string>\n</map>\n\" > shared_prefs/profile_prefs.xml'" >/dev/null 2>&1 || say "lang seed failed"
+}
+# إحداثيات الزرار اللي في نص الشاشة (1080x2400): بيفتح القائمة، وبعدها عناصرها
+FAB_CENTER="540 2024"
+FAB_PLUS="540 1703"
+FAB_PERSON="708 2221"
+
+set_lang ar
+launch >/dev/null 2>&1 || say "WARN: relaunch in Arabic failed"
+sleep 5
 shot shot-ar-home.png
-tap content-desc "افتح القائمة" || tap content-desc "Open menu" || true
+adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
 sleep 3
-tap text "مهمة جديدة" || true
+adb shell input tap $FAB_PERSON >/dev/null 2>&1 || true
+sleep 4
+shot shot-ar-profile.png
+adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
+sleep 3
+adb shell input tap $FAB_PLUS >/dev/null 2>&1 || true
 sleep 4
 shot shot-ar-composer.png
 close_ime
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
-# نرجّعها إنجليزي عشان الباقي يفضل زي ما هو
-tap text "Profile" || true
-sleep 3
-tap text "English" || true
-sleep 5
-tap text "Home" || true
-sleep 3
+set_lang en
+launch >/dev/null 2>&1 || true
+sleep 4
 
 # landscape: the wide layout swaps the bottom bar for a navigation rail and opens a detail pane
 adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
