@@ -171,7 +171,8 @@ PYPICK
 fi
 say "widget preview at: ${PREVIEW_XY:-not found}"
 if [ -n "${PREVIEW_XY:-}" ]; then
-  adb shell input swipe $PREVIEW_XY 540 700 1600 >/dev/null 2>&1 || true
+  # a slow drag: the launcher only starts a drag after the press has been held
+  adb shell input swipe $PREVIEW_XY 540 800 2200 >/dev/null 2>&1 || true
   sleep 5
 fi
 adb shell input keyevent 3 >/dev/null 2>&1 || true
