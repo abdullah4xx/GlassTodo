@@ -266,14 +266,15 @@ adb shell settings put system user_rotation 0 >/dev/null 2>&1
 adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1
 sleep 3
 
-place_widget
-
 # the radial menu, open: the still that shows the five items and the count badge
 tap content-desc "Open menu" || true
 sleep 3
 shot shot-fan.png
 tap content-desc "Close menu" || true
 sleep 2
+
+
+place_widget
 
 # ---------------- the clip ----------------
 adb shell am force-stop $PKG >/dev/null 2>&1

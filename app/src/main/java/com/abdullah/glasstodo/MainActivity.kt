@@ -1,7 +1,9 @@
 package com.abdullah.glasstodo
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
@@ -58,6 +60,10 @@ class MainActivity : ComponentActivity() {
         var detail by remember { mutableStateOf<String?>(null) }
         var profileOpen by remember { mutableIntStateOf(-1) }
         var splash by rememberSaveable { mutableStateOf(true) }
+        // 0 = لسه ما بدأش، 1..4 = خطوات أول تشغيل، 5 = خلص
+        var onboard by remember { mutableIntStateOf(Onboarding.step(ctx)) }
+        var welcomeSeen by remember { mutableStateOf(Onboarding.welcomeSeen(ctx)) }
+        var notifAsk by remember { mutableStateOf(false) }
         var ready by rememberSaveable { mutableStateOf(false) }
         var today by remember { mutableStateOf(LocalDate.now()) }
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -158,11 +164,32 @@ class MainActivity : ComponentActivity() {
 
         AppTheme(theme) {
             val scheme = MaterialTheme.colorScheme
+            if (!signedIn && !welcomeSeen) {
+                fun openWeb() {
+                    runCatching {
+                        startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(TodoRepository.DEFAULT_BASE))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
+                WelcomeScreen(
+                    onSignIn = { Onboarding.markWelcome(ctx); welcomeSeen = true },
+                    onCreateAccount = { openWeb() },
+                    onWeb = { openWeb() },
+                )
+                return@AppTheme
+            }
             if (!signedIn) {
                 SignInScreen(onSignedIn = {
                     signedIn = true
                     items = TodoStore.load(ctx)
                     TodoRepository.sync(ctx.applicationContext) { items = TodoStore.load(ctx) }
+                    if (Onboarding.step(ctx) == 0) {
+                        Onboarding.setStep(ctx, 1)
+                        onboard = 1
+                        composer = true
+                    }
                 })
                 return@AppTheme
             }
@@ -194,6 +221,13 @@ class MainActivity : ComponentActivity() {
                                     onComposingClose = { composer = false },
                                     onCreate = { text, emoji, tag, sched ->
                                         Haptics.confirm(view)
+                                        // أول مهمة في خطوة الترحيب: بعدها بنكمّل الخطوات
+                                        if (onboard == 1) {
+                                            composer = false
+                                            Onboarding.setStep(ctx, 2)
+                                            onboard = 2
+                                            if (!Onboarding.notifAsked(ctx)) notifAsk = true
+                                        }
                                         commit(
                                             listOf(
                                                 Todo(
@@ -284,6 +318,57 @@ class MainActivity : ComponentActivity() {
                     onAdd = { tab = 0; composer = true },
                 )
               }
+            }
+
+            // خطوات أول تشغيل: كل خطوة على الشاشة الحقيقية، وفيها تخطي ظاهر
+            if (!wide) {
+                when (onboard) {
+                    2 -> Box(Modifier.align(Alignment.BottomCenter).padding(24.dp)) {
+                        OnboardTip(
+                            index = 1,
+                            title = "The week strip",
+                            body = "Tap a day to see that day's tasks. Today stays selected unless you move it.",
+                            nextLabel = "Next",
+                            onNext = { Onboarding.setStep(ctx, 3); onboard = 3 },
+                            onSkip = { Onboarding.setStep(ctx, Onboarding.DONE); onboard = Onboarding.DONE },
+                        )
+                    }
+                    3 -> Box(Modifier.align(Alignment.BottomCenter).padding(24.dp)) {
+                        OnboardTip(
+                            index = 2,
+                            title = "Categories",
+                            body = "Group tasks by what they belong to. One tap filters the list; the chip stays until you clear it.",
+                            nextLabel = "Next",
+                            onNext = { Onboarding.setStep(ctx, 4); onboard = 4 },
+                            onSkip = { Onboarding.setStep(ctx, Onboarding.DONE); onboard = Onboarding.DONE },
+                        )
+                    }
+                    4 -> Box(Modifier.align(Alignment.BottomCenter).padding(24.dp)) {
+                        WidgetOfferCard(
+                            onAdd = {
+                                Onboarding.requestWidget(ctx)
+                                Onboarding.setStep(ctx, Onboarding.DONE); onboard = Onboarding.DONE
+                            },
+                            onNotNow = { Onboarding.setStep(ctx, Onboarding.DONE); onboard = Onboarding.DONE },
+                            onSkip = { Onboarding.setStep(ctx, Onboarding.DONE); onboard = Onboarding.DONE },
+                        )
+                    }
+                }
+                if (notifAsk && onboard == Onboarding.DONE) {
+                    Box(Modifier.align(Alignment.BottomCenter).padding(24.dp)) {
+                        NotificationAskCard(
+                            onEnable = {
+                                Onboarding.markNotifAsked(ctx); notifAsk = false
+                                if (Build.VERSION.SDK_INT >= 33) {
+                                    runCatching {
+                                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 41)
+                                    }
+                                }
+                            },
+                            onNotNow = { Onboarding.markNotifAsked(ctx); notifAsk = false },
+                        )
+                    }
+                }
             }
 
             if (splash) SplashOverlay(onReveal = { ready = true }, onDone = { splash = false })
