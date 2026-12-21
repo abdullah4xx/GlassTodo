@@ -159,6 +159,23 @@ shot shot-signin.png
 
 . scripts/seed-tasks.sh
 
+# --- widget click path, checked without the launcher ---
+# الودجت نفسه لسه مش بيتحط على اللانشر في الـ CI، بس الطريق اللي الزرار بيمشيه
+# نقدر نختبره: نفس الـ activity اللي الـ PendingIntent بيفتحها، وبنشوف اللوج.
+widget_click_path() {
+  adb logcat -c >/dev/null 2>&1 || true
+  adb shell am start -W -n $PKG/.AddTodoActivity >/dev/null 2>&1 || say "widget: composer activity did not start"
+  sleep 4
+  shot shot-add-from-widget.png
+  if adb logcat -d -s GlassTodoWidget:I 2>/dev/null | grep -q "AddTodoActivity opened from widget"; then
+    say "widget: the composer activity opened and logged (the + target itself works)"
+  else
+    say "widget: the composer activity started but the log line is missing"
+  fi
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 2
+}
+
 place_widget() {
 adb shell input keyevent 3 >/dev/null 2>&1 || true
 sleep 3
@@ -222,6 +239,7 @@ if [ -f scripts/verify-only ]; then
   seed
   launch || { echo "app did not start after seeding"; exit 1; }
   sleep 6
+  widget_click_path
   place_widget
   bash scripts/verify-bugs.sh || say "verify exited $?"
   ls -la "$OUT"
