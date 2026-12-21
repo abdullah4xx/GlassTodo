@@ -84,8 +84,11 @@ object Tags {
      * الأيقونة بقت مفتاح من الويب مش إيموجي: briefcase, cart, person, book, home,
      * heart, star, flag. أي مفتاح تاني بيرجع للسلة، زي الويب بالظبط.
      */
-    fun icon(tag: String): ImageVector {
-        val key = Categories.items.firstOrNull { it.id == tag }?.icon.orEmpty().lowercase().trim()
+    fun icon(tag: String): ImageVector? {
+        // مهمة من غير تصنيف مالهاش أيقونة خالص: نقطة هادية، مش سلة
+        if (tag.isBlank()) return null
+        val cat = Categories.items.firstOrNull { it.id == tag } ?: return null
+        val key = cat.icon.lowercase().trim()
         return when (key) {
             "briefcase", "work" -> Icons.Outlined.Work
             "cart" -> Icons.Outlined.ShoppingCart
@@ -96,6 +99,7 @@ object Tags {
             "star" -> Icons.Outlined.StarBorder
             "flag" -> Icons.Outlined.Flag
             "bag", "shopping" -> Icons.Outlined.ShoppingBag
+            "basket", "groceries" -> Icons.Outlined.ShoppingBasket
             else -> Icons.Outlined.ShoppingBasket
         }
     }
@@ -247,7 +251,7 @@ fun TagChips(selected: String, onSelect: (String) -> Unit, modifier: Modifier = 
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(Tags.icon(tag), null, Modifier.size(15.dp), tint = if (on) scheme.onSurface else scheme.onSurfaceVariant)
+                Tags.icon(tag)?.let { Icon(it, null, Modifier.size(15.dp), tint = if (on) scheme.onSurface else scheme.onSurfaceVariant) }
                 Text(label, style = MaterialTheme.typography.labelMedium.forText(label), color = if (on) scheme.onSurface else scheme.onSurfaceVariant, maxLines = 1)
             }
         }
@@ -282,7 +286,9 @@ fun TaskCard(
     ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(scheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-                Icon(Tags.icon(t.tag), null, Modifier.size(22.dp), tint = scheme.onSurfaceVariant)
+                val ic = Tags.icon(t.tag)
+                if (ic != null) Icon(ic, null, Modifier.size(22.dp), tint = scheme.onSurfaceVariant)
+                else Box(Modifier.size(10.dp).clip(CircleShape).background(scheme.outline))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 TText(
