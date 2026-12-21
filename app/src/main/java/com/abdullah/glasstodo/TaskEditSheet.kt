@@ -57,6 +57,8 @@ import java.util.Locale
  * (نفس المحتوى بالظبط، [TaskEditPanel]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
+private val DATE_FMT = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH)
+
 @Composable
 fun TaskEditSheet(
     t: Todo,
@@ -108,14 +110,14 @@ fun TaskEditPanel(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TText(
-                "Edit task",
+                stringResource(R.string.edit_title),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge,
                 color = scheme.onSurface,
             )
             if (!inSheet) {
                 IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Outlined.Close, "Close", Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
+                    Icon(Icons.Outlined.Close, stringResource(R.string.edit_close), Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
                 }
             }
         }
@@ -155,19 +157,19 @@ fun TaskEditPanel(
             }
         }
 
-        SectionLabel("Category")
+        SectionLabel(stringResource(R.string.edit_category))
         TagChips(tag, { tag = it })
 
         ScheduleEditor(schedule) { schedule = it }
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TText(
-                "Created " + Instant.ofEpochMilli(if (t.createdAt == 0L) t.updatedAt else t.createdAt)
+                stringResource(R.string.edit_created, DATE_FMT.format(Instant.ofEpochMilli(if (t.createdAt == 0L) t.updatedAt else t.createdAt)))
                     .atZone(ZoneId.systemDefault()).format(fmt),
                 style = MaterialTheme.typography.labelSmall, color = scheme.outline,
             )
             TText(
-                if (t.done) "Done" else "Not done yet",
+                if (t.done) stringResource(R.string.edit_done) else stringResource(R.string.edit_not_done),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (t.done) scheme.onSurfaceVariant else scheme.outline,
                 textDecoration = if (t.done) TextDecoration.LineThrough else null,
@@ -178,11 +180,11 @@ fun TaskEditPanel(
             OutlinedButton(
                 onClick = { onToggle(); onDismiss() },
                 Modifier.weight(1f).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp),
-            ) { Text(if (t.done) "Mark undone" else "Mark done") }
+            ) { Text(if (t.done) stringResource(R.string.edit_mark_undone) else stringResource(R.string.edit_mark_done)) }
             OutlinedButton(
                 onClick = { onDelete(); onDismiss() },
                 Modifier.weight(1f).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp),
-            ) { Text("Delete", color = GtColors.overdue) }
+            ) { Text(stringResource(R.string.edit_delete), color = GtColors.overdue) }
         }
 
         Button(
@@ -191,7 +193,7 @@ fun TaskEditPanel(
             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = scheme.surfaceContainerHigh, contentColor = scheme.onSurface),
-        ) { Text("Save changes") }
+        ) { Text(stringResource(R.string.edit_save)) }
 
         Spacer(Modifier.height(10.dp))
     }
@@ -209,9 +211,9 @@ fun EmptyDetailPane() {
             ) {
                 Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(scheme.outlineVariant))
             }
-            TText("Nothing selected", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+            TText(stringResource(R.string.edit_nothing_selected), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
             TText(
-                "Tap a task to edit it here.",
+                stringResource(R.string.edit_tap_hint),
                 style = MaterialTheme.typography.labelSmall,
                 color = scheme.outline,
             )

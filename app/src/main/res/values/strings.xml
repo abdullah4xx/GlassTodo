@@ -97,4 +97,42 @@
     <string name="composer_no_time">No time</string>
     <string name="composer_set_time">Set time</string>
     <string name="common_ok">OK</string>
+    <!-- تعديل مهمة -->
+    <string name="edit_title">Edit task</string>
+    <string name="edit_close">Close</string>
+    <string name="edit_category">Category</string>
+    <string name="edit_created">Created %1$s</string>
+    <string name="edit_done">Done</string>
+    <string name="edit_not_done">Not done yet</string>
+    <string name="edit_mark_done">Mark done</string>
+    <string name="edit_mark_undone">Mark undone</string>
+    <string name="edit_delete">Delete</string>
+    <string name="edit_save">Save changes</string>
+    <string name="edit_nothing_selected">Nothing selected</string>
+    <string name="edit_tap_hint">Tap a task to edit it here.</string>
+    <!-- الجدولة والتكرار -->
+    <string name="sched_today">Today</string>
+    <string name="sched_tomorrow">Tomorrow</string>
+    <string name="sched_one_day">One day</string>
+    <string name="sched_3_days">3 days</string>
+    <string name="sched_a_week">A week</string>
+    <string name="sched_last_day">Last day</string>
+    <string name="sched_repeat">Repeat</string>
+    <string name="sched_every_day">Every day</string>
+    <string name="sched_n_days">N days</string>
+    <string name="sched_n_days_fmt">%1$d days</string>
+    <string name="sched_chosen_days">Chosen days</string>
+    <string name="sched_from">From</string>
+    <string name="sched_due_date">Due date</string>
+    <string name="sched_starts">Starts</string>
+    <string name="sched_pick_date">Pick date</string>
+    <string name="sched_lasts">Lasts</string>
+    <string name="sched_time">Time</string>
+    <string name="sched_done">Done</string>
+    <string name="sched_none">None</string>
+    <string name="sched_all_day">All day</string>
+    <string name="sched_duration">Duration</string>
+    <string name="sched_no_time">No time</string>
+    <string name="sched_set_time">Set time</string>
+    <string name="sched_how_long">How long?</string>
 </resources>

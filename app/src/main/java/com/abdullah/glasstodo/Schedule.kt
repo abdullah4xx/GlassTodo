@@ -92,9 +92,10 @@ fun modeOf(rule: String?): Int = when {
     else -> MODE_ONCE
 }
 
+@Composable
 private fun dateChipLabel(date: LocalDate, today: LocalDate) = when {
-    date == today -> "Today"
-    date == today.plusDays(1) -> "Tomorrow"
+    date == today -> stringResource(R.string.sched_today)
+    date == today.plusDays(1) -> stringResource(R.string.sched_tomorrow)
     else -> date.pretty()
 }
 
@@ -157,10 +158,10 @@ fun RangeChips(date: LocalDate, endDate: LocalDate?, onEnd: (LocalDate?) -> Unit
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PickChip("One day", !span) { onEnd(null) }
-        PickChip("3 days", span && endDate == date.plusDays(2)) { onEnd(date.plusDays(2)) }
-        PickChip("A week", span && endDate == date.plusDays(6)) { onEnd(date.plusDays(6)) }
-        PickChip(if (span) endDate!!.pretty() else "Last day", span) { pick = true }
+        PickChip(stringResource(R.string.sched_one_day), !span) { onEnd(null) }
+        PickChip(stringResource(R.string.sched_3_days), span && endDate == date.plusDays(2)) { onEnd(date.plusDays(2)) }
+        PickChip(stringResource(R.string.sched_a_week), span && endDate == date.plusDays(6)) { onEnd(date.plusDays(6)) }
+        PickChip(if (span) endDate!!.pretty() else stringResource(R.string.sched_last_day), span) { pick = true }
     }
     if (pick) DayPickerDialog(endDate ?: date.plusDays(1), { pick = false }) { d ->
         onEnd(if (d.isAfter(date)) d else null)
@@ -189,15 +190,15 @@ fun RepeatEditor(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // المهمة الممتدة بتحضر كل يوم بين أول يوم وآخر يوم، فالتكرار مش منطقي معاها
         if (!span) {
-            SectionLabel("Repeat")
+            SectionLabel(stringResource(R.string.sched_repeat))
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                PickChip("One day", mode == MODE_ONCE) { onRepeat(null) }
-                PickChip("Every day", mode == MODE_ALL) { onRepeat(Repeat.ALL) }
-                PickChip("N days", mode == MODE_COUNT) { onRepeat(Repeat.count(Repeat.countOf(repeat) ?: 7)) }
-                PickChip("Chosen days", mode == MODE_DAYS) {
+                PickChip(stringResource(R.string.sched_one_day), mode == MODE_ONCE) { onRepeat(null) }
+                PickChip(stringResource(R.string.sched_every_day), mode == MODE_ALL) { onRepeat(Repeat.ALL) }
+                PickChip(stringResource(R.string.sched_n_days), mode == MODE_COUNT) { onRepeat(Repeat.count(Repeat.countOf(repeat) ?: 7)) }
+                PickChip(stringResource(R.string.sched_chosen_days), mode == MODE_DAYS) {
                     onRepeat(Repeat.days(Repeat.daysOf(repeat).ifEmpty { setOf(today.dayOfWeek.value) }))
                 }
             }
@@ -206,7 +207,7 @@ fun RepeatEditor(
                 val n = Repeat.countOf(repeat) ?: 7
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StepButton(Icons.Outlined.Remove) { onRepeat(Repeat.count(n - 1)) }
-                    TText("$n days", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                    TText(stringResource(R.string.sched_n_days_fmt, n), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                     StepButton(Icons.Outlined.Add) { onRepeat(Repeat.count(n + 1)) }
                 }
             }
@@ -234,14 +235,14 @@ fun RepeatEditor(
             }
         }
 
-        SectionLabel(if (span) "From" else if (mode == MODE_ONCE) "Due date" else "Starts")
+        SectionLabel(if (span) stringResource(R.string.sched_from) else if (mode == MODE_ONCE) stringResource(R.string.sched_due_date) else stringResource(R.string.sched_starts))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            PickChip("Today", date == today) { onDate(today) }
-            PickChip("Tomorrow", date == today.plusDays(1)) { onDate(today.plusDays(1)) }
-            PickChip(if (picked) date.pretty() else "Pick date", picked) { showPicker = true }
+            PickChip(stringResource(R.string.sched_today), date == today) { onDate(today) }
+            PickChip(stringResource(R.string.sched_tomorrow), date == today.plusDays(1)) { onDate(today.plusDays(1)) }
+            PickChip(if (picked) date.pretty() else stringResource(R.string.sched_pick_date), picked) { showPicker = true }
         }
 
-        SectionLabel("Lasts")
+        SectionLabel(stringResource(R.string.sched_lasts))
         RangeChips(date, endDate, onEnd)
     }
 
@@ -260,9 +261,9 @@ fun DayPickerDialog(date: LocalDate, onDismiss: () -> Unit, onSet: (LocalDate) -
             TextButton(onClick = {
                 st.selectedDateMillis?.let { onSet(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
                 onDismiss()
-            }) { Text("OK") }
+            }) { Text(stringResource(R.string.common_ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     ) { DatePicker(state = st) }
 }
 
@@ -275,12 +276,12 @@ fun TimeDialog(initial: String?, onDismiss: () -> Unit, onSet: (String) -> Unit)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        title = { Text("Time") },
+        title = { Text(stringResource(R.string.sched_time)) },
         text = { TimePicker(st) },
         confirmButton = {
-            TextButton(onClick = { onSet("%02d:%02d".format(st.hour, st.minute)); onDismiss() }) { Text("OK") }
+            TextButton(onClick = { onSet("%02d:%02d".format(st.hour, st.minute)); onDismiss() }) { Text(stringResource(R.string.common_ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
@@ -297,9 +298,9 @@ fun RepeatDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        title = { Text("Repeat") },
+        title = { Text(stringResource(R.string.sched_repeat)) },
         text = { RepeatEditor(repeat, date, endDate, onRepeat, onDate, onEnd) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.sched_done)) } },
     )
 }
 
@@ -318,8 +319,8 @@ fun DurationChips(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PickChip("None", durationMin == null && !allDay) { onAllDay(false); onDuration(null) }
-        PickChip("All day", allDay) {
+        PickChip(stringResource(R.string.sched_none), durationMin == null && !allDay) { onAllDay(false); onDuration(null) }
+        PickChip(stringResource(R.string.sched_all_day), allDay) {
             if (allDay) onAllDay(false) else { onAllDay(true); onDuration(null) }
         }
         listOf(15, 30, 45, 60, 90, 120).forEach { m ->
@@ -339,9 +340,9 @@ fun DurationDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        title = { Text("Duration") },
+        title = { Text(stringResource(R.string.sched_duration)) },
         text = { DurationChips(durationMin, allDay, onDuration, onAllDay) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.sched_done)) } },
     )
 }
 
@@ -356,12 +357,12 @@ fun TimeEditor(
 ) {
     var showTime by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel("Time")
+        SectionLabel(stringResource(R.string.sched_time))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            PickChip("No time", time == null) { onTime(null) }
-            PickChip(time ?: "Set time", time != null) { showTime = true }
+            PickChip(stringResource(R.string.sched_no_time), time == null) { onTime(null) }
+            PickChip(time ?: stringResource(R.string.sched_set_time), time != null) { showTime = true }
         }
-        SectionLabel("Duration")
+        SectionLabel(stringResource(R.string.sched_duration))
         DurationChips(durationMin, allDay, onDuration, onAllDay)
     }
     if (showTime) TimeDialog(time, { showTime = false }) { onTime(it) }
@@ -411,13 +412,13 @@ fun ScheduleChips(s: Schedule, on: (Schedule) -> Unit) {
             Icons.Outlined.DateRange,
             if (span) "→ " + s.endDate!!.pretty() else "One day",
         ) { pickRange = true }
-        IconChip(Icons.Outlined.Schedule, s.time ?: "Time") { pickTime = true }
+        IconChip(Icons.Outlined.Schedule, s.time ?: stringResource(R.string.sched_time)) { pickTime = true }
         IconChip(
             Icons.Outlined.Timer,
             when {
-                s.allDay -> "All day"
+                s.allDay -> stringResource(R.string.sched_all_day)
                 s.durationMin != null -> durationLabel(s.durationMin)
-                else -> "Duration"
+                else -> stringResource(R.string.sched_duration)
             },
         ) { pickDuration = true }
         if (!span) IconChip(Icons.Outlined.Repeat, Repeat.label(s.repeat)) { pickRepeat = true }
@@ -442,8 +443,8 @@ fun RangeDialog(date: LocalDate, endDate: LocalDate?, onDismiss: () -> Unit, onE
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        title = { Text("How long?") },
+        title = { Text(stringResource(R.string.sched_how_long)) },
         text = { RangeChips(date, endDate, onEnd) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.sched_done)) } },
     )
 }
