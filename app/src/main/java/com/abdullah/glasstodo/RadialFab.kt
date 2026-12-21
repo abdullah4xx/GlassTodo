@@ -35,7 +35,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -78,13 +80,19 @@ fun RadialFab(
     )
     val progress = remember { List(actions.size) { Animatable(0f) } }
     LaunchedEffect(expanded) {
-        actions.indices.forEach { i ->
-            if (expanded) {
-                // كل عنصر بيسبق اللي بعده، فالفتح بيبان كأنه موجة
-                delay(i * 22L)
-                progress[i].animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow))
-            } else {
-                progress[i].animateTo(0f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium))
+        // كل العناصر بتتحرك في نفس الوقت، وكل واحد متأخر عن اللي قبله شوية.
+        // (لو استنينا واحد ورا التاني، آخر عنصر بيوصل بعد ما القائمة تكون اتقفلت.)
+        coroutineScope {
+            actions.indices.forEach { i ->
+                launch {
+                    if (expanded) {
+                        delay(i * 22L)
+                        progress[i].animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow))
+                    } else {
+                        delay(i * 12L)
+                        progress[i].animateTo(0f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium))
+                    }
+                }
             }
         }
     }
@@ -105,16 +113,21 @@ fun RadialFab(
                     Modifier
                         .offset(x = dx.dp, y = dy.dp)
                         .size(itemSize)
-                        .alpha(p.coerceIn(0f, 1f))
-                        .clip(CircleShape)
-                        .background(scheme.surfaceContainerHigh)
-                        .tapScale {
-                            onToggle(false)
-                            action.onClick()
-                        },
-                    contentAlignment = Alignment.Center,
+                        .alpha(p.coerceIn(0f, 1f)),
                 ) {
-                    Icon(action.icon, action.label, Modifier.size(20.dp), tint = scheme.onSurface)
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(scheme.surfaceContainerHigh)
+                            .tapScale {
+                                onToggle(false)
+                                action.onClick()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(action.icon, action.label, Modifier.size(20.dp), tint = scheme.onSurface)
+                    }
                     if (action.badge && openCount > 0) {
                         Box(
                             Modifier
