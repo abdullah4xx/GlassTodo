@@ -1,44 +1,146 @@
-/* GlassTodo web app */
+/* GlassTodo — web app. Every string lives in STR (ar + en). */
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const LS = { theme: "gt_theme" };
-  const EMOJIS = ["📘","💼","🛒","🥛","📞","🛠","📚","🏃","💡","✉️","🎯","🧪","🎬","🧹","💊","🍳"];
-  const CAT_COLORS = ["#7C9CF5","#E0A458","#A98BF0","#7FC8A9","#E07A7A","#C4A87F","#6FC3E0","#D9A6C8","#B5C77A","#8FA0B8"];
-  const DURS = [[null,"بدون"],[15,"15 د"],[30,"30 د"],[45,"45 د"],[60,"ساعة"],[90,"ساعة ونص"],[120,"ساعتين"]];
-  const REPEATS = [[null,"مرة واحدة"],["daily","كل يوم"],["weekly:1,3,5","أيام محددة"],["weekly:6","كل أسبوع"],["monthly:1","كل شهر"]];
-  const PRIO_LABEL = ["عادية","منخفضة","مهمة","عاجلة"];
+  "use strict";
 
-  const S = {
-    user: null,
-    todos: [], cats: [], view: "today", selDay: dkey(new Date()), tagF: "", q: "",
-    bulk: false, sel: new Set(), editId: null, draft: null, timer: null,
-    calMonth: new Date(), stats: null, tokens: [], hooks: [], catEdit: null, catDraft: { color: CAT_COLORS[0], icon: "📚" },
+  const $ = (id) => document.getElementById(id);
+  const base = () => location.origin;
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const dkey = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const addDays = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+  const todayKey = () => dkey(new Date());
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
+    : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); }));
+
+  /* ---------------- strings ---------------- */
+  const STR = {
+    ar: {
+      dir: "rtl", locale: "ar-EG-u-nu-latn",
+      appName: "GlassTodo",
+      signInTitle: "سجّل دخولك", signInSub: "ادخل باسم المستخدم وكلمة السر بتوعك.",
+      signUpTitle: "اعمل حساب جديد", signUpSub: "اختار اسم مستخدم وكلمة سر، واكتب كود الدعوة. كل حساب ليه مهامه لوحده.",
+      username: "اسم المستخدم", password: "كلمة السر", displayName: "الاسم (اختياري)", invite: "كود الدعوة",
+      signIn: "دخول", signUp: "اعمل الحساب", toSignUp: "معنديش حساب — أعمل حساب جديد", toSignIn: "عندي حساب — دخول",
+      errEmpty: "اكتب اسم المستخدم وكلمة السر", errWeak: "كلمة السر لازم ٨ حروف على الأقل",
+      errInvite: "اكتب كود الدعوة", network: "مش قادر أوصل للسيرفر، اتأكد من النت",
+      genericErr: "مش نافع، جرّب تاني", sessionEnded: "الجلسة انتهت، سجّل دخول تاني",
+      username_taken: "الاسم ده محجوز، جرّب غيره",
+      bad_username: "اسم المستخدم حروف إنجليزي أو أرقام أو . _ - من ٣ لـ ٣٢ حرف",
+      weak_password: "كلمة السر لازم ٨ حروف على الأقل",
+      invalid_credentials: "اسم المستخدم أو كلمة السر غلط",
+      too_many_attempts: "محاولات كتير غلط — استنى ربع ساعة وجرّب تاني",
+      invite_required: "اكتب كود الدعوة", invite_invalid: "كود الدعوة غلط", signup_closed: "التسجيل مقفول دلوقتي",
+      today: "اليوم", all: "كل المهام", calendar: "التقويم", stats: "الإحصائيات", activity: "النشاط", profile: "حسابي",
+      hello: "أهلاً", helloName: "أهلاً {n}",
+      heroToday: "عندك {n} مهمة النهاردة", heroOne: "عندك مهمة واحدة النهاردة", heroNone: "مفيش مهام النهاردة",
+      heroLate: "و{n} متأخرة", heroDone: "{n} خلصت النهاردة",
+      tasks: "مهام", open: "مفتوحة", doneSection: "خلصت", showDone: "اعرض", hideDone: "اخفي",
+      allTasks: "كل المهام", empty: "مفيش حجر هنا", emptyList: "مفيش مهام هنا — اضغط + وزوّد واحدة",
+      search: "دوّر على مهمة", searchEmpty: "مفيش نتايج",
+      addTask: "مهمة جديدة", editTask: "تعديل المهمة", save: "حفظ", cancel: "إلغاء", delete: "حذف المهمة",
+      taskTitle: "اسم المهمة", notes: "ملاحظات (اختياري)",
+      day: "اليوم", time: "الساعة", duration: "المدة", repeat: "التكرار", priority: "الأولوية", category: "التصنيف",
+      durNone: "بدون", repOnce: "مرة واحدة", repDaily: "كل يوم", repWeekly: "كل أسبوع", repMonthly: "كل شهر",
+      prio0: "عادية", prio1: "منخفضة", prio2: "مهمة", prio3: "عاجلة",
+      noCat: "بدون تصنيف", allCats: "الكل",
+      wroteTask: "اكتب اسم المهمة", added: "اتضافت", edited: "اتعدّلت", delFailed: "الحذف ماتمش، جرّب تاني",
+      toggleFailed: "التعديل ماتحفظش، جرّب تاني", deleted: "اتحذفت", confirmDelete: "تحذف المهمة دي؟",
+      todayShort: "النهاردة", tomorrow: "بكرة", yesterday: "امبارح", late: "متأخرة",
+      language: "اللغة", arabic: "عربي", english: "English",
+      account: "الحساب", changePassword: "غيّر كلمة السر", currentPass: "كلمة السر الحالية", newPass: "كلمة السر الجديدة",
+      passHint: "تغيير كلمة السر بيلغي كل التوكنات، والتطبيق هيسألك تدخل تاني.",
+      passChanged: "اتغيرت ✓", passWrong: "كلمة السر الحالية غلط", passShort: "كلمة السر الجديدة لازم ٨ حروف",
+      inviteSection: "كود الدعوة", inviteHint: "أي حد بيعمل حساب جديد لازم يكتب الكود ده. غيّره وقت ما تحب، والقديم بيبطل على طول.",
+      newCode: "كود جديد", changeCode: "غيّر الكود", codeShort: "الكود ٦ حروف أو أكتر", codeChanged: "اتغير ✓",
+      notifications: "الإشعارات", pushHint: "إشعارات الويب بتوصل وأنت مش فاتح الصفحة. على الآيفون لازم تضيف الصفحة للشاشة الرئيسية الأول.",
+      pushOn: "الإشعارات شغالة — اقفلها", pushOff: "شغّل الإشعارات", pushNo: "المتصفح ده مش بيدعم الإشعارات",
+      pushDenied: "المتصفح رافض الإشعارات — فعّلها من إعدادات الموقع",
+      tokens: "التوكنات الشخصية", tokHint: "توكن لحسابك انت بس، تقدر تلغيه في أي وقت. القيمة بتظهر مرة واحدة.",
+      tokName: "اسم التوكن", tokCreate: "اعمل توكن", tokRevoke: "إلغاء", tokNone: "مفيش توكنات لسه.",
+      tokMade: "التوكن: {t}", tokCopy: "انسخه دلوقتي — مش هيظهر تاني",
+      signOut: "تسجيل الخروج",
+      statsAll: "كل المهام", statsOpen: "مفتوحة", statsDone: "منجزة", statsStreak: "سلسلة إنجاز",
+      days: "يوم", week7: "آخر ٧ أيام", byCat: "بالتصنيف", noData: "مفيش بيانات لسه",
+      actEmpty: "مفيش نشاط لسه.",
+      actCreated: "أضاف مهمة", actUpdated: "عدّل مهمة", actCompleted: "خلّص مهمة", actDeleted: "مسح مهمة",
+      subtasks: "خطوات", add: "إضافة", attachments: "المرفقات", upload: "ارفع ملف",
+      del: "حذف", cats: "التصنيفات", catsHint: "التصنيفات بتظهر كشرايط فوق المهام. امسح تصنيف ومهامه بتفضل زي ما هي.", catName: "اسم التصنيف", catAdd: "أضف",
+      attBig: "الملف أكبر من ١ ميجا", subEmpty: "مفيش خطوات",
+      actCategory: "تصنيف", actToken: "توكن", actImport: "استورد بيانات", actAttach: "مرفق", actBulk: "تعديل جماعي",
+    },
+    en: {
+      dir: "ltr", locale: "en-GB",
+      appName: "GlassTodo",
+      signInTitle: "Sign in", signInSub: "Use your username and password.",
+      signUpTitle: "Create an account", signUpSub: "Pick a username and password, and enter your invite code. Each account keeps its own tasks.",
+      username: "Username", password: "Password", displayName: "Name (optional)", invite: "Invite code",
+      signIn: "Sign in", signUp: "Create account", toSignUp: "No account — create one", toSignIn: "I have an account — sign in",
+      errEmpty: "Enter your username and password", errWeak: "Password must be at least 8 characters",
+      errInvite: "Enter the invite code", network: "Can't reach the server. Check your connection.",
+      genericErr: "That didn't work. Try again.", sessionEnded: "Your session ended. Sign in again.",
+      username_taken: "That username is taken", bad_username: "Use 3–32 letters, numbers, or . _ -",
+      weak_password: "Password must be at least 8 characters", invalid_credentials: "Wrong username or password",
+      too_many_attempts: "Too many tries. Wait 15 minutes.",
+      invite_required: "Enter the invite code", invite_invalid: "That invite code is wrong", signup_closed: "Sign-ups are closed right now",
+      today: "Today", all: "All tasks", calendar: "Calendar", stats: "Stats", activity: "Activity", profile: "Profile",
+      hello: "Hello", helloName: "Hello, {n}",
+      heroToday: "{n} tasks today", heroOne: "One task today", heroNone: "Nothing due today",
+      heroLate: "{n} overdue", heroDone: "{n} done today",
+      tasks: "Tasks", open: "open", doneSection: "Done", showDone: "Show", hideDone: "Hide",
+      allTasks: "All tasks", empty: "Nothing here", emptyList: "No tasks here — tap + to add one",
+      search: "Search tasks", searchEmpty: "No matches",
+      addTask: "New task", editTask: "Edit task", save: "Save", cancel: "Cancel", delete: "Delete task",
+      taskTitle: "Task name", notes: "Notes (optional)",
+      day: "Day", time: "Time", duration: "Duration", repeat: "Repeat", priority: "Priority", category: "Category",
+      durNone: "None", repOnce: "Once", repDaily: "Daily", repWeekly: "Weekly", repMonthly: "Monthly",
+      prio0: "Normal", prio1: "Low", prio2: "Important", prio3: "Urgent",
+      noCat: "No category", allCats: "All",
+      wroteTask: "Name the task first", added: "Added", edited: "Saved", delFailed: "Delete failed. Try again.",
+      toggleFailed: "Couldn't save. Try again.", deleted: "Deleted", confirmDelete: "Delete this task?",
+      todayShort: "Today", tomorrow: "Tomorrow", yesterday: "Yesterday", late: "Overdue",
+      language: "Language", arabic: "عربي", english: "English",
+      account: "Account", changePassword: "Change password", currentPass: "Current password", newPass: "New password",
+      passHint: "Changing your password signs out other sessions and revokes every token. The app will ask you to sign in again.",
+      passChanged: "Changed ✓", passWrong: "Current password is wrong", passShort: "New password must be at least 8 characters",
+      inviteSection: "Invite code", inviteHint: "Anyone creating an account needs this code. Change it whenever you like; the old one stops working immediately.",
+      newCode: "New code", changeCode: "Change code", codeShort: "Use at least 6 characters", codeChanged: "Changed ✓",
+      notifications: "Notifications", pushHint: "Web notifications arrive while the page is closed. On iPhone, add the page to your home screen first.",
+      pushOn: "Notifications are on — turn off", pushOff: "Turn on notifications", pushNo: "This browser doesn't support notifications",
+      pushDenied: "Notifications are blocked — allow them in site settings",
+      tokens: "Personal tokens", tokHint: "A token for your account only. Revoke it any time. The value shows once.",
+      tokName: "Token name", tokCreate: "Create token", tokRevoke: "Revoke", tokNone: "No tokens yet.",
+      tokMade: "Token: {t}", tokCopy: "Copy it now — it won't show again",
+      signOut: "Sign out",
+      statsAll: "All tasks", statsOpen: "Open", statsDone: "Done", statsStreak: "Streak",
+      days: "days", week7: "Last 7 days", byCat: "By category", noData: "No data yet",
+      actEmpty: "No activity yet.",
+      actCreated: "added a task", actUpdated: "edited a task", actCompleted: "completed a task", actDeleted: "deleted a task",
+      subtasks: "Steps", add: "Add", attachments: "Attachments", upload: "Upload file",
+      del: "Delete", cats: "Categories", catsHint: "Categories show up as chips above your tasks. Deleting one keeps its tasks.", catName: "Category name", catAdd: "Add",
+      attBig: "That file is over 1 MB", subEmpty: "No steps yet",
+      actCategory: "category", actToken: "token", actImport: "imported data", actAttach: "attachment", actBulk: "bulk edit",
+    },
   };
 
-  const base = () => location.origin;
-  const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
-    : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==="x"?r:(r&3|8)).toString(16); }));
-  const icon = (d) => '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  const durLabel = (m) => !m || m <= 0 ? "" : (m < 60 ? m + " د" : (m % 60 ? (m / 60 | 0) + " س " + (m % 60) + " د" : (m / 60) + " س"));
-  const fmtDay = (k) => new Date(k + "T12:00:00").toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "short", year: "numeric" });
-  function dkey(d) { return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
-  const addDays = (n) => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() + n); return d; };
-  const todayKey = () => dkey(new Date());
-  const cat = (id) => S.cats.find(c => c.id === id) || null;
-  const catName = (id) => (cat(id) || {}).name || "";
-  const catColor = (id) => (cat(id) || {}).color || "#8E8B84";
+  let LANG = localStorage.getItem("gt_lang") === "en" ? "en" : "ar";
+  const AR_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+  const num = (v) => LANG === "ar" ? String(v).replace(/[0-9]/g, (d) => AR_DIGITS[+d]) : String(v);
+  const t = (k, vars) => {
+    let s = (STR[LANG][k] != null ? STR[LANG][k] : STR.ar[k]) || k;
+    if (vars) for (const kk in vars) s = s.replace("{" + kk + "}", vars[kk]);
+    return s;
+  };
 
-  function toast(msg) {
-    const t = $("toast"); t.firstElementChild.textContent = msg; t.classList.remove("hidden");
-    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add("hidden"), 2400);
-  }
-  function setStatus(msg, bad) { const s = $("status"); s.textContent = msg || ""; s.className = "status" + (bad ? " err" : ""); }
+  /* ---------------- state ---------------- */
+  const EMOJIS = ["📘", "💼", "🛒", "🥛", "📞", "🛠", "📚", "🏃", "💡", "✉️", "🎯", "🧪", "🎬", "🧹", "💊", "🍳", "📝"];
+  const S = {
+    user: null, todos: [], cats: [], view: "today", selDay: todayKey(), tagF: "", q: "",
+    editId: null, draft: null, timer: null, calMonth: new Date(), stats: null, tokens: [], pushSub: null,
+    showDone: false,
+  };
 
   async function api(method, path, body) {
     const res = await fetch(base() + path, {
-      method,
-      credentials: "same-origin",
+      method, credentials: "same-origin",
       headers: body ? { "Content-Type": "application/json" } : {},
       body: body ? JSON.stringify(body) : undefined,
     });
@@ -52,867 +154,743 @@
     return res.json();
   }
 
-  function show(on) {
-    $("login").classList.toggle("hidden", on);
-    $("shell").classList.toggle("hidden", !on);
-    $("fab").classList.toggle("hidden", !on);
+  function toast(msg) {
+    const old = document.querySelector(".toast"); if (old) old.remove();
+    const d = document.createElement("div");
+    d.className = "toast"; d.textContent = msg;
+    document.body.append(d);
+    setTimeout(() => d.remove(), 2600);
   }
+
+  /* ---------------- language ---------------- */
+  function applyLang(l, rerender) {
+    LANG = l === "en" ? "en" : "ar";
+    localStorage.setItem("gt_lang", LANG);
+    const html = document.documentElement;
+    html.lang = LANG; html.dir = STR[LANG].dir;
+    document.title = t("appName");
+    document.querySelectorAll("[data-i]").forEach((el) => { el.textContent = t(el.dataset.i); });
+    document.querySelectorAll("#langSeg button, #authLang button").forEach((b) => b.classList.toggle("on", b.dataset.lang === LANG));
+    $("newText").placeholder = t("taskTitle");
+    $("desc").placeholder = t("notes");
+    $("tokName").placeholder = t("tokName");
+    $("inviteNew").placeholder = t("newCode");
+    $("curPass").placeholder = t("currentPass");
+    $("newPass").placeholder = t("newPass");
+    $("search").placeholder = t("search");
+    $("subInput").placeholder = t("subtasks");
+    $("subAdd").textContent = t("add");
+    $("attAdd").textContent = t("upload");
+    $("lblCats").textContent = t("cats");
+    $("catsHint").textContent = t("catsHint");
+    $("catName").placeholder = t("catName");
+    $("catAdd").textContent = t("catAdd");
+    $("signOut").textContent = t("signOut");
+    $("lblLanguage").textContent = t("language");
+    $("lblAccount").textContent = t("account");
+    $("lblInvite").textContent = t("inviteSection");
+    $("lblNotify").textContent = t("notifications");
+    $("lblTokens").textContent = t("tokens");
+    $("passHint").textContent = t("passHint");
+    $("inviteHint").textContent = t("inviteHint");
+    $("pushHint").textContent = t("pushHint");
+    $("tokHint").textContent = t("tokHint");
+    if (S.user) { pushState(); if (S.view === "profile") loadTokens(); }
+    $("sheetCancel").textContent = t("cancel");
+    $("sheetSave").textContent = t("save");
+    $("sheetDelete").textContent = t("delete");
+    $("chPass").textContent = t("changePassword");
+    $("inviteSave").textContent = t("changeCode");
+    $("tokCreate").textContent = t("tokCreate");
+    if (rerender !== false) {
+      setAuthMode(authMode);
+      if (S.user) { renderAll(); if (S.view === "stats") loadStats(); if (S.view === "activity") loadActivity(); }
+    }
+  }
+  document.querySelectorAll("#langSeg button, #authLang button").forEach((b) => {
+    b.onclick = () => applyLang(b.dataset.lang);
+  });
+
+  /* ---------------- auth ---------------- */
+  let authMode = "login";
+  function setAuthMode(m) {
+    authMode = m;
+    $("authTitle").textContent = m === "signup" ? t("signUpTitle") : t("signInTitle");
+    $("authSub").textContent = m === "signup" ? t("signUpSub") : t("signInSub");
+    $("inviteWrap").classList.toggle("hidden", m !== "signup");
+    $("nameWrap").classList.toggle("hidden", m !== "signup");
+    $("authGo").textContent = m === "signup" ? t("signUp") : t("signIn");
+    $("authSwitch").textContent = m === "signup" ? t("toSignIn") : t("toSignUp");
+    $("password").setAttribute("autocomplete", m === "signup" ? "new-password" : "current-password");
+    $("authErr").textContent = "";
+  }
+
+  function showApp(on) {
+    $("auth").classList.toggle("hidden", on);
+    $("app").classList.toggle("hidden", !on);
+  }
+
   async function logout(expired) {
     try { await fetch(base() + "/auth/logout", { method: "POST", credentials: "same-origin" }); } catch {}
     S.user = null; S.todos = []; S.cats = []; clearInterval(S.timer);
-    show(false); setAuthMode("login");
-    setStatus(expired ? "الجلسة انتهت، سجّل دخول تاني" : "", !!expired);
+    showApp(false); setAuthMode("login");
+    if (expired) $("authErr").textContent = t("sessionEnded");
   }
 
-  /* ---------- التنقل بين الصفحات ---------- */
+  $("eye").onclick = () => {
+    const p = $("password");
+    p.type = p.type === "password" ? "text" : "password";
+  };
 
-  const VIEWS = ["today","all","calendar","stats","activity","settings"];
+  $("authSwitch").onclick = () => setAuthMode(authMode === "signup" ? "login" : "signup");
+
+  $("authForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const username = $("username").value.trim();
+    const password = $("password").value;
+    const err = $("authErr"); err.textContent = "";
+    if (!username || !password) { err.textContent = t("errEmpty"); return; }
+    if (authMode === "signup" && password.length < 8) { err.textContent = t("errWeak"); return; }
+    const invite = $("invite").value.trim();
+    if (authMode === "signup" && !invite) { err.textContent = t("errInvite"); return; }
+    const btn = $("authGo"); btn.disabled = true;
+    try {
+      const body = { username, password, displayName: $("displayName").value.trim() };
+      if (authMode === "signup") body.invite = invite;
+      const res = await fetch(base() + "/auth/" + (authMode === "signup" ? "signup" : "login"), {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) { err.textContent = (j && j.error && t(j.error)) || t("genericErr"); return; }
+      S.user = j.user;
+      $("password").value = ""; $("displayName").value = ""; $("invite").value = "";
+      start();
+    } catch { err.textContent = t("network"); }
+    finally { btn.disabled = false; }
+  };
+
+  /* ---------------- navigation ---------------- */
+  const VIEWS = ["today", "all", "calendar", "stats", "activity", "profile"];
   function setView(v) {
-    S.view = v; S.bulk = false; S.sel.clear();
-    for (const id of ["vToday","vCalendar","vStats","vActivity","vSettings"]) {
-      const el = $(id);
-      if (el) el.classList.toggle("hidden", id !== "v" + v.charAt(0).toUpperCase() + v.slice(1));
-    }
-    $("vToday").classList.toggle("hidden", v !== "today" && v !== "all");
-    document.querySelectorAll(".navbtn").forEach(b => b.classList.toggle("on", b.dataset.view === v));
-    document.querySelectorAll(".sideLink").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+    S.view = v;
+    VIEWS.forEach((x) => $("view-" + x).classList.toggle("hidden", x !== v));
+    document.querySelectorAll(".navi").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+    $("fab").classList.toggle("hidden", v === "profile");
     if (v === "stats") loadStats();
     if (v === "activity") loadActivity();
-    if (v === "settings") loadSettings();
     if (v === "calendar") renderCalendar();
+    if (v === "profile") loadProfile();
     if (v === "today" || v === "all") renderList();
   }
+  document.querySelectorAll(".navi").forEach((b) => { b.onclick = () => setView(b.dataset.view); });
+  $("profileBtn").onclick = () => setView("profile");
+  $("avatarBtn").onclick = () => setView("profile");
+  $("searchBtn").onclick = () => { setView("all"); setTimeout(() => $("search").focus(), 50); };
 
-  /* ---------- تحميل البيانات ---------- */
-
+  /* ---------------- data ---------------- */
   async function load() {
     try {
       const [todos, cats] = await Promise.all([api("GET", "/todos?include_deleted=0&with=subtasks"), api("GET", "/categories")]);
       S.todos = Array.isArray(todos) ? todos : [];
       S.cats = Array.isArray(cats) ? cats : [];
-      setStatus("");
       renderAll();
     } catch (e) {
-      if (e.message !== "unauthorized") setStatus("مش قادر أوصل للسيرفر، اتأكد من النت والرابط", true);
+      if (e.message !== "unauthorized") toast(t("network"));
     }
   }
 
-  function renderAll() { renderList(); renderSideCats(); if (S.view === "calendar") renderCalendar(); }
+  function renderAll() {
+    renderHeader();
+    renderList();
+    if (S.view === "calendar") renderCalendar();
+  }
 
-  /* ---------- قائمة المهام (اليوم / الكل) ---------- */
+  function renderHeader() {
+    const name = (S.user && (S.user.displayName || S.user.username)) || "";
+    const first = name.trim().split(/\s+/)[0] || "";
+    $("greet").textContent = first ? t("helloName", { n: first }) : t("hello");
+    const d = new Date();
+    $("dateLine").textContent = d.toLocaleDateString(STR[LANG].locale, { weekday: "long", day: "numeric", month: "long" });
+    const initials = first ? first.slice(0, 2).toUpperCase() : "GT";
+    $("avatarBtn").textContent = initials;
+    $("profAv").textContent = initials;
+    $("profName").textContent = name || "—";
+    $("profUser").textContent = S.user ? "@" + S.user.username : "";
+  }
 
-  function chipsHtml(el, sel, onPick) {
+  const isOpen = (x) => !x.done && x.status !== "done" && !x.deleted;
+  const catName = (id) => { const c = S.cats.find((x) => x.id === id); return c ? c.name : ""; };
+  const catIcon = (id) => { const c = S.cats.find((x) => x.id === id); return c && c.icon ? c.icon : ""; };
+
+  function covers(x, day) {
+    const start = x.dueDate || todayKey();
+    return start === day || (!!x.endDate && start <= day && day <= x.endDate);
+  }
+
+  function dueLabel(x) {
+    const k = x.dueDate || todayKey();
+    const today = todayKey();
+    const tomorrow = dkey(addDays(1));
+    const yest = dkey(addDays(-1));
+    let label = k === today ? t("todayShort") : k === tomorrow ? t("tomorrow") : k === yest ? t("yesterday")
+      : new Date(k + "T12:00:00").toLocaleDateString(STR[LANG].locale, { day: "numeric", month: "short" });
+    if (x.time) label += " · " + x.time;
+    return label;
+  }
+  const isLate = (x) => isOpen(x) && (x.dueDate || todayKey()) < todayKey();
+
+  function cardHtml(x) {
+    const emoji = x.emoji || catIcon(x.tag) || "📝";
+    const tag = catName(x.tag);
+    const meta = [tag, dueLabel(x)].filter(Boolean).join(" · ");
+    return '<div class="card' + (x.done ? " done" : "") + '" role="button" tabindex="0" aria-label="' + esc(x.text) + '" data-id="' + esc(x.id) + '">' +
+      '<div class="tile">' + esc(emoji) + "</div>" +
+      '<div class="body"><div class="title">' + esc(x.text) + '</div><div class="meta"><div class="m">' + esc(meta) + "</div>" +
+      (isLate(x) ? '<div class="cd late">' + esc(t("late")) + "</div>" : "") +
+      '</div></div><button class="check' + (x.done ? " on" : "") + '" data-check="' + esc(x.id) + '" type="button">' +
+      (x.done ? '<svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>' : "") + "</button></div>";
+  }
+
+  function wireCards(container) {
+    container.querySelectorAll("[data-check]").forEach((b) => {
+      b.onclick = (e) => { e.stopPropagation(); const x = S.todos.find((y) => y.id === b.dataset.check); if (x) toggleTodo(x); };
+    });
+    container.querySelectorAll(".card").forEach((c) => {
+      const open = () => { const x = S.todos.find((y) => y.id === c.dataset.id); if (x) openSheet(x); };
+      c.onclick = open;
+      c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+    });
+  }
+
+  function chipsHtml(el, onPick) {
     el.textContent = "";
-    const all = document.createElement("button"); all.type = "button";
-    all.className = "chip" + (sel === "" ? " s" : ""); all.textContent = "الكل";
-    all.onclick = () => onPick(""); el.append(all);
-    for (const c of S.cats) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (sel === c.id ? " s" : "");
-      b.innerHTML = '<i class="dot" style="background:' + esc(c.color) + '"></i>' + (c.icon ? esc(c.icon) + " " : "") + esc(c.name);
-      b.onclick = () => onPick(sel === c.id ? "" : c.id); el.append(b);
-    }
-  }
-
-  function covers(t, day) {
-    const start = t.dueDate || todayKey();
-    return start === day || (!!t.endDate && start <= day && day <= t.endDate);
-  }
-
-  function renderSideCats() {
-    const st = $("sideTags"); if (!st) return;
-    st.textContent = "";
-    const live = S.todos.filter(t => !t.deleted && !t.done);
-    const counts = {};
-    for (const t of live) if (t.tag) counts[t.tag] = (counts[t.tag] || 0) + 1;
-    const rows = [["", "كل التصنيفات", "#8E8B84", ""], ...S.cats.map(c => [c.id, c.name, c.color, c.icon])];
-    for (const [k, label, color, ic] of rows) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "tagbtn" + (S.tagF === k ? " on" : "");
-      b.innerHTML = '<i class="dot" style="background:' + esc(color) + '"></i><span>' + esc(label) + '</span><i>' + (k ? (counts[k] || 0) : live.length) + '</i>';
-      b.onclick = () => { S.tagF = k; if (S.view !== "today" && S.view !== "all") setView("all"); else renderList(); };
-      st.append(b);
-    }
+    const mk = (id, label, dot) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip" + (S.tagF === id ? " on" : "");
+      b.textContent = label;
+      b.onclick = () => { S.tagF = S.tagF === id ? "" : id; onPick(); };
+      el.append(b);
+    };
+    mk("", t("allCats"), false);
+    for (const c of S.cats) mk(c.id, (c.icon ? c.icon + " " : "") + c.name, true);
   }
 
   function renderList() {
+    renderHeader();
     const all = S.view === "all";
+    const listEl = $(all ? "cardsAll" : "cards");
+    const doneEl = $(all ? "doneWrapAll" : "doneWrap");
+    chipsHtml($(all ? "chipsAll" : "chips"), renderList);
+
     const wk = $("week");
     if (wk) {
       wk.textContent = "";
       const wide = window.matchMedia("(min-width:980px)").matches;
-      const from = wide ? -3 : -2, to = wide ? 4 : 12;
+      const from = wide ? -3 : -1, to = from + 7;
       for (let i = from; i < to; i++) {
         const d = addDays(i), k = dkey(d);
-        const b = document.createElement("button"); b.type = "button"; b.className = "day" + (!all && k === S.selDay ? " a" : "");
-        b.innerHTML = "<small>" + d.toLocaleDateString("ar-EG", { weekday: "short" }) + "</small><b>" + String(d.getDate()).padStart(2, "0") + "</b>";
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "day" + (!all && k === S.selDay ? " on" : "");
+        const cnt = S.todos.filter((x) => isOpen(x) && covers(x, k)).length;
+        b.innerHTML = '<div class="dow">' + d.toLocaleDateString(STR[LANG].locale, { weekday: "short" }) + '</div><div class="num">' + num(d.getDate()) + "</div>" +
+          (cnt ? '<div class="pip"></div>' : "");
         b.onclick = () => { S.selDay = k; setView("today"); };
         wk.append(b);
       }
     }
-    const today = todayKey();
-    const live = S.todos.filter(t => !t.deleted);
-    const dayItems = all ? live : live.filter(t => covers(t, S.selDay));
-    const q = S.q.toLowerCase();
-    const shown = dayItems
-      .filter(t => (!S.tagF || t.tag === S.tagF) && (!q || (t.text + " " + (t.description || "")).toLowerCase().includes(q)))
-      .sort((a, b) => (a.done - b.done) || (b.priority - a.priority) || (b.createdAt - a.createdAt));
 
-    $("secTitle").textContent = all ? "كل المهام" : "مهامي";
-    $("viewAll").textContent = all ? "اليوم بس" : "عرض الكل";
-    chipsHtml($("chips"), S.tagF, (k) => { S.tagF = k; renderList(); renderSideCats(); });
-
-    const ul = $("list"); ul.textContent = "";
-    for (const t of shown) {
-      const li = document.createElement("li"); li.className = (t.done ? "done" : "") + (S.sel.has(t.id) ? " sel" : "");
-      if (S.bulk) {
-        const pick = document.createElement("div"); pick.className = "pick" + (S.sel.has(t.id) ? " on" : ""); pick.textContent = S.sel.has(t.id) ? "✓" : "";
-        pick.onclick = (e) => { e.stopPropagation(); S.sel.has(t.id) ? S.sel.delete(t.id) : S.sel.add(t.id); renderList(); renderBulk(); };
-        li.append(pick);
-      }
-      const tile = document.createElement("div"); tile.className = "tile"; tile.textContent = t.emoji || "📝";
-      const ct = document.createElement("div"); ct.className = "ct";
-      const title = document.createElement("span"); title.textContent = t.text; ct.append(title);
-      if (t.priority > 0) {
-        const p = document.createElement("span"); p.className = "prioTag" + (t.priority === 2 ? " p2" : t.priority === 1 ? " p1" : "");
-        p.textContent = PRIO_LABEL[t.priority]; ct.append(p);
-      }
-      if (t.tag && cat(t.tag)) {
-        const d = document.createElement("i"); d.className = "dot"; d.style.background = catColor(t.tag); d.style.display = "inline-block"; d.style.marginInlineStart = "6px"; ct.append(d);
-      }
-      if (t.description) {
-        const dd = document.createElement("div"); dd.className = "muted"; dd.style.marginTop = "2px";
-        dd.textContent = t.description.length > 80 ? t.description.slice(0, 80) + "…" : t.description; ct.append(dd);
-      }
-      const dt = document.createElement("div"); dt.className = "dt";
-      const showDate = all || !covers(t, S.selDay) || !!t.endDate;
-      if (showDate) {
-        dt.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
-        dt.append(fmtDay(t.dueDate || today));
-        if (t.endDate && t.endDate > (t.dueDate || today)) dt.append(" - " + fmtDay(t.endDate));
-      }
-      if (t.time) { const s = document.createElement("span"); s.className = "dur"; s.textContent = t.time; dt.append(s); }
-      if (t.allDay) { const s = document.createElement("span"); s.className = "dur"; s.textContent = "اليوم كله"; dt.append(s); }
-      else if (t.durationMin) {
-        const s = document.createElement("span"); s.className = "dur";
-        s.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-        s.append(durLabel(t.durationMin)); dt.append(s);
-      }
-      if (t.subtasks && t.subtasks.length) {
-        const s = document.createElement("span"); s.className = "dur";
-        s.textContent = "☑ " + t.subtasks.filter(x => x.done).length + "/" + t.subtasks.length; dt.append(s);
-      }
-      if (t.link) {
-        const a = document.createElement("a"); a.className = "dur"; a.href = t.link; a.target = "_blank"; a.rel = "noopener";
-        a.textContent = "🔗"; a.onclick = (e) => e.stopPropagation(); dt.append(a);
-      }
-      const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.setAttribute("aria-label", "امسح"); del.textContent = "✕";
-      del.onclick = (e) => { e.stopPropagation(); removeTodo(t); };
-      tile.onclick = (e) => { e.stopPropagation(); if (!S.bulk) toggleTodo(t); };
-      li.append(tile, ct, dt, del);
-      li.onclick = () => { if (S.bulk) { S.sel.has(t.id) ? S.sel.delete(t.id) : S.sel.add(t.id); renderList(); renderBulk(); } else openSheet(t); };
-      ul.append(li);
-    }
-    $("empty").classList.toggle("hidden", shown.length > 0);
-    renderBulk();
-
-    const done = dayItems.filter(t => t.done).length, total = dayItems.length, pct = total ? Math.round(done / total * 100) : 0;
-    const dash = (188.5 * pct / 100).toFixed(1) + " 188.5";
-    if ($("pct")) {
-      $("pct").textContent = pct + "%"; $("arc").setAttribute("stroke-dasharray", dash);
-      const label = total ? done + " من " + total + " اتعملت" : "مفيش مهام";
-      const sub = total && done < total ? "فاضل " + (total - done) : (total ? "خلّصت كل حاجة" : "");
-      $("pt").textContent = label; $("ps").textContent = sub;
-      $("pctSide").textContent = pct + "%"; $("arcSide").setAttribute("stroke-dasharray", dash);
-      $("ptSide").textContent = label; $("psSide").textContent = sub;
-    }
-  }
-
-  function renderBulk() {
-    const bar = $("bulkbar"); if (!bar) return;
-    const on = S.bulk;
-    bar.classList.toggle("hidden", !on || S.view === "calendar" || S.view === "stats");
-    if (!on) return;
-    bar.innerHTML = "";
-    const b = document.createElement("b"); b.textContent = S.sel.size ? S.sel.size + " متحددين" : "اختار مهام"; bar.append(b);
-    const mk = (label, fn, cls) => { const x = document.createElement("button"); x.type = "button"; x.className = "btn sm " + (cls || ""); x.textContent = label; x.onclick = fn; bar.append(x); return x; };
-    mk("نجز", () => bulk("complete"), "solid");
-    mk("ارجع", () => bulk("uncomplete"));
-    mk("أرشف", () => bulk("archive"));
-    mk("امسح", () => bulk("delete"), "danger");
-    const sel = document.createElement("select");
-    sel.innerHTML = '<option value="">نقل لتصنيف…</option>' + S.cats.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join("") + '<option value="">بدون تصنيف</option>';
-    sel.style.cssText = "height:34px;border-radius:9px;background:var(--card);color:var(--t1);border:1px solid var(--line2);font:inherit;font-size:12px;padding:0 8px";
-    sel.onchange = () => { if (sel.value !== null && sel.value !== "") bulk("move", { category: sel.value }); };
-    bar.append(sel);
-    mk("إلغاء", () => { S.bulk = false; S.sel.clear(); renderList(); });
-  }
-
-  async function bulk(action, extra) {
-    if (!S.sel.size) { toast("اختار مهمة واحدة على الأقل"); return; }
-    try {
-      await api("POST", "/todos/bulk", { action, ids: [...S.sel], ...(extra || {}) });
-      toast("اتعمل"); S.sel.clear(); await load();
-    } catch (e) { toast("مش نافع: " + e.message); }
-  }
-
-  /* ---------- شيت المهمة ---------- */
-
-  function blankDraft() {
-    return {
-      id: null, text: "", emoji: EMOJIS[0], description: "", tag: S.tagF || "",
-      day: S.view === "all" ? todayKey() : S.selDay, end: null, time: null, tz: "",
-      dur: null, allDay: false, repeat: null, repeatUntil: null, priority: 0, status: "open", reminderMin: null,
-      link: "", subtasks: [],
-    };
-  }
-
-  function openSheet(todo) {
-    S.editId = todo ? todo.id : null;
-    if (todo) {
-      S.draft = {
-        id: todo.id, text: todo.text, emoji: todo.emoji || "📝", description: todo.description || "",
-        tag: todo.tag || "", day: todo.dueDate || todayKey(), end: todo.endDate || null,
-        time: todo.time || null, tz: todo.tz || "", dur: todo.durationMin || null, allDay: !!todo.allDay,
-        repeat: todo.repeat || null, repeatUntil: todo.repeatUntil || null, priority: todo.priority || 0,
-        reminderMin: todo.reminderMin == null ? null : todo.reminderMin,
-        status: todo.status || (todo.done ? "done" : "open"), link: todo.link || "", subtasks: todo.subtasks || [],
-      };
-      $("sheetTitle").textContent = "تعديل المهمة";
-      if (!todo.subtasks) api("GET", "/todos/" + encodeURIComponent(todo.id) + "/subtasks").then(s => { S.draft.subtasks = s || []; drawSubtasks(); }).catch(() => {});
+    let items;
+    if (all) {
+      items = S.todos.filter((x) => !x.deleted && (!S.tagF || x.tag === S.tagF));
+      if (S.q) items = items.filter((x) => (x.text || "").toLowerCase().includes(S.q.toLowerCase()));
+      items.sort((a, b) => ((a.dueDate || "9999") + (a.time || "")).localeCompare((b.dueDate || "9999") + (b.time || "")));
     } else {
-      S.draft = blankDraft();
-      $("sheetTitle").textContent = "مهمة جديدة";
+      items = S.todos.filter((x) => !x.deleted && covers(x, S.selDay) && (!S.tagF || x.tag === S.tagF));
     }
+    const open = items.filter(isOpen);
+    const done = items.filter((x) => x.done || x.status === "done");
+
+    if (!all) {
+      const late = open.filter(isLate).length;
+      const doneToday = done.length;
+      let hero = open.length === 0 ? t("heroNone") : open.length === 1 ? t("heroOne") : t("heroToday", { n: num(open.length) });
+      $("hero").textContent = hero;
+      $("todayTitle").textContent = t("tasks");
+      const bits = [];
+      if (late) bits.push(t("heroLate", { n: num(late) }));
+      if (doneToday) bits.push(t("heroDone", { n: num(doneToday) }));
+      $("todayCount").textContent = bits.join(" · ");
+    } else {
+      $("todayCount").textContent = "";
+    }
+
+    listEl.innerHTML = open.length ? open.map(cardHtml).join("")
+      : '<div class="empty">' + esc(all ? t("searchEmpty") : t("emptyList")) + "</div>";
+    wireCards(listEl);
+
+    if (done.length) {
+      doneEl.innerHTML = '<div class="donerow"><div class="t">' + esc(t("doneSection")) + " (" + num(done.length) + ')</div>' +
+        '<button type="button" class="chip' + (S.showDone ? " on" : "") + '" id="doneToggle">' + esc(S.showDone ? t("hideDone") : t("showDone")) + "</button></div>" +
+        (S.showDone ? '<div class="cards" id="doneCards">' + done.map(cardHtml).join("") + "</div>" : "");
+      $("doneToggle").onclick = () => { S.showDone = !S.showDone; renderList(); };
+      if (S.showDone) wireCards($("doneCards"));
+    } else doneEl.innerHTML = "";
+  }
+
+  async function toggleTodo(x) {
+    const next = !x.done;
+    x.done = next; x.status = next ? "done" : "open";
+    renderList();
+    try { await api("PATCH", "/todos/" + encodeURIComponent(x.id), { done: next, status: x.status }); }
+    catch { toast(t("toggleFailed")); await load(); }
+  }
+
+  /* ---------------- sheet ---------------- */
+  function blankDraft() {
+    return { id: null, text: "", emoji: "📝", description: "", tag: S.tagF || "", day: S.view === "all" ? todayKey() : S.selDay,
+      end: null, time: null, dur: null, repeat: null, priority: 0, status: "open" };
+  }
+
+  function openSheet(x) {
+    S.editId = x ? x.id : null;
+    S.draft = x ? {
+      id: x.id, text: x.text, emoji: x.emoji || "📝", description: x.description || "", tag: x.tag || "",
+      day: x.dueDate || todayKey(), end: x.endDate || null, time: x.time || null,
+      dur: x.durationMin || null, repeat: x.repeat || null, priority: x.priority || 0,
+      status: x.status || (x.done ? "done" : "open"),
+    } : blankDraft();
+    $("sheetTitle").textContent = S.editId ? t("editTask") : t("addTask");
     $("newText").value = S.draft.text;
     $("desc").value = S.draft.description;
+    $("dueDay").value = S.draft.day;
     $("dueTime").value = S.draft.time || "";
-    $("tzInput").value = S.draft.tz || "";
-    $("link").value = S.draft.link || "";
-    $("repeatUntil").value = S.draft.repeatUntil || "";
-    $("sheetDelete").style.display = S.editId ? "" : "none";
-    drawAttachments();
+    $("sheetDelete").classList.toggle("hidden", !S.editId);
+    $("subWrap").classList.toggle("hidden", !S.editId);
+    $("attWrap").classList.toggle("hidden", !S.editId);
+    if (S.editId) { drawSubtasks(); drawAttachments(); }
+    drawSheetPicks();
     $("sheetWrap").classList.remove("hidden");
-    drawSheet();
     setTimeout(() => { if (!S.editId) $("newText").focus(); }, 60);
   }
 
-  function drawSheet() {
+  function drawSheetPicks() {
     const d = S.draft;
-    $("pickedEmoji").textContent = d.emoji;
-    const em = $("emojis"); em.textContent = "";
+    const ep = $("emojiPicks"); ep.textContent = "";
     for (const e of EMOJIS) {
-      const b = document.createElement("button"); b.type = "button"; b.textContent = e; b.className = e === d.emoji ? "s" : "";
-      b.onclick = () => { d.emoji = e; drawSheet(); }; em.append(b);
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "pick" + (d.emoji === e ? " on" : "");
+      b.textContent = e;
+      b.onclick = () => { d.emoji = e; drawSheetPicks(); };
+      ep.append(b);
     }
-    chipsHtml($("sheetChips"), d.tag, (k) => { d.tag = k; drawSheet(); });
-    const sd = $("sheetDays"); sd.textContent = "";
-    [["اليوم", 0], ["بكرة", 1], ["بعد بكرة", 2]].forEach(([l, n]) => {
-      const k = dkey(addDays(n)); const b = document.createElement("button"); b.type = "button";
-      b.className = "chip" + (d.day === k ? " s" : ""); b.textContent = l;
-      b.onclick = () => { d.day = k; drawSheet(); }; sd.append(b);
-    });
-    $("startDay").value = d.day;
-    $("endDay").value = d.end || "";
-    const du = $("sheetDur"); du.textContent = "";
-    const allChip = document.createElement("button"); allChip.type = "button";
-    allChip.className = "chip" + (d.allDay ? " s" : ""); allChip.textContent = "اليوم كله";
-    allChip.onclick = () => { d.allDay = !d.allDay; if (d.allDay) d.dur = null; drawSheet(); }; du.append(allChip);
-    for (const [m, label] of DURS) {
-      const b = document.createElement("button"); b.type = "button";
-      b.className = "chip" + (!d.allDay && d.dur === m ? " s" : ""); b.textContent = label;
-      b.onclick = () => { d.dur = d.dur === m ? null : m; if (d.dur != null) d.allDay = false; drawSheet(); }; du.append(b);
+    const cp = $("catPicks"); cp.textContent = "";
+    const none = document.createElement("button");
+    none.type = "button"; none.className = "pick" + (!d.tag ? " on" : "");
+    none.textContent = t("noCat");
+    none.onclick = () => { d.tag = ""; drawSheetPicks(); };
+    cp.append(none);
+    for (const c of S.cats) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "pick" + (d.tag === c.id ? " on" : "");
+      b.textContent = (c.icon ? c.icon + " " : "") + c.name;
+      b.onclick = () => { d.tag = c.id; drawSheetPicks(); };
+      cp.append(b);
     }
-    const rm = $("sheetRemind"); rm.textContent = "";
-    [[null, "بدون تذكير"], [10, "قبلها 10 د"], [30, "قبلها 30 د"], [60, "قبلها ساعة"], [1440, "قبلها يوم"]].forEach(([v, label]) => {
-      const b = document.createElement("button"); b.type = "button";
-      b.className = "chip" + (d.reminderMin === v ? " s" : ""); b.textContent = label;
-      b.onclick = () => { d.reminderMin = v; drawSheet(); }; rm.append(b);
-    });
-    const rp = $("sheetRepeat"); rp.textContent = "";
-    for (const [v, label] of REPEATS) {
-      const b = document.createElement("button"); b.type = "button";
-      b.className = "chip" + (d.repeat === v ? " s" : ""); b.textContent = label;
-      b.onclick = () => { d.repeat = d.repeat === v ? null : v; drawSheet(); }; rp.append(b);
-    }
-    $("repeatUntilRow").style.display = d.repeat ? "" : "none";
-    document.querySelectorAll("#prio button").forEach(b => b.classList.toggle("on", Number(b.dataset.p) === Number(d.priority)));
-    document.querySelectorAll("#statusPick button").forEach(b => b.classList.toggle("on", b.dataset.s === d.status));
-    drawSubtasks();
+    const ds = $("durSel");
+    const DL = LANG === "ar" ? ["بدون", "١٥ د", "٣٠ د", "٤٥ د", "ساعة", "ساعة ونص", "ساعتين"] : ["None", "15m", "30m", "45m", "1h", "1h 30", "2h"];
+    ds.innerHTML = [[null, DL[0]], [15, DL[1]], [30, DL[2]], [45, DL[3]], [60, DL[4]], [90, DL[5]], [120, DL[6]]]
+      .map(([v, l]) => '<option value="' + (v == null ? "" : v) + '">' + esc(l) + "</option>").join("");
+    ds.value = d.dur == null ? "" : String(d.dur);
+    const rs = $("repSel");
+    rs.innerHTML = [[null, t("repOnce")], ["daily", t("repDaily")], ["weekly:1,3,5", t("repWeekly")], ["monthly:1", t("repMonthly")]]
+      .map(([v, l]) => '<option value="' + (v == null ? "" : v) + '">' + esc(l) + "</option>").join("");
+    rs.value = d.repeat || "";
+    const ps = $("prioSel");
+    ps.innerHTML = [0, 1, 2, 3].map((p) => '<option value="' + p + '">' + esc(t("prio" + p)) + "</option>").join("");
+    ps.value = String(d.priority || 0);
   }
 
-  function drawSubtasks() {
-    const list = $("subList"); if (!list) return;
-    list.textContent = "";
-    for (const s of S.draft.subtasks) {
-      const row = document.createElement("div"); row.className = "subItem" + (s.done ? " done" : "");
-      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!s.done;
-      cb.onchange = async () => {
-        s.done = cb.checked;
-        if (s.id) { try { await api("PATCH", "/subtasks/" + s.id, { done: s.done }); } catch { toast("مش نافع"); } }
-        drawSubtasks();
+  $("dueDay").onchange = () => { if (S.draft) S.draft.day = $("dueDay").value || todayKey(); };
+  $("dueTime").onchange = () => { if (S.draft) S.draft.time = $("dueTime").value || null; };
+  $("durSel").onchange = () => { if (S.draft) S.draft.dur = $("durSel").value ? Number($("durSel").value) : null; };
+  $("repSel").onchange = () => { if (S.draft) S.draft.repeat = $("repSel").value || null; };
+  $("prioSel").onchange = () => { if (S.draft) S.draft.priority = Number($("prioSel").value); };
+
+  function closeSheet() { $("sheetWrap").classList.add("hidden"); S.draft = null; S.editId = null; }
+  $("sheetCancel").onclick = closeSheet;
+  $("sheetWrap").onclick = (e) => { if (e.target === $("sheetWrap")) closeSheet(); };
+
+  $("sheetSave").onclick = async () => {
+    const d = S.draft; if (!d) return;
+    const text = $("newText").value.trim();
+    if (!text) { toast(t("wroteTask")); return; }
+    const body = {
+      text, description: $("desc").value.trim(), emoji: d.emoji, category: d.tag || "",
+      dueDate: d.day, endDate: d.end, time: d.time, durationMin: d.dur, allDay: false,
+      repeat: d.repeat, priority: d.priority, status: d.status, done: d.status === "done",
+    };
+    const btn = $("sheetSave"); btn.disabled = true;
+    try {
+      if (S.editId) await api("PATCH", "/todos/" + encodeURIComponent(S.editId), body);
+      else await api("POST", "/todos", { ...body, id: uuid() });
+      const wasEdit = !!S.editId;
+      closeSheet(); await load(); toast(wasEdit ? t("edited") : t("added"));
+    } catch (e) { toast(t("genericErr")); }
+    finally { btn.disabled = false; }
+  };
+
+  async function drawSubtasks() {
+    const box = $("subList");
+    box.innerHTML = "";
+    if (!S.editId) return;
+    let rows = [];
+    try { rows = await api("GET", "/todos/" + encodeURIComponent(S.editId) + "/subtasks"); } catch { rows = []; }
+    if (!rows.length) { box.innerHTML = '<div class="hint" style="margin:6px 0">' + esc(t("subEmpty")) + "</div>"; return; }
+    for (const s of rows) {
+      const row = document.createElement("div");
+      row.className = "subRow";
+      const box2 = document.createElement("button");
+      box2.type = "button";
+      box2.className = "check" + (s.done ? " on" : "");
+      box2.innerHTML = s.done ? '<svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>' : "";
+      box2.onclick = async () => {
+        try { await api("PATCH", "/subtasks/" + encodeURIComponent(s.id), { done: !s.done }); drawSubtasks(); } catch { toast(t("genericErr")); }
       };
-      const sp = document.createElement("span"); sp.textContent = s.text;
-      const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "✕";
-      x.onclick = async () => {
-        if (s.id) { try { await api("DELETE", "/subtasks/" + s.id); } catch {} }
-        S.draft.subtasks = S.draft.subtasks.filter(z => z !== s); drawSubtasks();
-      };
-      row.append(cb, sp, x); list.append(row);
+      const label = document.createElement("div");
+      label.className = "t";
+      label.textContent = s.text;
+      if (s.done) label.style.color = "var(--t2)";
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "iconbtn";
+      del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 7h12M9 7V5h6v2M8 7l1 13h6l1-13"/></svg>';
+      del.onclick = async () => { try { await api("DELETE", "/subtasks/" + encodeURIComponent(s.id)); drawSubtasks(); } catch { toast(t("genericErr")); } };
+      row.append(box2, label, del);
+      box.append(row);
     }
   }
+
+  $("subAdd").onclick = async () => {
+    const v = $("subInput").value.trim();
+    if (!v || !S.editId) return;
+    try { await api("POST", "/todos/" + encodeURIComponent(S.editId) + "/subtasks", { text: v }); $("subInput").value = ""; drawSubtasks(); }
+    catch { toast(t("genericErr")); }
+  };
 
   async function drawAttachments() {
-    const box = $("attList"); if (!box) return;
-    box.textContent = "";
-    if (!S.editId) { $("attField").style.display = "none"; return; }
-    $("attField").style.display = "";
-    try {
-      const list = await api("GET", "/todos/" + encodeURIComponent(S.editId) + "/attachments");
-      if (!list.length) { const p = document.createElement("div"); p.className = "muted"; p.textContent = "مفيش مرفقات."; box.append(p); return; }
-      for (const a of list) {
-        const row = document.createElement("div"); row.className = "subItem";
-        const link = document.createElement("a");
-        link.href = base() + "/attachments/" + a.id;
-        link.target = "_blank"; link.rel = "noopener";
-        link.textContent = "📎 " + a.filename + " (" + Math.round(a.size / 1024) + " ك)";
-        link.style.cssText = "flex:1;color:var(--t1);text-decoration:none;font-size:12px";
-        const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "✕";
-        x.onclick = async () => { try { await api("DELETE", "/attachments/" + a.id); drawAttachments(); } catch { toast("مش نافع"); } };
-        row.append(link, x); box.append(row);
-      }
-    } catch { box.innerHTML = '<span class="muted">مش قادر أجيب المرفقات</span>'; }
-  }
-
-  async function uploadAttachment(file) {
-    if (!S.editId || !file) return;
-    if (file.size > 512 * 1024) { toast("الملف أكبر من 512 كيلو"); return; }
-    const data = await new Promise((res, rej) => {
-      const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(file);
-    });
-    try {
-      await api("POST", "/todos/" + encodeURIComponent(S.editId) + "/attachments", { filename: file.name, mime: file.type || "application/octet-stream", data });
-      toast("اترفع"); drawAttachments();
-    } catch (e) { toast("مش نافع: " + e.message); }
-  }
-
-  async function saveSheet() {
-    const d = S.draft;
-    const text = $("newText").value.trim();
-    if (!text) { toast("اكتب اسم المهمة"); return; }
-    d.text = text;
-    d.description = $("desc").value.trim();
-    d.time = $("dueTime").value || null;
-    d.tz = $("tzInput").value.trim() || null;
-    d.link = $("link").value.trim() || null;
-    d.repeatUntil = $("repeatUntil").value || null;
-    if (d.end && d.end <= d.day) d.end = null;
-
-    const body = {
-      text: d.text, description: d.description, emoji: d.emoji, category: d.tag || "",
-      dueDate: d.day, endDate: d.end, time: d.time, tz: d.tz, durationMin: d.allDay ? null : d.dur,
-      allDay: d.allDay, repeat: d.repeat, repeatUntil: d.repeat ? d.repeatUntil : null,
-      priority: d.priority, status: d.status, done: d.status === "done", link: d.link, reminderMin: d.reminderMin,
-    };
-    try {
-      let id = S.editId;
-      if (S.editId) await api("PATCH", "/todos/" + encodeURIComponent(S.editId), body);
-      else {
-        const created = await api("POST", "/todos", { ...body, id: uuid() });
-        id = created && created.id;
-      }
-      if (id) {
-        for (const s of d.subtasks) if (!s.id) { try { await api("POST", "/todos/" + encodeURIComponent(id) + "/subtasks", { text: s.text }); } catch {} }
-      }
-      closeSheet(); await load(); toast(S.editId ? "اتعدّلت" : "اتضافت");
-    } catch (e) { toast("مش نافع: " + e.message); }
-  }
-
-  const closeSheet = () => $("sheetWrap").classList.add("hidden");
-
-  async function removeTodo(t) {
-    t.deleted = true; renderList();
-    try { await api("DELETE", "/todos/" + encodeURIComponent(t.id)); await load(); }
-    catch { setStatus("الحذف ماتمش، جرّب تاني", true); await load(); }
-  }
-
-  async function toggleTodo(t) {
-    const next = !t.done;
-    t.done = next; t.status = next ? "done" : "open"; renderList();
-    try { await api("PATCH", "/todos/" + encodeURIComponent(t.id), { done: next, status: t.status }); }
-    catch { setStatus("التعديل ماتحفظش، جرّب تاني", true); await load(); }
-  }
-
-  /* ---------- إدارة التصنيفات ---------- */
-
-  function openCats() { $("catWrap").classList.remove("hidden"); drawCats(); }
-  const closeCats = () => $("catWrap").classList.add("hidden");
-
-  function drawCats() {
-    const list = $("catList"); list.textContent = "";
-    if (!S.cats.length) { const p = document.createElement("div"); p.className = "muted"; p.textContent = "مفيش تصنيفات لسه."; list.append(p); }
-    S.cats.forEach((c, i) => {
-      const row = document.createElement("div"); row.className = "catRow";
-      const dot = document.createElement("i"); dot.className = "dot"; dot.style.background = c.color;
-      const ic = document.createElement("div"); ic.className = "ic"; ic.textContent = c.icon || "•";
-      const b = document.createElement("b"); b.textContent = c.name;
-      const tools = document.createElement("div"); tools.className = "tools";
-      const mk = (label, fn, title) => { const x = document.createElement("button"); x.type = "button"; x.textContent = label; x.title = title || label; x.onclick = fn; tools.append(x); return x; };
-      mk("↑", () => moveCat(i, -1), "فوق");
-      mk("↓", () => moveCat(i, 1), "تحت");
-      mk("✎", () => startCatEdit(c), "تعديل");
-      mk("✕", () => deleteCat(c), "حذف");
-      row.append(dot, ic, b, tools); list.append(row);
-    });
-    const colors = $("catColors"); colors.textContent = "";
-    for (const col of CAT_COLORS) {
-      const b = document.createElement("button"); b.type = "button"; b.style.background = col;
-      b.className = S.catDraft.color === col ? "on" : ""; b.onclick = () => { S.catDraft.color = col; drawCats(); };
-      colors.append(b);
+    const box = $("attList");
+    box.innerHTML = "";
+    if (!S.editId) return;
+    let rows = [];
+    try { rows = await api("GET", "/todos/" + encodeURIComponent(S.editId) + "/attachments"); } catch { rows = []; }
+    for (const a of rows) {
+      const row = document.createElement("div");
+      row.className = "subRow";
+      const link = document.createElement("a");
+      link.href = "/attachments/" + encodeURIComponent(a.id);
+      link.textContent = a.filename;
+      link.className = "t";
+      link.style.color = "var(--t1)";
+      const size = document.createElement("span");
+      size.className = "hint";
+      size.textContent = Math.max(1, Math.round((a.size || 0) / 1024)) + " KB";
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "iconbtn";
+      del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 7h12M9 7V5h6v2M8 7l1 13h6l1-13"/></svg>';
+      del.onclick = async () => { try { await api("DELETE", "/attachments/" + encodeURIComponent(a.id)); drawAttachments(); } catch { toast(t("genericErr")); } };
+      row.append(link, size, del);
+      box.append(row);
     }
-    const icons = $("catIcons"); icons.textContent = "";
-    for (const e of EMOJIS.concat(["🧠","🏫","🧾","🎧","🚀","🧘","🐧","☕"])) {
-      const b = document.createElement("button"); b.type = "button"; b.textContent = e;
-      b.className = S.catDraft.icon === e ? "on" : ""; b.onclick = () => { S.catDraft.icon = e; drawCats(); };
-      icons.append(b);
-    }
-    $("catSave").textContent = S.catEdit ? "احفظ التعديل" : "ضيف التصنيف";
-    $("catCancelEdit").classList.toggle("hidden", !S.catEdit);
   }
 
-  function startCatEdit(c) {
-    S.catEdit = c.id; S.catDraft = { color: c.color, icon: c.icon || "•" };
-    $("catName").value = c.name; drawCats(); $("catName").focus();
-  }
-
-  async function saveCat() {
-    const name = $("catName").value.trim();
-    if (!name) { toast("اكتب اسم التصنيف"); return; }
+  $("attAdd").onclick = () => $("attFile").click();
+  $("attFile").onchange = async () => {
+    const f = $("attFile").files && $("attFile").files[0];
+    if (!f || !S.editId) return;
+    if (f.size > 1024 * 1024) { toast(t("attBig")); $("attFile").value = ""; return; }
+    const buf = await f.arrayBuffer();
+    let bin = "";
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     try {
-      if (S.catEdit) await api("PATCH", "/categories/" + encodeURIComponent(S.catEdit), { name, color: S.catDraft.color, icon: S.catDraft.icon });
-      else await api("POST", "/categories", { name, color: S.catDraft.color, icon: S.catDraft.icon });
-      S.catEdit = null; S.catDraft = { color: CAT_COLORS[0], icon: "📚" }; $("catName").value = "";
-      await load(); drawCats(); toast("اتحفظ");
-    } catch (e) { toast("مش نافع: " + e.message); }
-  }
+      await api("POST", "/todos/" + encodeURIComponent(S.editId) + "/attachments", { filename: f.name, mime: f.type || "application/octet-stream", data: btoa(bin) });
+      $("attFile").value = "";
+      drawAttachments();
+    } catch { toast(t("genericErr")); }
+  };
 
-  async function deleteCat(c) {
-    if (!confirm('تحذف تصنيف "' + c.name + '"؟ المهام بتاعته هتفضل موجودة من غير تصنيف.')) return;
-    try { await api("DELETE", "/categories/" + encodeURIComponent(c.id)); await load(); drawCats(); toast("اتحذف"); }
-    catch (e) { toast("مش نافع: " + e.message); }
-  }
+  $("sheetDelete").onclick = async () => {
+    if (!S.editId) return;
+    if (!confirm(t("confirmDelete"))) return;
+    const id = S.editId;
+    closeSheet();
+    try { await api("DELETE", "/todos/" + encodeURIComponent(id)); await load(); toast(t("deleted")); }
+    catch { toast(t("delFailed")); await load(); }
+  };
 
-  async function moveCat(i, dir) {
-    const j = i + dir;
-    if (j < 0 || j >= S.cats.length) return;
-    const order = S.cats.map(c => c.id);
-    [order[i], order[j]] = [order[j], order[i]];
-    try { S.cats = await api("POST", "/categories/reorder", { order }); renderAll(); drawCats(); }
-    catch (e) { toast("مش نافع: " + e.message); }
-  }
+  $("fab").onclick = () => openSheet(null);
+  $("addRowToday").onclick = () => openSheet(null);
+  $("addRowAll").onclick = () => openSheet(null);
+  $("search").oninput = () => { S.q = $("search").value.trim(); renderList(); };
 
-  /* ---------- التقويم ---------- */
-
+  /* ---------------- calendar ---------------- */
   function renderCalendar() {
     const m = S.calMonth;
-    const first = new Date(m.getFullYear(), m.getMonth(), 1);
-    const startDow = (first.getDay() + 6) % 7; // الاتنين = 0
-    const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
-    $("calTitle").textContent = first.toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric" });
+    $("calMonth").textContent = m.toLocaleDateString(STR[LANG].locale, { month: "long", year: "numeric" });
     const grid = $("calGrid"); grid.textContent = "";
-    const today = todayKey();
-    const live = S.todos.filter(t => !t.deleted && !t.done);
-    for (let i = 0; i < startDow; i++) {
-      const c = document.createElement("div"); c.className = "calCell out"; grid.append(c);
+    const first = new Date(m.getFullYear(), m.getMonth(), 1);
+    const startPad = first.getDay();
+    const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    const dows = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(2024, 0, 7 + i); // Sunday-first week, localised labels
+      dows.push(d.toLocaleDateString(STR[LANG].locale, { weekday: "narrow" }));
     }
+    for (const w of dows) {
+      const c = document.createElement("div"); c.className = "calDow"; c.textContent = w; grid.append(c);
+    }
+    for (let i = 0; i < startPad; i++) { const c = document.createElement("div"); c.className = "calCell out"; grid.append(c); }
     for (let d = 1; d <= days; d++) {
-      const dt = new Date(m.getFullYear(), m.getMonth(), d);
-      const k = dkey(dt);
-      const cell = document.createElement("div"); cell.className = "calCell" + (k === today ? " today" : "");
-      const num = document.createElement("div"); num.className = "d"; num.textContent = d; cell.append(num);
-      const items = live.filter(t => covers(t, k)).slice(0, 3);
-      for (const t of items) {
-        const pill = document.createElement("div"); pill.className = "pill";
-        pill.style.borderInlineStart = "3px solid " + catColor(t.tag);
-        pill.textContent = (t.time ? t.time + " " : "") + t.text;
-        pill.onclick = (e) => { e.stopPropagation(); openSheet(t); };
-        cell.append(pill);
-      }
-      const more = live.filter(t => covers(t, k)).length - items.length;
-      if (more > 0) { const s = document.createElement("div"); s.className = "pill"; s.textContent = "+" + more; cell.append(s); }
-      cell.onclick = () => { S.selDay = k; setView("today"); };
-      grid.append(cell);
+      const key = dkey(new Date(m.getFullYear(), m.getMonth(), d));
+      const cnt = S.todos.filter((x) => isOpen(x) && covers(x, key)).length;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "calCell" + (key === S.selDay ? " on" : "") + (key === todayKey() ? " today" : "");
+      b.innerHTML = num(d) + (cnt ? '<div class="d"></div>' : "");
+      b.onclick = () => { S.selDay = key; renderCalendar(); };
+      grid.append(b);
     }
+    const dayTodos = S.todos.filter((x) => !x.deleted && covers(x, S.selDay));
+    $("calDayTitle").textContent = new Date(S.selDay + "T12:00:00").toLocaleDateString(STR[LANG].locale, { weekday: "long", day: "numeric", month: "long" });
+    $("calDayCount").textContent = num(dayTodos.filter(isOpen).length) + " " + t("tasks");
+    const box = $("calCards");
+    box.innerHTML = dayTodos.length ? dayTodos.map(cardHtml).join("") : '<div class="empty">' + esc(t("empty")) + "</div>";
+    wireCards(box);
   }
+  $("calPrev").onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() - 1, 1); renderCalendar(); };
+  $("calNext").onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() + 1, 1); renderCalendar(); };
 
-  /* ---------- الإحصائيات ---------- */
-
+  /* ---------------- stats ---------------- */
   async function loadStats() {
     try {
       const s = await api("GET", "/stats?days=30");
       S.stats = s;
+      $("statWeekLbl").textContent = t("week7");
+      $("statCatLbl").textContent = t("byCat");
       const grid = $("statGrid"); grid.textContent = "";
-      const stat = (v, label) => { const d = document.createElement("div"); d.className = "stat"; d.innerHTML = "<b>" + esc(v) + "</b><small>" + esc(label) + "</small>"; grid.append(d); };
-      stat(s.total, "كل المهام");
-      stat(s.open, "مفتوحة");
-      stat(s.done, "منجزة");
-      stat(s.streak + " يوم", "سلسلة إنجاز");
+      const stat = (v, label) => {
+        const d = document.createElement("div"); d.className = "stat";
+        d.innerHTML = "<b>" + esc(v) + "</b><small>" + esc(label) + "</small>";
+        grid.append(d);
+      };
+      stat(num(s.total), t("statsAll"));
+      stat(num(s.open), t("statsOpen"));
+      stat(num(s.done), t("statsDone"));
+      stat(num(s.streak) + " " + t("days"), t("statsStreak"));
       const bars = $("statBars"); bars.textContent = "";
-      const max = Math.max(1, ...s.week.map(w => w.count));
-      for (const w of s.week) {
-        const b = document.createElement("div"); b.className = "bar";
-        const i = document.createElement("i"); i.style.height = Math.max(4, Math.round((w.count / max) * 92)) + "%";
-        const u = document.createElement("u"); u.textContent = new Date(w.day + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "short" });
+      const max = Math.max(1, ...(s.week || []).map((w) => w.count));
+      for (const w of s.week || []) {
+        const b = document.createElement("div"); b.className = "b";
+        const i = document.createElement("i");
+        i.style.height = Math.max(4, Math.round((w.count / max) * 100)) + "%";
+        const u = document.createElement("u");
+        u.textContent = new Date(w.day + "T12:00:00").toLocaleDateString(STR[LANG].locale, { weekday: "narrow" });
         b.append(i, u); bars.append(b);
       }
       const cats = $("statCats"); cats.textContent = "";
-      for (const c of s.byCategory) {
-        const row = document.createElement("div"); row.className = "catBar";
+      if (!(s.byCategory || []).length) cats.innerHTML = '<div class="empty">' + esc(t("noData")) + "</div>";
+      for (const c of s.byCategory || []) {
         const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
-        row.innerHTML = '<span style="min-width:74px">' + esc(c.name) + '</span><div class="track"><div class="fill" style="width:' + pct + '%;background:' + esc(c.color) + '"></div></div><span class="muted">' + c.done + "/" + c.total + "</span>";
+        const row = document.createElement("div"); row.className = "catBar";
+        row.innerHTML = '<span class="nm">' + esc(c.name) + '</span><div class="track"><div class="fill" style="width:' + pct + '%"></div></div>' +
+          '<span class="v">' + num(c.done) + "/" + num(c.total) + "</span>";
         cats.append(row);
       }
-    } catch (e) { toast("مش قادر أجيب الإحصائيات"); }
+    } catch { toast(t("genericErr")); }
   }
 
-  /* ---------- النشاط ---------- */
-
-  const ACT_LABEL = {
-    "task.created": "أضاف مهمة", "task.updated": "عدّل مهمة", "task.completed": "خلّص مهمة",
-    "task.deleted": "مسح مهمة", "task.bulk": "تعديل جماعي", "task.archived": "أرشف مهمة", "task.reopened": "رجّع مهمة",
-    "category.created": "أضاف تصنيف", "category.updated": "عدّل تصنيف", "category.deleted": "مسح تصنيف",
-    "category.reordered": "رتّب التصنيفات", "subtask.created": "أضاف خطوة", "token.created": "عمل توكن",
-    "token.revoked": "ألغى توكن", "webhook.created": "ضاف ويبهوك", "webhook.deleted": "مسح ويبهوك",
-    "data.imported": "استورد بيانات", "attachment.added": "ضاف مرفق",
-  };
-
+  /* ---------------- activity ---------------- */
+  const ACT = { created: "actCreated", updated: "actUpdated", completed: "actCompleted", deleted: "actDeleted" };
   async function loadActivity() {
     try {
       const rows = await api("GET", "/activity?limit=80");
       const box = $("actList"); box.textContent = "";
-      if (!rows.length) { box.innerHTML = '<span class="muted">مفيش نشاط لسه.</span>'; return; }
+      if (!rows.length) { box.innerHTML = '<div class="empty">' + esc(t("actEmpty")) + "</div>"; return; }
       for (const r of rows) {
+        const a = String(r.action || "");
+        let label = a;
+        if (a.startsWith("task.")) label = t(ACT[a.slice(5)] || "actUpdated");
+        else if (a.startsWith("category.")) label = t("actCategory");
+        else if (a.startsWith("token.")) label = t("actToken");
+        else if (a.startsWith("attachment.")) label = t("actAttach");
+        else if (a.startsWith("data.")) label = t("actImport");
+        const detail = r.detail && (r.detail.text || r.detail.name || "");
         const row = document.createElement("div"); row.className = "actRow";
-        const ic = document.createElement("div"); ic.className = "ic"; ic.textContent = "•";
-        const body = document.createElement("div"); body.className = "grow";
-        const what = (ACT_LABEL[r.action] || r.action);
-        const detail = r.detail && (r.detail.text || r.detail.name || r.detail.action || "");
-        body.innerHTML = "<div>" + esc(what) + (detail ? " — " + esc(String(detail).slice(0, 70)) : "") + "</div>" +
-          '<div class="t">' + new Date(r.ts).toLocaleString("ar-EG-u-nu-latn", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " · " + esc(r.actor) + "</div>";
-        row.append(ic, body); box.append(row);
-      }
-    } catch { toast("مش قادر أجيب النشاط"); }
-  }
-
-  /* ---------- الإعدادات ---------- */
-
-  async function loadSettings() {
-    $("apiBase").textContent = base() + "/openapi.json";
-    pushState();
-    try {
-      S.tokens = await api("GET", "/tokens");
-      const box = $("tokenList"); box.textContent = "";
-      if (!S.tokens.length) box.innerHTML = '<span class="muted">مفيش توكنات لسه. التوكن ده لدخول التطبيق أو أي أداة تانية على حسابك.</span>';
-      for (const t of S.tokens) {
-        const row = document.createElement("div"); row.className = "setRow";
-        const g = document.createElement("div"); g.className = "grow";
-        g.innerHTML = "<b>" + esc(t.name) + (t.revoked ? " (ملغي)" : "") + "</b><small>" + esc(t.scopes.join(" + ")) +
-          " · اتعمل " + new Date(t.createdAt).toLocaleDateString("ar-EG-u-nu-latn") +
-          (t.lastUsedAt ? " · آخر استخدام " + new Date(t.lastUsedAt).toLocaleDateString("ar-EG-u-nu-latn") : "") +
-          (t.expiresAt ? " · بينتهي " + new Date(t.expiresAt).toLocaleDateString("ar-EG-u-nu-latn") : "") + "</small>";
-        row.append(g);
-        if (!t.revoked) {
-          const b = document.createElement("button"); b.type = "button"; b.className = "btn sm danger"; b.textContent = "إلغاء";
-          b.onclick = async () => { try { await api("DELETE", "/tokens/" + t.id); toast("اتلغى"); loadSettings(); } catch (e) { toast("مش نافع"); } };
-          row.append(b);
-        }
+        row.innerHTML = '<div class="ic"></div><div class="w"><div class="w1">' + esc(label) +
+          (detail ? " — " + esc(String(detail).slice(0, 70)) : "") + '</div><div class="w2">' +
+          new Date(r.ts).toLocaleString(STR[LANG].locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) +
+          " · " + esc(r.actor || "") + "</div></div>";
         box.append(row);
       }
-    } catch (e) { /* التوكن نفسه مش admin */ }
+    } catch { toast(t("genericErr")); }
+  }
 
+  /* ---------------- profile ---------------- */
+  function loadProfile() {
+    renderHeader();
+    $("passHint").textContent = t("passHint");
+    $("inviteHint").textContent = t("inviteHint");
+    $("pushHint").textContent = t("pushHint");
+    $("tokHint").textContent = t("tokHint");
+    pushState();
+    loadTokens();
+    drawCats();
+  }
+
+  $("chPass").onclick = async () => {
+    const cur = $("curPass").value, nw = $("newPass").value;
+    if (nw.length < 8) { toast(t("passShort")); return; }
     try {
-      S.hooks = await api("GET", "/webhooks");
-      const box = $("hookList"); box.textContent = "";
-      if (!S.hooks.length) box.innerHTML = '<span class="muted">مفيش ويبهوكس.</span>';
-      for (const h of S.hooks) {
-        const row = document.createElement("div"); row.className = "setRow";
-        const g = document.createElement("div"); g.className = "grow";
-        g.innerHTML = "<b dir=\"ltr\" style=\"text-align:start;overflow-wrap:anywhere\">" + esc(h.url) + "</b><small>" + esc(h.events.join(", ")) +
-          (h.lastStatus != null ? " · آخر رد " + h.lastStatus : "") + "</small>";
-        const b = document.createElement("button"); b.type = "button"; b.className = "btn sm danger"; b.textContent = "امسح";
-        b.onclick = async () => { try { await api("DELETE", "/webhooks/" + h.id); toast("اتمسح"); loadSettings(); } catch { toast("مش نافع"); } };
-        row.append(g, b); box.append(row);
-      }
-    } catch {}
-    $("expJson").href = base() + "/export?format=json";
-    $("expCsv").href = base() + "/export?format=csv";
-    if (S.user) $("acctName").textContent = "@" + S.user.username;
-  }
-
-  async function createToken() {
-    const name = $("tokName").value.trim() || "Token";
-    const scopes = [];
-    if ($("scopeRead").checked) scopes.push("read");
-    if ($("scopeWrite").checked) scopes.push("write");
-    if (!scopes.length) { toast("اختار قراءة أو كتابة"); return; }
-    try {
-      const t = await api("POST", "/tokens", { name, scopes });
-      $("tokenReveal").innerHTML = '<div class="tokenBox">' + esc(t.token) + '</div><div class="hint">انسخ التوكن ده دلوقتي — مش هيتعرض تاني.</div>';
-      $("tokName").value = ""; loadSettings(); toast("التوكن جاهز");
-    } catch (e) { toast("مش نافع: " + e.message); }
-  }
-
-  async function createHook() {
-    const url = $("hookUrl").value.trim();
-    if (!url) { toast("اكتب الرابط"); return; }
-    try {
-      const h = await api("POST", "/webhooks", { url });
-      $("hookUrl").value = "";
-      loadSettings();
-      $("tokenReveal").innerHTML = '<div class="tokenBox">secret: ' + esc(h.secret) + '</div><div class="hint">ده السر اللي بيتوقّع بيه كل طلب (HMAC-SHA256 في X-GT-Signature).</div>';
-      toast("اتضاف");
-    } catch (e) { toast("مش نافع: " + e.message); }
-  }
-
-  function applyTheme(t) {
-    document.body.dataset.theme = t === "light" ? "light" : "dark";
-    localStorage.setItem(LS.theme, t);
-  }
-
-  /* ---------- التذكيرات (الصفحة مفتوحة) ---------- */
-
-  function checkReminders() {
-    if (!("Notification" in window) || Notification.permission !== "granted") return;
-    const now = new Date();
-    const key = todayKey();
-    for (const t of S.todos) {
-      if (t.deleted || t.done || !t.time || t.reminderMin == null) continue;
-      if ((t.dueDate || key) !== key) continue;
-      const [h, m] = t.time.split(":").map(Number);
-      const due = new Date(); due.setHours(h, m, 0, 0);
-      const remind = new Date(due.getTime() - t.reminderMin * 60000);
-      const diff = now - remind;
-      if (diff >= 0 && diff < 60000 && !t._notified) {
-        t._notified = true;
-        try { new Notification("GlassTodo", { body: t.text, tag: t.id }); } catch {}
-      }
-    }
-  }
-
-  /* ---------- ربط الأحداث ---------- */
-
-  let authMode = "login";
-  function setAuthMode(m) {
-    authMode = m;
-    $("loginTitle").textContent = m === "signup" ? "اعمل حساب جديد" : "سجّل دخولك";
-    $("loginSub").textContent = m === "signup"
-      ? "اختار اسم مستخدم وكلمة سر. كل حساب ليه مهامه لوحده، ومحدش بيشوف مهام التاني."
-      : "ادخل باسم المستخدم وكلمة السر بتوعك.";
-    $("signupNameField").classList.toggle("hidden", m !== "signup");
-    $("signupInviteField").classList.toggle("hidden", m !== "signup");
-    $("loginGo").textContent = m === "signup" ? "اعمل الحساب" : "دخول";
-    $("toSignup").textContent = m === "signup" ? "عندي حساب — دخول" : "معنديش حساب — أعمل حساب جديد";
-    $("password").setAttribute("autocomplete", m === "signup" ? "new-password" : "current-password");
-    $("loginErr").textContent = "";
-  }
-
-  const AUTH_ERRORS = {
-    username_taken: "الاسم ده محجوز، جرّب غيره",
-    bad_username: "اسم المستخدم حروف إنجليزي أو أرقام أو . _ - من ٣ لـ ٣٢ حرف",
-    weak_password: "كلمة السر لازم ٨ حروف على الأقل",
-    invalid_credentials: "اسم المستخدم أو كلمة السر غلط",
-    too_many_attempts: "محاولات كتير غلط — استنى ربع ساعة وجرّب تاني",
-    invite_required: "اكتب كود الدعوة",
-    invite_invalid: "كود الدعوة غلط",
-    signup_closed: "التسجيل مقفول دلوقتي",
-  };
-
-  $("toSignup").onclick = () => setAuthMode(authMode === "signup" ? "login" : "signup");
-
-  $("loginForm").onsubmit = async (e) => {
-    e.preventDefault();
-    const username = $("username").value.trim();
-    const password = $("password").value;
-    const errBox = $("loginErr"); errBox.textContent = "";
-    if (!username || !password) { errBox.textContent = "اكتب اسم المستخدم وكلمة السر"; return; }
-    if (authMode === "signup" && password.length < 8) { errBox.textContent = AUTH_ERRORS.weak_password; return; }
-    const btn = $("loginGo"); btn.disabled = true;
-    try {
-      const res = await fetch(base() + "/auth/" + (authMode === "signup" ? "signup" : "login"), {
-        method: "POST", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password, displayName: $("displayName").value.trim(), invite: $("invite").value.trim() }),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) { errBox.textContent = AUTH_ERRORS[j.error] || "مش نافع، جرّب تاني"; return; }
-      S.user = j.user; $("password").value = ""; $("displayName").value = "";
-      setStatus(""); start();
-    } catch { errBox.textContent = "مش قادر أوصل للسيرفر، اتأكد من النت"; }
-    finally { btn.disabled = false; }
+      await api("POST", "/auth/password", { current: cur, new: nw });
+      $("curPass").value = ""; $("newPass").value = ""; toast(t("passChanged"));
+    } catch (e) { toast(e.message === "invalid_credentials" ? t("passWrong") : t("genericErr")); }
   };
 
   $("inviteSave").onclick = async () => {
     const v = $("inviteNew").value.trim();
-    if (v.length < 6) { toast("الكود ٦ حروف أو أكتر"); return; }
+    if (v.length < 6) { toast(t("codeShort")); return; }
+    try { await api("POST", "/admin/invite", { invite: v }); $("inviteNew").value = ""; toast(t("codeChanged")); }
+    catch (e) { toast(e.message === "admin_only" ? t("genericErr") : t("genericErr")); }
+  };
+
+  function drawCats() {
+    const box = $("catList");
+    box.innerHTML = "";
+    if (!S.cats.length) { box.innerHTML = '<div class="hint">' + esc(t("noData")) + "</div>"; return; }
+    for (const c of S.cats) {
+      const row = document.createElement("div");
+      row.className = "tokRow";
+      const n = document.createElement("div");
+      n.className = "n";
+      n.textContent = (c.icon ? c.icon + " " : "") + c.name;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn sm ghost";
+      b.textContent = t("del");
+      b.onclick = async () => {
+        if (!confirm(c.name + "?")) return;
+        try { await api("DELETE", "/categories/" + encodeURIComponent(c.id)); await load(); drawCats(); } catch { toast(t("genericErr")); }
+      };
+      row.append(n, b);
+      box.append(row);
+    }
+  }
+
+  $("catAdd").onclick = async () => {
+    const name = $("catName").value.trim();
+    if (!name) { toast(t("catName")); return; }
     try {
-      await api("POST", "/admin/invite", { invite: v });
-      $("inviteNew").value = ""; toast("اتغير ✓");
-    } catch (e) { toast(e.message === "admin_only" ? "الحساب ده مش مسؤول" : "مش نافع"); }
+      await api("POST", "/categories", { name });
+      $("catName").value = "";
+      await load();
+      drawCats();
+    } catch { toast(t("genericErr")); }
   };
 
-  $("logout3").onclick = () => logout(false);
-  $("chPass").onclick = async () => {
-    const cur = $("curPass").value, nw = $("newPass").value;
-    if (nw.length < 8) { toast("كلمة السر الجديدة لازم ٨ حروف"); return; }
+  $("signOut").onclick = () => logout(false);
+
+  async function loadTokens() {
+    const box = $("tokenList");
     try {
-      await api("POST", "/auth/password", { current: cur, new: nw });
-      $("curPass").value = ""; $("newPass").value = ""; toast("اتغيرت ✓");
-    } catch (e) { toast(e.message === "invalid_credentials" ? "كلمة السر الحالية غلط" : "مش نافع"); }
+      const rows = await api("GET", "/tokens");
+      S.tokens = (Array.isArray(rows) ? rows : []).filter((x) => !x.revoked);
+      if (!S.tokens.length) { box.innerHTML = '<div class="hint">' + esc(t("tokNone")) + "</div>"; return; }
+      box.textContent = "";
+      for (const tk of S.tokens) {
+        const row = document.createElement("div"); row.className = "tokRow";
+        const n = document.createElement("div"); n.className = "n";
+        n.textContent = tk.name + (tk.lastUsedAt ? " · " + new Date(tk.lastUsedAt).toLocaleDateString(STR[LANG].locale) : "");
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn sm ghost"; b.textContent = t("tokRevoke");
+        b.onclick = async () => { try { await api("DELETE", "/tokens/" + encodeURIComponent(tk.id)); loadTokens(); } catch { toast(t("genericErr")); } };
+        row.append(n, b); box.append(row);
+      }
+    } catch { box.innerHTML = ""; }
+  }
+
+  $("tokCreate").onclick = async () => {
+    const name = $("tokName").value.trim() || "web";
+    try {
+      const r = await api("POST", "/tokens", { name, scopes: ["read", "write"] });
+      $("tokName").value = "";
+      if (r && r.token) {
+        try { await navigator.clipboard.writeText(r.token); toast(t("tokMade", { t: r.token.slice(0, 10) + "…" }) + " · " + t("tokCopy")); }
+        catch { toast(t("tokMade", { t: r.token })); }
+      }
+      loadTokens();
+    } catch { toast(t("genericErr")); }
   };
 
-  $("taskForm").onsubmit = (e) => { e.preventDefault(); saveSheet(); };
-  $("fab").onclick = () => openSheet(null);
-  $("newBtn").onclick = () => openSheet(null);
-  $("scrim").onclick = closeSheet;
-  $("cancel").onclick = closeSheet;
-  $("sheetClose").onclick = closeSheet;
-  $("sheetDelete").onclick = async () => {
-    if (!S.editId) return;
-    const t = S.todos.find(x => x.id === S.editId);
-    if (!confirm("تحذف المهمة دي؟")) return;
-    closeSheet();
-    if (t) removeTodo(t);
-  };
-  $("startDay").onchange = (e) => {
-    const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
-    S.draft.day = v; if (S.draft.end && S.draft.end <= v) S.draft.end = null; drawSheet();
-  };
-  $("endDay").onchange = (e) => {
-    const v = e.target.value;
-    S.draft.end = /^\d{4}-\d{2}-\d{2}$/.test(v) && v > S.draft.day ? v : null; drawSheet();
-  };
-  $("repeatUntil").onchange = (e) => { S.draft.repeatUntil = e.target.value || null; };
-  document.querySelectorAll("#prio button").forEach(b => b.onclick = () => { S.draft.priority = Number(b.dataset.p); drawSheet(); });
-  document.querySelectorAll("#statusPick button").forEach(b => b.onclick = () => { S.draft.status = b.dataset.s; drawSheet(); });
-  $("attFile").onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) uploadAttachment(f); e.target.value = ""; };
-  $("subAdd").onclick = () => {
-    const v = $("subText").value.trim(); if (!v) return;
-    S.draft.subtasks.push({ id: null, text: v, done: false }); $("subText").value = ""; drawSubtasks();
-  };
-  $("subText").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("subAdd").click(); } });
+  /* ---------------- push ---------------- */
+  async function pushState() {
+    const btn = $("pushBtn");
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) { btn.textContent = t("pushNo"); btn.disabled = true; return; }
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg ? await reg.pushManager.getSubscription() : null;
+      S.pushSub = sub;
+      const denied = Notification.permission === "denied";
+      btn.textContent = denied ? t("pushDenied") : sub ? t("pushOn") : t("pushOff");
+      btn.disabled = denied;
+    } catch { btn.textContent = t("pushOff"); }
+  }
 
-  $("viewAll").onclick = () => setView(S.view === "all" ? "today" : "all");
-  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => setView(b.dataset.view));
-  $("searchBtn").onclick = () => { const s = $("search"); s.classList.toggle("hidden"); if (s.classList.contains("hidden")) { S.q = ""; s.value = ""; renderList(); } else s.focus(); };
-  $("search").oninput = (e) => { S.q = e.target.value.trim(); renderList(); };
-  $("logout").onclick = () => logout(false);
-  $("logout2").onclick = () => logout(false);
-  $("aboutBtn").onclick = () => $("aboutWrap").classList.remove("hidden");
-  $("aboutBtn2").onclick = () => $("aboutWrap").classList.remove("hidden");
-  $("aboutClose").onclick = () => $("aboutWrap").classList.add("hidden");
-  $("aboutScrim").onclick = () => $("aboutWrap").classList.add("hidden");
-  $("manageCats").onclick = openCats;
-  $("catClose").onclick = closeCats;
-  $("catScrim").onclick = closeCats;
-  $("catSave").onclick = saveCat;
-  $("catCancelEdit").onclick = () => { S.catEdit = null; $("catName").value = ""; drawCats(); };
-  $("calPrev").onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() - 1, 1); renderCalendar(); };
-  $("calNext").onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() + 1, 1); renderCalendar(); };
-  $("calToday").onclick = () => { S.calMonth = new Date(); renderCalendar(); };
-  /* ---------- إشعارات الويب بوش ---------- */
-  const urlB64ToUint8 = (s) => {
+  $("pushBtn").onclick = async () => {
+    const btn = $("pushBtn");
+    try {
+      if (S.pushSub) {
+        const ep = S.pushSub.endpoint;
+        await S.pushSub.unsubscribe();
+        await api("POST", "/push/unsubscribe", { endpoint: ep });
+        S.pushSub = null; pushState(); return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") { pushState(); return; }
+      const key = await api("GET", "/push/key");
+      if (!key || !key.key) { toast(t("genericErr")); return; }
+      const reg = await navigator.serviceWorker.register("/sw.js");
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(key.key) });
+      await api("POST", "/push/subscribe", { subscription: sub.toJSON() });
+      S.pushSub = sub; pushState();
+    } catch { toast(t("genericErr")); btn.disabled = false; }
+  };
+
+  function urlB64(s) {
     const pad = "=".repeat((4 - (s.length % 4)) % 4);
     const b = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
-    const out = new Uint8Array(b.length);
-    for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
-    return out;
-  };
-
-  async function pushState() {
-    const btn = $("notifBtn");
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-      btn.textContent = "مش مدعوم";
-      btn.disabled = true;
-      return;
-    }
-    try {
-      const reg = await navigator.serviceWorker.getRegistration("/");
-      const sub = reg && (await reg.pushManager.getSubscription());
-      btn.textContent = sub ? "اتفعّلت ✓ (اقفلها)" : "فعّل";
-    } catch { btn.textContent = "فعّل"; }
+    return Uint8Array.from([...b].map((c) => c.charCodeAt(0)));
   }
 
-  async function togglePush() {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) { toast("المتصفح ده مش بيدعم الإشعارات"); return; }
-    const btn = $("notifBtn");
-    btn.disabled = true;
-    try {
-      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-      await navigator.serviceWorker.ready;
-      const existing = await reg.pushManager.getSubscription();
-      if (existing) {
-        await api("POST", "/push/unsubscribe", { endpoint: existing.endpoint });
-        await existing.unsubscribe();
-        toast("الإشعارات اتقفلت");
-      } else {
-        const perm = await Notification.requestPermission();
-        if (perm !== "granted") { toast("المتصفح رافض الإشعارات — فعّلها من إعدادات الموقع"); return; }
-        const { key } = await api("GET", "/push/key");
-        if (!key) { toast("الإشعارات مش متظبطة على السيرفر"); return; }
-        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(key) });
-        await api("POST", "/push/subscribe", { subscription: sub.toJSON() });
-        toast("الإشعارات اتفعّلت ✓");
-      }
-    } catch (e) {
-      toast("مش نافع، جرب تاني");
-    } finally {
-      btn.disabled = false;
-      pushState();
-    }
-  }
-
-  $("notifBtn").onclick = togglePush;
-  $("themeBtn").onclick = () => { applyTheme(document.body.dataset.theme === "light" ? "dark" : "light"); };
-  $("newToken").onclick = createToken;
-  $("newHook").onclick = createHook;
-  $("impFile").onchange = async (e) => {
-    const f = e.target.files && e.target.files[0]; if (!f) return;
-    try {
-      const data = JSON.parse(await f.text());
-      const r = await api("POST", "/import", data);
-      toast("اتضاف " + (r.createdTasks || 0) + " مهمة و " + (r.createdCategories || 0) + " تصنيف");
-      await load();
-    } catch (err) { toast("الملف مش صالح"); }
-  };
-
-  document.addEventListener("keydown", (e) => {
-    const tag = (e.target.tagName || "").toLowerCase();
-    if (tag === "input" || tag === "textarea" || tag === "select") return;
-    if (e.key === "Escape") { closeSheet(); closeCats(); $("aboutWrap").classList.add("hidden"); }
-    else if (e.key === "n" || e.key === "N") { e.preventDefault(); openSheet(null); }
-    else if (e.key === "/") { e.preventDefault(); $("search").classList.remove("hidden"); $("search").focus(); }
-    else if (/^[1-5]$/.test(e.key)) setView(VIEWS[Number(e.key) - 1]);
-  });
-
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && S.user) load(); });
-
+  /* ---------------- boot ---------------- */
   function start() {
-    show(true); setView(S.view); load();
-    clearInterval(S.timer); S.timer = setInterval(() => { if (!document.hidden) { load(); checkReminders(); } }, 20000);
+    showApp(true);
+    renderHeader();
+    setView(S.view);
+    load();
+    clearInterval(S.timer);
+    S.timer = setInterval(() => { if (!document.hidden) load(); }, 30000);
   }
 
-  applyTheme(localStorage.getItem(LS.theme) || "dark");
+  applyLang(LANG, false);
+  setAuthMode("login");
 
-  // أول حاجة: هل فيه جلسة شغالة؟ لو مفيش، شاشة الدخول.
   (async () => {
     try {
       const r = await fetch(base() + "/auth/me", { credentials: "same-origin" });
       if (r.ok) { const j = await r.json(); S.user = j.user; start(); return; }
     } catch {}
-    show(false);
+    showApp(false);
   })();
-  if ("Notification" in window && Notification.permission === "default") {
-    document.addEventListener("click", function once() {
-      try { Notification.requestPermission(); } catch {}
-      document.removeEventListener("click", once);
-    }, { once: true });
-  }
 })();
