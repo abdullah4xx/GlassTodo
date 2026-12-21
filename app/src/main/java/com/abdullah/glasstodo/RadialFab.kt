@@ -136,7 +136,7 @@ fun RadialFab(
                         Box(
                             Modifier
                                 .align(Alignment.TopEnd)
-                                .offset(x = 10.dp, y = (-10).dp)
+                                .offset(x = 2.dp, y = (-2).dp)
                                 .size(18.dp)
                                 .clip(CircleShape)
                                 .background(scheme.outline)
@@ -154,13 +154,12 @@ fun RadialFab(
             }
         }
 
-        // الزرار نفسه: لما يفتح بيبقى علامة قفل، وبيعمل ربع لفة في الطريق
-        val turn by animateFloatAsState(if (expanded) 45f else 0f, label = "fTurn")
+        // الزرار نفسه: + وهو مقفول، وعلامة قفل وهو مفتوح. مفيش لف، لأن لف علامة
+        // القفل ٤٥ درجة بيرجّعها + تاني.
         Box(
             Modifier
                 .align(Alignment.Center)
                 .size(64.dp)
-                .rotate(turn)
                 .clip(CircleShape)
                 .background(scheme.secondaryContainer)
                 .tapScale { onToggle(!expanded) },
