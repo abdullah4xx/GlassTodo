@@ -120,24 +120,22 @@ else
 fi
 
 # ---------------- B. the widget's plus ----------------
-say "=== B1: can the composer render at all? ==="
-# run-as runs the command as the app's own uid, so a non-exported activity can be started
-# the same way the widget's PendingIntent would start it.
-adb shell run-as $PKG am start -n $PKG/.AddTodoActivity 2>&1 | tail -3 | tee -a "$V"
-sleep 5
+say "=== B1: is the home screen actually up? ==="
+# The seed writes a placeholder sync config so the app skips the sign-in gate; if that
+# failed, every test below would be measuring the sign-in screen instead.
 if dump_ui verify-b1.xml; then
-  if grep -q 'AddTodoActivity\|Add task\|New task\|Save' "$OUT/verify-b1.xml"; then
-    say "B1 PASS: the composer came up"
+  if grep -q 'Fix widget refresh bug' "$OUT/verify-b1.xml"; then
+    say "B1 PASS: home screen with the seeded cards"
   else
-    say "B1 FAIL: nothing of the composer is on screen"
+    say "B1 FAIL: seeded cards are not on screen"
+    python3 - "$OUT/verify-b1.xml" <<'PY' >> "$V"
+import re, sys
+x = open(sys.argv[1], encoding="utf-8").read()
+print("visible text:", re.findall(r'text="([^"]{2,40})"', x)[:15])
+PY
   fi
-  grep -o 'mResumedActivity[^\\]*' "$OUT/verify-b1.xml" 2>/dev/null | head -1 >> "$V"
-else
-  say "B1 FAIL: no ui dump"
 fi
-adb shell dumpsys activity activities 2>/dev/null | grep -m2 -E 'mResumedActivity|topResumedActivity' | tr -d '\r' | tee -a "$V"
-adb exec-out screencap -p > "$OUT/verify-b1-composer.png" 2>/dev/null
-adb shell am force-stop $PKG >/dev/null 2>&1
+adb exec-out screencap -p > "$OUT/verify-b1-home.png" 2>/dev/null
 
 say "=== B2: tap the widget's + on the launcher ==="
 adb shell input keyevent 3 >/dev/null 2>&1
@@ -156,8 +154,9 @@ PY
 )
   say "widget plus at: ${XY:-not found}"
   if [ -n "${XY:-}" ]; then
+    adb logcat -c >/dev/null 2>&1 || true
     adb shell input tap $XY
-    sleep 5
+    sleep 6
     adb shell dumpsys activity activities 2>/dev/null | grep -m2 -E 'mResumedActivity|topResumedActivity' | tr -d '\r' | tee -a "$V"
     dump_ui verify-b2-after.xml
     if grep -q 'AddTodoActivity\|Add task\|New task' "$OUT/verify-b2-after.xml" 2>/dev/null; then
@@ -165,10 +164,17 @@ PY
     else
       say "B2 FAIL: the widget's + did nothing"
     fi
+    say "--- logcat around the tap ---"
+    adb logcat -d 2>/dev/null | grep -iE 'AddTodoActivity|FATAL EXCEPTION|AndroidRuntime|glasstodo' | tail -40 | tee -a "$V"
     adb exec-out screencap -p > "$OUT/verify-b2-after.png" 2>/dev/null
   fi
 else
   say "B2 SKIP: no widget on the launcher (text=\"+\" not in the dump)"
+  python3 - "$OUT/verify-b2-launcher.xml" <<'PY' >> "$V" 2>/dev/null
+import re, sys
+x = open(sys.argv[1], encoding="utf-8").read()
+print("launcher text:", re.findall(r'text="([^"]{1,30})"', x)[:25])
+PY
 fi
 
 say "=== summary ==="

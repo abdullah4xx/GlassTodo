@@ -153,10 +153,24 @@ items = [
 xml = '<?xml version=\'1.0\' encoding=\'utf-8\' standalone=\'yes\' ?>\n<map>\n    <string name="items">%s</string>\n</map>\n' % html.escape(json.dumps(items, ensure_ascii=False), quote=True)
 open("/tmp/todo_prefs.xml", "w", encoding="utf-8").write(xml)
 PY
+  cat > /tmp/sync_prefs.xml <<'XML'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="url">https://glasstodo.abdullah684u.workers.dev</string>
+    <string name="token">ci-emulator-placeholder</string>
+</map>
+XML
   adb push /tmp/todo_prefs.xml /data/local/tmp/todo_prefs.xml >/dev/null
   adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/todo_prefs.xml shared_prefs/todo_prefs.xml'" \
     || say "WARN: seeding the task list failed"
   say "seeded prefs: $(adb shell "run-as $PKG cat shared_prefs/todo_prefs.xml" 2>/dev/null | wc -c) bytes"
+  # Since the accounts work the app opens on the sign-in screen and nothing else shows until
+  # it is configured. A placeholder sync config keeps the emulator on the home screen: the
+  # token never reaches a server, sync just reports its error, and the stills stay honest.
+  adb push /tmp/sync_prefs.xml /data/local/tmp/sync_prefs.xml >/dev/null 2>&1
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/sync_prefs.xml shared_prefs/sync_prefs.xml'" \
+    || say "WARN: seeding the sync config failed"
+  say "seeded sync config: $(adb shell "run-as $PKG cat shared_prefs/sync_prefs.xml" 2>/dev/null | wc -c) bytes"
 }
 
 launch || { echo "app did not start; aborting before taking pictures"; exit 1; }
@@ -235,13 +249,30 @@ adb shell input swipe 540 1500 540 1500 1200 >/dev/null 2>&1 || true
 sleep 3
 tap text "Widgets" || true
 sleep 3
+# The picker lists every app alphabetically; Glass Todo is well below the fold.
+for i in 1 2 3 4 5 6 7 8; do
+  dump_ui ui-picker.xml
+  grep -q 'text="Glass Todo"' "$OUT/ui-picker.xml" 2>/dev/null && break
+  say "picker: Glass Todo not on screen yet (scroll $i)"
+  adb shell input swipe 540 1600 540 800 350 >/dev/null 2>&1 || true
+  sleep 2
+done
 tap text "Glass Todo" || true
 sleep 4
-adb shell input swipe 540 900 540 1100 1400 >/dev/null 2>&1 || true
-sleep 4
+dump_ui ui-widget-preview.xml
+say "widget preview dump: $(wc -c < "$OUT/ui-widget-preview.xml" 2>/dev/null || echo 0) bytes"
+# long-press the preview, then drag it up to the first free row of the home screen
+PREVIEW_XY=$(UIX="$OUT/ui-widget-preview.xml" python3 scripts/widget-preview-xy.py)
+say "widget preview at: ${PREVIEW_XY:-not found}"
+if [ -n "${PREVIEW_XY:-}" ]; then
+  adb shell input swipe $PREVIEW_XY 540 700 1600 >/dev/null 2>&1 || true
+  sleep 5
+fi
 adb shell input keyevent 3 >/dev/null 2>&1 || true
 sleep 3
 shot shot-widget.png
+dump_ui ui-launcher.xml
+say "launcher has the widget's plus: $(grep -c 'text="+"' "$OUT/ui-launcher.xml" 2>/dev/null || echo 0)"
 
 # ---------------- the clip ----------------
 adb shell am force-stop $PKG >/dev/null 2>&1
