@@ -51,11 +51,12 @@ const SESSION_COOKIE = "gt_session";
 const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
 const OWNER_USER_ID = "u_owner";
 const PBKDF2_DEFAULT = 100000;
+const DUMMY_SALT = "9f2c41d7a8b35e60c4d19f7a2b8e50316a7c9d4e2f8b10a3c5d7e9f1b3a5c7d9";
 const THROTTLE_WINDOW_MS = 15 * 60 * 1000;
 const THROTTLE_MAX_FAILS = 8;
+const THROTTLE_MAX_FAILS_BEARER = 25;
 
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS",
   "Access-Control-Allow-Headers": "Authorization,Content-Type,Idempotency-Key,X-GT-Client",
   "Access-Control-Max-Age": "86400",
@@ -277,7 +278,8 @@ async function throttleBlocked(env, key) {
   } catch (_) { return false; }
 }
 
-async function throttleFail(env, key) {
+async function throttleFail(env, key, maxFails) {
+  const limit = Number(maxFails) > 0 ? Number(maxFails) : THROTTLE_MAX_FAILS;
   const now = Date.now();
   try {
     const row = await env.DB.prepare("SELECT * FROM auth_throttle WHERE key = ?").bind(key).first();
@@ -287,7 +289,7 @@ async function throttleFail(env, key) {
       return;
     }
     const fails = Number(row.fails || 0) + 1;
-    const blocked = fails >= THROTTLE_MAX_FAILS ? now + THROTTLE_WINDOW_MS : null;
+    const blocked = fails >= limit ? now + THROTTLE_WINDOW_MS : null;
     await env.DB.prepare("UPDATE auth_throttle SET fails = ?, blocked_until = ? WHERE key = ?").bind(fails, blocked, key).run();
   } catch (_) {}
 }
@@ -305,20 +307,22 @@ const isAdmin = (auth) => auth.scopes.includes("admin");
 async function authorize(request, env) {
   const url = new URL(request.url);
   const m = /^Bearer\s+(.+)$/i.exec(request.headers.get("Authorization") || "");
-  let given = m ? m[1].trim() : "";
-  // المرفقات بتتفتح في <img> اللي مش بيبعت هيدرز، فبنقبل ?token= على مسار المرفقات بس
-  if (!given && /^\/attachments\//.test(url.pathname)) {
-    given = (url.searchParams.get("token") || "").trim();
-  }
+  const given = m ? m[1].trim() : "";
 
   if (given) {
+    // توكن غلط بيتحسب على الـIP: من غير كده كلمة السر القديمة تتجرب بلا حد
+    const bkey = "bearer|" + (request.headers.get("CF-Connecting-IP") || "?");
+    if (await throttleBlocked(env, bkey)) return { ok: false, blocked: true };
+    const bad = async () => { await throttleFail(env, bkey, THROTTLE_MAX_FAILS_BEARER); return { ok: false }; };
+
     // كلمة سر المزامنة القديمة: بتفتح حساب صاحب النسخة القديمة بس
     if (env.API_TOKEN) {
       const [a, b] = await Promise.all([sha256Hex(given), sha256Hex(env.API_TOKEN)]);
       if (timingSafeEqualStr(a, b)) {
         // لو صاحب النسخة القديمة غيّر باسورده، كلمة السر القديمة بتتقفل خالص
         const owner = await env.DB.prepare("SELECT legacy_ok FROM users WHERE id = ?").bind(OWNER_USER_ID).first();
-        if (owner && owner.legacy_ok === 0) return { ok: false };
+        if (owner && owner.legacy_ok === 0) return await bad();
+        await throttleClear(env, bkey);
         return { ok: true, userId: OWNER_USER_ID, scopes: ["read", "write", "admin"], actor: "owner", tokenId: null, via: "legacy" };
       }
     }
@@ -326,8 +330,9 @@ async function authorize(request, env) {
     const row = await env.DB.prepare(
       "SELECT t.id, t.name, t.scopes, t.user_id, t.expires_at, u.username, u.disabled FROM api_tokens t LEFT JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL"
     ).bind(hash).first();
-    if (!row || !row.user_id || row.disabled) return { ok: false };
-    if (row.expires_at && row.expires_at < Date.now()) return { ok: false, expired: true };
+    if (!row || !row.user_id || row.disabled) return await bad();
+    if (row.expires_at && row.expires_at < Date.now()) return await bad();
+    await throttleClear(env, bkey);
     const scopes = String(row.scopes || "read").split(",").map((s) => s.trim()).filter(Boolean);
     try {
       await env.DB.prepare("UPDATE api_tokens SET last_used_at = ? WHERE id = ?").bind(Date.now(), row.id).run();
@@ -1360,7 +1365,15 @@ export default {
     const method = request.method;
     const p = url.pathname.replace(/\/+$/, "") || "/";
 
-    if (method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    if (method === "OPTIONS") {
+      const h = { ...CORS };
+      const origin = request.headers.get("Origin");
+      if (origin && origin === url.origin) {
+        h["Access-Control-Allow-Origin"] = origin;
+        h["Vary"] = "Origin";
+      }
+      return new Response(null, { status: 204, headers: h });
+    }
 
     const res = await route(request, env, ctx, url, p, method);
 
@@ -1390,6 +1403,10 @@ async function route(request, env, ctx, url, p, method) {
     if (p === "/auth/signup" && method === "POST") {
       const { body, tooLarge } = await readJson(request);
       if (tooLarge) return err("too_large", 413);
+      const sip = request.headers.get("CF-Connecting-IP") || "?";
+      const skey = "signup|" + sip;
+      if (await throttleBlocked(env, skey)) return err("too_many_attempts", 429);
+      await throttleFail(env, skey, 8);
       await ensureOwner(env);
       const r = await signupUser(env, body);
       if (r.error) return r.error;
@@ -1410,12 +1427,22 @@ async function route(request, env, ctx, url, p, method) {
       const key = throttleKey(username, ip);
       if (await throttleBlocked(env, key)) return err("too_many_attempts", 429);
       const row = await findUserByLogin(env, username);
+      if (!row) {
+        // نفس تكلفة PBKDF2 بالظبط، علشان التوقيت ما يقولش مين عنده حساب
+        await deriveHash(env, password, DUMMY_SALT, iterationsOf(env), !!env.PASS_PEPPER);
+      }
       const ok = !!row && !row.disabled && (await checkPassword(env, password, row));
       if (!ok) {
         await throttleFail(env, key);
         return err("invalid_credentials", 401);
       }
       await throttleClear(env, key);
+      // صاحب النسخة القديمة بقى له توكن حقيقي على التليفون: كلمة السر القديمة تتقفل
+      if (row.id === OWNER_USER_ID && body && body.token) {
+        try {
+          await env.DB.prepare("UPDATE users SET legacy_ok = 0 WHERE id = ?").bind(OWNER_USER_ID).run();
+        } catch (_) {}
+      }
       const raw = await createSession(env, row.id, request.headers.get("User-Agent"));
       const outBody = { user: userOut(row) };
       if (body && body.token) outBody.token = (await mintToken(env, row.id, "App sign-in", ["read", "write"])).token;
@@ -1432,7 +1459,7 @@ async function route(request, env, ctx, url, p, method) {
 
     if (p === "/auth/me" && method === "GET") {
       const auth = await authorize(request, env);
-      if (!auth.ok) return err("unauthorized", 401);
+      if (!auth.ok) return err(auth.blocked ? "too_many_attempts" : "unauthorized", auth.blocked ? 429 : 401);
       const row = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(auth.userId).first();
       if (!row) return err("unauthorized", 401);
       return json({ user: userOut(row), auth: { via: auth.via, scopes: auth.scopes } });
@@ -1440,7 +1467,7 @@ async function route(request, env, ctx, url, p, method) {
 
     if (p === "/auth/password" && method === "POST") {
       const auth = await authorize(request, env);
-      if (!auth.ok) return err(auth.csrf ? "csrf" : "unauthorized", auth.csrf ? 403 : 401);
+      if (!auth.ok) return err(auth.blocked ? "too_many_attempts" : auth.csrf ? "csrf" : "unauthorized", auth.blocked ? 429 : auth.csrf ? 403 : 401);
       if (auth.via !== "session") return err("session_required", 403);
       const { body, tooLarge } = await readJson(request);
       if (tooLarge) return err("too_large", 413);
@@ -1463,7 +1490,7 @@ async function route(request, env, ctx, url, p, method) {
 
     /* ---------- باقي المسارات محتاجة حساب ---------- */
     const auth = await authorize(request, env);
-    if (!auth.ok) return err(auth.csrf ? "csrf" : "unauthorized", auth.csrf ? 403 : 401);
+    if (!auth.ok) return err(auth.blocked ? "too_many_attempts" : auth.csrf ? "csrf" : "unauthorized", auth.blocked ? 429 : auth.csrf ? 403 : 401);
     if (needsWrite(method) && !auth.scopes.includes("write")) return err("read_only_token", 403);
     const uid = auth.userId;
 
