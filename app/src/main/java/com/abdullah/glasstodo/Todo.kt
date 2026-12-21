@@ -64,7 +64,8 @@ object Repeat {
         else -> "One day"
     }
 
-    fun shortDay(dow: Int) = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[(dow - 1).coerceIn(0, 6)]
+    fun shortDay(dow: Int): String = DayOfWeek.of(dow.coerceIn(1, 7))
+        .getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
     fun day(dow: Int): DayOfWeek = DayOfWeek.of(dow.coerceIn(1, 7))
 }
 
@@ -142,9 +143,10 @@ fun Todo.durationText(): String? = when {
 }
 
 /** نص المدة: 45 min / 2 h / 1 h 30 min. */
+/** مدة مقروءة بلغة الواجهة: ٤٥ دقيقة، ساعة، ساعة وربع. */
 fun durationLabel(min: Int?): String = when {
-    min == null || min <= 0 -> "No duration"
-    min < 60 -> "$min min"
-    min % 60 == 0 -> "${min / 60} h"
-    else -> "${min / 60} h ${min % 60} min"
+    min == null || min <= 0 -> ""
+    min < 60 -> "${min}m"
+    min % 60 == 0 -> "${min / 60}h"
+    else -> "${min / 60}h ${min % 60}m"
 }
