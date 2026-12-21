@@ -91,24 +91,18 @@ fun RadialFab(
     val reach: Dp = 96.dp
     val itemSize: Dp = 48.dp
 
-    // الحاوية بمقاس معروف: نصها = reach + نص العنصر، فكل عنصر ليه مكان ثابت بالنسبة
-    // للمركز، ومفيش اعتماد على ترتيب القياس. الزرار في نص الحاوية بالظبط.
-    val half: Dp = reach + itemSize / 2 + itemSize / 2
-    Box(modifier.size(half * 2), contentAlignment = Alignment.Center) {
+    // كل عنصر ليه نفس المرساة بتاعة الزرار (تحت في النص)، وبعدها بيتزح بمقدار
+    // محسوب من الزاوية. مفيش حاوية بمقاس مشتق، فالمكان مايتغيّرش مع القياس.
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
                 val rad = Math.toRadians(action.angle.toDouble())
-                val dx = (sin(rad) * reach.value * p).toFloat()
-                val dy = (-cos(rad) * reach.value * p).toFloat()
+                val dx = sin(rad) * reach.value * p
+                val dy = -cos(rad) * reach.value * p
                 Box(
                     Modifier
-                        .align(Alignment.TopStart)
-                        .offset(
-                            // مركز الحاوية + الإزاحة - نص العنصر = أعلى يسار العنصر
-                            x = reach + itemSize / 2 + dx.dp,
-                            y = reach + itemSize / 2 + dy.dp,
-                        )
+                        .offset(x = dx.dp, y = dy.dp)
                         .size(itemSize)
                         .alpha(p.coerceIn(0f, 1f))
                         .clip(CircleShape)
@@ -121,7 +115,6 @@ fun RadialFab(
                 ) {
                     Icon(action.icon, action.label, Modifier.size(20.dp), tint = scheme.onSurface)
                     if (action.badge && openCount > 0) {
-                        // الشارة رمادية زي ما طلب، مش خضراء
                         Box(
                             Modifier
                                 .align(Alignment.TopEnd)
