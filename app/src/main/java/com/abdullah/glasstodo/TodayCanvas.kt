@@ -41,7 +41,7 @@ fun TodayCanvas(
     val doneToday = items.filter { it.done }
 
     // عمود بسقف عرض ومتوسّط، فالصفحة بتبان مركّبة مش محتوى طايح على الشمال
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
     Column(
         Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 40.dp, vertical = 36.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),

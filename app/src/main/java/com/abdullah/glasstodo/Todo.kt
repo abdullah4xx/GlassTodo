@@ -143,10 +143,15 @@ fun Todo.durationText(): String? = when {
 }
 
 /** نص المدة: 45 min / 2 h / 1 h 30 min. */
-/** مدة مقروءة بلغة الواجهة: ٤٥ دقيقة، ساعة، ساعة وربع. */
-fun durationLabel(min: Int?): String = when {
-    min == null || min <= 0 -> ""
-    min < 60 -> "${min}m"
-    min % 60 == 0 -> "${min / 60}h"
-    else -> "${min / 60}h ${min % 60}m"
+/** مدة مقروءة بلغة الواجهة: ٤٥ د، ١ س، ١ س ٣٠ د. */
+fun durationLabel(min: Int?): String {
+    if (min == null || min <= 0) return ""
+    val ar = java.util.Locale.getDefault().language == "ar"
+    val h = if (ar) "س" else "h"
+    val m = if (ar) "د" else "m"
+    return when {
+        min < 60 -> "$min$m"
+        min % 60 == 0 -> "${min / 60}$h"
+        else -> "${min / 60}$h ${min % 60}$m"
+    }
 }
