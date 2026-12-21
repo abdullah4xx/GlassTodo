@@ -131,6 +131,15 @@
   };
 
   /* ---------------- state ---------------- */
+  // نفس أيقونات التطبيق (Tags.icon): خطوط، مش إيموجي
+  const CAT_ICONS = {
+    work: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.2A2.2 2.2 0 0 1 11.2 3h1.6A2.2 2.2 0 0 1 15 5.2V7"/><path d="M3 12.5h18"/>',
+    shopping: '<path d="M6 8h12l-1.2 12H7.2L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    personal: '<circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>',
+    basket: '<path d="M4 10h16l-1.7 8.2H5.7L4 10z"/><path d="M8.5 10 11 4M15.5 10 13 4"/>',
+  };
+  const catSvg = (id) => '<svg viewBox="0 0 24 24" class="ci">' + (CAT_ICONS[id] || CAT_ICONS.basket) + "</svg>";
+
   const EMOJIS = ["📘", "💼", "🛒", "🥛", "📞", "🛠", "📚", "🏃", "💡", "✉️", "🎯", "🧪", "🎬", "🧹", "💊", "🍳", "📝"];
   const S = {
     user: null, todos: [], cats: [], view: "today", selDay: todayKey(), tagF: "", q: "",
@@ -342,7 +351,7 @@
   const isLate = (x) => isOpen(x) && (x.dueDate || todayKey()) < todayKey();
 
   function cardHtml(x) {
-    const emoji = x.emoji || catIcon(x.tag) || "📝";
+    const emoji = x.emoji || "📝";
     const tag = catName(x.tag);
     const meta = [tag, dueLabel(x)].filter(Boolean).join(" · ");
     return '<div class="card' + (x.done ? " done" : "") + '" role="button" tabindex="0" aria-label="' + esc(x.text) + '" data-id="' + esc(x.id) + '">' +
@@ -366,15 +375,15 @@
 
   function chipsHtml(el, onPick) {
     el.textContent = "";
-    const mk = (id, label, dot) => {
+    const mk = (id, label, iconFor) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "chip" + (S.tagF === id ? " on" : "");
-      b.textContent = label;
+      b.innerHTML = (iconFor ? catSvg(iconFor) : "") + '<span>' + esc(label) + "</span>";
       b.onclick = () => { S.tagF = S.tagF === id ? "" : id; onPick(); };
       el.append(b);
     };
-    mk("", t("allCats"), false);
-    for (const c of S.cats) mk(c.id, (c.icon ? c.icon + " " : "") + c.name, true);
+    mk("", t("allCats"), "");
+    for (const c of S.cats) mk(c.id, c.name, c.id);
   }
 
   function renderList() {
@@ -494,7 +503,7 @@
     for (const c of S.cats) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "pick" + (d.tag === c.id ? " on" : "");
-      b.textContent = (c.icon ? c.icon + " " : "") + c.name;
+      b.innerHTML = catSvg(c.id) + '<span>' + esc(c.name) + "</span>";
       b.onclick = () => { d.tag = c.id; drawSheetPicks(); };
       cp.append(b);
     }
@@ -775,7 +784,7 @@
       row.className = "tokRow";
       const n = document.createElement("div");
       n.className = "n";
-      n.textContent = (c.icon ? c.icon + " " : "") + c.name;
+      n.innerHTML = catSvg(c.id) + '<span>' + esc(c.name) + "</span>";
       const b = document.createElement("button");
       b.type = "button";
       b.className = "btn sm ghost";
