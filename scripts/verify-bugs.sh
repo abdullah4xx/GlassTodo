@@ -16,6 +16,7 @@ mkdir -p "$OUT"
 V="$OUT/verify.txt"
 : > "$V"
 say() { echo "[verify] $*" | tee -a "$V"; }
+. scripts/seed-tasks.sh
 
 dump_ui() { # $1 = file name inside $OUT
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
@@ -86,12 +87,16 @@ launch() {
 
 # ---------------- A. the done tick ----------------
 say "=== A: tap the check ring on a task card ==="
+# The demo recording already completes and swipes some of the seeded cards, so this test
+# seeds its own list first and uses a card the recording never touches.
+adb shell am force-stop $PKG >/dev/null 2>&1
+seed
 launch || say "WARN: app did not come up for test A"
-sleep 5
-BEFORE=$(done_state d1)
-say "d1 done before tap: $BEFORE"
+sleep 6
+BEFORE=$(done_state d4)
+say "d4 (Read the Compose docs) done before tap: $BEFORE"
 if dump_ui verify-a1.xml; then
-  XY=$(card_xy "Fix widget refresh bug")
+  XY=$(card_xy "Read the Compose docs")
   say "card row (x y x1 y1 x2 y2): ${XY:-not found}"
   if [ -n "${XY:-}" ]; then
     # the ring is 30dp, centred 12dp padding + 15dp in from the card's right edge
@@ -103,13 +108,13 @@ if dump_ui verify-a1.xml; then
     say "tapping the ring at ($RING_X,$RING_Y) density=$DENS"
     adb shell input tap "$RING_X" "$RING_Y"
     sleep 4
-    say "d1 done right after the tap: $(done_state d1)"
+    say "d4 done right after the tap: $(done_state d4)"
     adb exec-out screencap -p > "$OUT/verify-a-tapped.png" 2>/dev/null
     adb shell am force-stop $PKG >/dev/null 2>&1
     sleep 2
     adb shell am start -W -n "$LAUNCH" >/dev/null 2>&1
     sleep 6
-    say "d1 done after killing and reopening the app: $(done_state d1)"
+    say "d4 done after killing and reopening the app: $(done_state d4)"
     dump_ui verify-a2.xml && say "relaunched ui dump saved"
     adb exec-out screencap -p > "$OUT/verify-a-relaunch.png" 2>/dev/null
   else
@@ -124,7 +129,7 @@ say "=== B1: is the home screen actually up? ==="
 # The seed writes a placeholder sync config so the app skips the sign-in gate; if that
 # failed, every test below would be measuring the sign-in screen instead.
 if dump_ui verify-b1.xml; then
-  if grep -q 'Fix widget refresh bug' "$OUT/verify-b1.xml"; then
+  if grep -q 'Read the Compose docs' "$OUT/verify-b1.xml"; then
     say "B1 PASS: home screen with the seeded cards"
   else
     say "B1 FAIL: seeded cards are not on screen"
@@ -178,5 +183,5 @@ PY
 fi
 
 say "=== summary ==="
-say "d1 before tap: $BEFORE | after tap: $(done_state d1)"
+say "d4 before tap: $BEFORE | after tap: $(done_state d4)"
 ls -la "$OUT" | tee -a "$V"

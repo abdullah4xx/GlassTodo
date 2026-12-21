@@ -124,54 +124,7 @@ adb install -r "$APK" || { echo "install failed"; exit 1; }
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 
 # --- seed tasks: first launch creates the prefs dir, then we overwrite and relaunch ---
-seed() {
-  local TODAY DEV_HHMM NOW_MS SOON LATE
-  TODAY=$(adb shell date +%F | tr -d '\r')
-  DEV_HHMM=$(adb shell date +%H:%M | tr -d '\r')
-  NOW_MS=$(($(date +%s) * 1000))
-  # Times come from the device's own clock, so no timezone guessing is involved.
-  # soon = 9 min out (its countdown reads 0:09 and drops to 0:08 while the stills run),
-  # late = 12 min ago (the red "متأخر" state and the "Due now" banner).
-  SOON=$(python3 -c "import datetime,sys; print((datetime.datetime.strptime(sys.argv[1],'%H:%M')+datetime.timedelta(minutes=9)).strftime('%H:%M'))" "$DEV_HHMM")
-  LATE=$(python3 -c "import datetime,sys; print((datetime.datetime.strptime(sys.argv[1],'%H:%M')-datetime.timedelta(minutes=12)).strftime('%H:%M'))" "$DEV_HHMM")
-  say "device time $DEV_HHMM -> soon=$SOON late=$LATE"
-  python3 - "$TODAY" "$NOW_MS" "$SOON" "$LATE" <<'PY'
-import json, sys, html
-today, now, soon, late = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
-items = [
- dict(id="d1", text="Fix widget refresh bug", done=False, updatedAt=now-5000, deleted=False,
-      createdAt=now-5000, dueDate=today, tag="work", emoji="\U0001F6E0", time=soon, durationMin=45, repeat=None),
- dict(id="d2", text="اشتري لبن وعيش", done=False, updatedAt=now-4000, deleted=False,
-      createdAt=now-4000, dueDate=today, tag="groceries", emoji="\U0001F95B", time=None, durationMin=None, repeat=None),
- dict(id="d3", text="Push the GlassTodo release", done=False, updatedAt=now-3000, deleted=False,
-      createdAt=now-3000, dueDate=today, tag="work", emoji="\U0001F4E6", time=late, durationMin=30, repeat=None),
- dict(id="d4", text="Read the Compose docs", done=False, updatedAt=now-2000, deleted=False,
-      createdAt=now-2000, dueDate=today, tag="personal", emoji="\U0001F4DA", time=None, durationMin=None, repeat="dow:1,3,5"),
- dict(id="d5", text="Review the sync errors", done=True, updatedAt=now-1000, deleted=False,
-      createdAt=now-1000, dueDate=today, tag="work", emoji="\u2705", time=None, durationMin=None, repeat=None),
-]
-xml = '<?xml version=\'1.0\' encoding=\'utf-8\' standalone=\'yes\' ?>\n<map>\n    <string name="items">%s</string>\n</map>\n' % html.escape(json.dumps(items, ensure_ascii=False), quote=True)
-open("/tmp/todo_prefs.xml", "w", encoding="utf-8").write(xml)
-PY
-  cat > /tmp/sync_prefs.xml <<'XML'
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <string name="url">https://glasstodo.abdullah684u.workers.dev</string>
-    <string name="token">ci-emulator-placeholder</string>
-</map>
-XML
-  adb push /tmp/todo_prefs.xml /data/local/tmp/todo_prefs.xml >/dev/null
-  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/todo_prefs.xml shared_prefs/todo_prefs.xml'" \
-    || say "WARN: seeding the task list failed"
-  say "seeded prefs: $(adb shell "run-as $PKG cat shared_prefs/todo_prefs.xml" 2>/dev/null | wc -c) bytes"
-  # Since the accounts work the app opens on the sign-in screen and nothing else shows until
-  # it is configured. A placeholder sync config keeps the emulator on the home screen: the
-  # token never reaches a server, sync just reports its error, and the stills stay honest.
-  adb push /tmp/sync_prefs.xml /data/local/tmp/sync_prefs.xml >/dev/null 2>&1
-  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/sync_prefs.xml shared_prefs/sync_prefs.xml'" \
-    || say "WARN: seeding the sync config failed"
-  say "seeded sync config: $(adb shell "run-as $PKG cat shared_prefs/sync_prefs.xml" 2>/dev/null | wc -c) bytes"
-}
+. scripts/seed-tasks.sh
 
 launch || { echo "app did not start; aborting before taking pictures"; exit 1; }
 sleep 4
@@ -259,6 +212,7 @@ for i in 1 2 3 4 5 6 7 8; do
 done
 tap text "Glass Todo" || true
 sleep 4
+adb exec-out screencap -p > "$OUT/ui-widget-after-tap.png" 2>/dev/null
 dump_ui ui-widget-preview.xml
 say "widget preview dump: $(wc -c < "$OUT/ui-widget-preview.xml" 2>/dev/null || echo 0) bytes"
 # long-press the preview, then drag it up to the first free row of the home screen
