@@ -59,6 +59,7 @@ fun AllListsTab(
     onToggle: (Todo) -> Unit,
     onDelete: (Todo) -> Unit,
 ) {
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
     val scheme = MaterialTheme.colorScheme
     var seg by remember { mutableIntStateOf(0) }
     var tag by remember { mutableStateOf("") }
@@ -121,9 +122,9 @@ fun AllListsTab(
                 }
             }
         }
-        section(stringResource(R.string.lists_today), todayList)
-        section(stringResource(R.string.lists_this_week), weekList)
-        section(stringResource(R.string.lists_later), later)
+        section(res.getString(R.string.lists_today), todayList)
+        section(res.getString(R.string.lists_this_week), weekList)
+        section(res.getString(R.string.lists_later), later)
     }
     }
 }

@@ -110,8 +110,8 @@ fun NotificationsTab(items: List<Todo>, today: LocalDate, onRefresh: (done: () -
                 }
             }
         }
-        group(stringResource(R.string.lists_today), notes.filter { !it.week })
-        group(stringResource(R.string.lists_this_week), notes.filter { it.week })
+        group(res.getString(R.string.lists_today), notes.filter { !it.week })
+        group(res.getString(R.string.lists_this_week), notes.filter { it.week })
     }
     }
 }
