@@ -292,6 +292,35 @@ shot shot-profile.png
 tap text "Home" || true
 sleep 3
 
+# ---------------- Arabic: switch through the app's own setting, then photograph ----------------
+# بنغيّر اللغة من زرار البروفايل نفسه، فالصور بتثبت إن التبديل شغال مش بس إن النصوص متكررة.
+tap text "Profile" || true
+sleep 3
+tap text "العربية" || true
+sleep 6
+shot shot-ar-profile.png
+# القائمة الدائرية بقت عربي: بنفتحها من الزرار اللي في النص
+tap content-desc "افتح القائمة" || tap content-desc "Open menu" || true
+sleep 3
+tap text "الرئيسية" || true
+sleep 4
+shot shot-ar-home.png
+tap content-desc "افتح القائمة" || tap content-desc "Open menu" || true
+sleep 3
+tap text "مهمة جديدة" || true
+sleep 4
+shot shot-ar-composer.png
+close_ime
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+# نرجّعها إنجليزي عشان الباقي يفضل زي ما هو
+tap text "Profile" || true
+sleep 3
+tap text "English" || true
+sleep 5
+tap text "Home" || true
+sleep 3
+
 # landscape: the wide layout swaps the bottom bar for a navigation rail and opens a detail pane
 adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
 adb shell settings put system user_rotation 1 >/dev/null 2>&1
