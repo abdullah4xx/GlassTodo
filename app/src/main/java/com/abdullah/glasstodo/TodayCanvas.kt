@@ -45,12 +45,12 @@ fun TodayCanvas(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             TText(
-                today.format(DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH)).uppercase(),
+                today.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = scheme.outline,
             )
             TText(
-                today.format(DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)),
+                today.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault())),
                 style = MaterialTheme.typography.headlineSmall,
                 color = scheme.onSurface,
             )

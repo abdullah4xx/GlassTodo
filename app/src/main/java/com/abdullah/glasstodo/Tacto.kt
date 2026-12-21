@@ -105,7 +105,7 @@ object Tags {
     }
 }
 
-private val dateFmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
+private val dateFmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
 
 fun parseDate(s: String?): LocalDate? = s?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
@@ -199,7 +199,7 @@ fun WeekStrip(today: LocalDate, selected: LocalDate, onSelect: (LocalDate) -> Un
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH),
+                    d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()),
                     style = MaterialTheme.typography.labelSmall.forText("a"),
                     color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
                 )

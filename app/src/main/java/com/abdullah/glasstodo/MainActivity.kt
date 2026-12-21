@@ -59,6 +59,8 @@ class MainActivity : ComponentActivity() {
         val lang = LocalePrefs.language(newBase)
         val cfg = android.content.res.Configuration(newBase.resources.configuration)
         cfg.setLocale(java.util.Locale(lang))
+        // أي formatter بياخد Locale.getDefault() بيتحرك مع اللغة، فالتواريخ وأسماء الأيام تتبع الواجهة
+        java.util.Locale.setDefault(java.util.Locale(lang))
         super.attachBaseContext(newBase.createConfigurationContext(cfg))
     }
 

@@ -59,7 +59,7 @@ import java.util.Locale
  * على الموبايل بيطلع كشيت من تحت، وعلى التابلت/العرضي بيبقى بانل جنب القايمة
  * (نفس المحتوى بالظبط، [TaskEditPanel]).
  */
-private val DATE_FMT = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH)
+private val DATE_FMT = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.getDefault())
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

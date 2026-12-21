@@ -205,7 +205,7 @@ fun HomeTab(
                         color = scheme.onSurfaceVariant,
                     )
                     Text(
-                        if (showDone) "Hide" else "Show",
+                        if (showDone) stringResource(R.string.home_hide) else stringResource(R.string.home_show),
                         Modifier.tapScale { showDone = !showDone },
                         style = MaterialTheme.typography.labelMedium,
                         color = scheme.onSurfaceVariant,
@@ -253,18 +253,18 @@ fun DueBanner(
         ) {
             Icon(Icons.Outlined.NotificationsActive, null, Modifier.size(20.dp), tint = GtColors.overdue)
             Column(Modifier.weight(1f)) {
-                TText("Due now", style = MaterialTheme.typography.labelSmall, color = GtColors.overdue)
+                TText(stringResource(R.string.home_due_now), style = MaterialTheme.typography.labelSmall, color = GtColors.overdue)
                 TText(task.text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
             }
             Text(
-                "Done",
+                stringResource(R.string.home_done_btn),
                 Modifier.clip(RoundedCornerShape(50)).background(scheme.secondaryContainer)
                     .tapScale { onDone(task) }.padding(horizontal = 12.dp, vertical = 7.dp),
                 style = MaterialTheme.typography.labelLarge.forText("Done"),
                 color = scheme.onSecondaryContainer,
             )
             IconButton(onClick = { onDismiss(task) }, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Outlined.Close, "Dismiss", Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
+                Icon(Icons.Outlined.Close, stringResource(R.string.home_dismiss), Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
             }
         }
     }

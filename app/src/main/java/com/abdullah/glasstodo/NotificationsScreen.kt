@@ -58,8 +58,8 @@ fun NotificationsTab(items: List<Todo>, today: LocalDate, onRefresh: (done: () -
     var seg by remember { mutableIntStateOf(0) }
     val res = androidx.compose.ui.platform.LocalContext.current.resources
     val zone = ZoneId.systemDefault()
-    val hm = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
-    val dow = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
+    val hm = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+    val dow = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
 
     val notes = buildList {
         items.forEach { t ->

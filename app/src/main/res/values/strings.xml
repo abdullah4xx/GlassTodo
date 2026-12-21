@@ -207,4 +207,5 @@
     <string name="canvas_clear">Nothing left for today</string>
     <string name="canvas_clear_hint">Pick a task from the list, or add one with the plus.</string>
     <string name="canvas_pick">Tap a task to open it here</string>
+    <string name="home_done_btn">Done</string>
 </resources>
