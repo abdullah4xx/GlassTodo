@@ -183,4 +183,16 @@
     <string name="sync_ok">Synced ✓</string>
     <string name="sync_failed">The sync failed</string>
     <string name="sync_save_now">Save &amp; sync now</string>
+    <!-- الدخول بالبصمة -->
+    <string name="signin_show_password">Show password</string>
+    <string name="signin_hide_password">Hide password</string>
+    <string name="signin_use_fingerprint">Reveal password with your fingerprint</string>
+    <string name="signin_fp_title">Reveal password</string>
+    <string name="signin_fp_sub">Touch the sensor to show the saved password</string>
+    <string name="signin_fp_cancel">Cancel</string>
+    <string name="signin_fp_cancelled">Fingerprint cancelled, password stays hidden.</string>
+    <string name="signin_fp_none">No fingerprint enrolled on this phone. Use the eye to show the password.</string>
+    <string name="signin_fp_unavailable">Fingerprint is busy or locked. Try again in a moment.</string>
+    <string name="signin_fp_lockout">Too many attempts. Use the eye to show the password.</string>
+    <string name="signin_fp_failed">Fingerprint did not match.</string>
 </resources>

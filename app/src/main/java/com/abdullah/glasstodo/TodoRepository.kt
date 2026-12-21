@@ -149,6 +149,12 @@ object TodoRepository {
         c.getSharedPreferences(SYNC_PREFS, 0)
 
     /** دخول من شاشة البداية: يوزر + باسورد بس، والتوكن بيتحفظ للتطبيق. */
+    /** الاسم المحفوظ من آخر دخول ناجح، عشان الشاشة تفتح عليه. */
+    fun savedUser(c: Context): String = c.getSharedPreferences("sync_prefs", 0).getString("user", "") ?: ""
+
+    /** كلمة السر المحفوظة (مشفّرة). مش بتتعرض غير بعد البصمة. */
+    fun savedPassword(c: Context): String = SecurePrefs.read(c, "password") ?: ""
+
     fun signIn(c: Context, username: String, password: String, onDone: (SignInResult) -> Unit) {
         val user = username.trim().lowercase()
         if (user.isEmpty() || password.isEmpty()) {
@@ -175,7 +181,13 @@ object TodoRepository {
                     if (token.isBlank()) SignInResult.Wrong("السيرفر مرجّعش توكن")
                     else when (val saved = saveConfig(c, DEFAULT_BASE, token)) {
                         is UrlCheck.Bad -> SignInResult.Wrong("رابط غلط: ${saved.reason}")
-                        is UrlCheck.Ok -> SignInResult.Ok
+                        is UrlCheck.Ok -> {
+                            // بنحفظ الاسم (مش سر) وكلمة السر (مشفّرة في الـ Keystore)
+                            // عشان شاشة الدخول تفتح باسمه، والبصمة هي اللي تكشف الباسورد
+                            c.getSharedPreferences("sync_prefs", 0).edit().putString("user", user).apply()
+                            SecurePrefs.write(c, "password", password)
+                            SignInResult.Ok
+                        }
                     }
                 } else {
                     // السيرفر بيرجّع رسالة عربي جاهزة في message؛ بنعرضها زي ما هي

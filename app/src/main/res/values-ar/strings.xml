@@ -167,4 +167,15 @@
     <string name="sync_ok">اتزامن ✓</string>
     <string name="sync_failed">فشلت المزامنة</string>
     <string name="sync_save_now">احفظ وزامن دلوقتي</string>
+    <string name="signin_show_password">إظهار كلمة السر</string>
+    <string name="signin_hide_password">إخفاء كلمة السر</string>
+    <string name="signin_use_fingerprint">اكشف كلمة السر بالبصمة</string>
+    <string name="signin_fp_title">كشف كلمة السر</string>
+    <string name="signin_fp_sub">حط صباعك على الحسّاس تظهر كلمة السر المحفوظة</string>
+    <string name="signin_fp_cancel">إلغاء</string>
+    <string name="signin_fp_cancelled">البصمة اتلغت، وكلمة السر فضلت مخفية.</string>
+    <string name="signin_fp_none">مفيش بصمة مسجّلة على الموبايل ده. استخدم العين لإظهار كلمة السر.</string>
+    <string name="signin_fp_unavailable">البصمة مشغولة أو مقفولة. جرب بعد شوية.</string>
+    <string name="signin_fp_lockout">محاولات كتير. استخدم العين لإظهار كلمة السر.</string>
+    <string name="signin_fp_failed">البصمة مش مطابقة.</string>
 </resources>
