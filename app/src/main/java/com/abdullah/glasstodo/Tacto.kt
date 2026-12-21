@@ -17,6 +17,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -66,8 +69,15 @@ import java.util.Locale
 /* ---------- helpers ---------- */
 
 object Tags {
+    /** الاحتياطي لو لسه مفيش تصنيفات متزامنة من السيرفر. */
     val all = listOf("work" to "Work", "shopping" to "Shopping", "personal" to "Personal", "groceries" to "Groceries")
-    fun label(tag: String) = all.firstOrNull { it.first == tag }?.second ?: ""
+
+    /** التصنيفات الحالية: اللي جاية من صفحة الويب، أو الاحتياطي لو مفيش. */
+    fun current(): List<Category> = Categories.items.ifEmpty { Categories.defaults }
+
+    fun label(tag: String): String =
+        Categories.items.firstOrNull { it.id == tag }?.name ?: all.firstOrNull { it.first == tag }?.second ?: ""
+
     fun icon(tag: String): ImageVector = when (tag) {
         "work" -> Icons.Outlined.Work
         "shopping" -> Icons.Outlined.ShoppingBag
@@ -194,12 +204,20 @@ fun WeekStrip(today: LocalDate, selected: LocalDate, onSelect: (LocalDate) -> Un
 @Composable
 fun TagChips(selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
+    // الشيبس بقت من التصنيفات المتزامنة، وممكن تبقى أكتر من أربعة فبنسكرول أفقي
+    val cats = run {
+        val live = Tags.current()
+        if (live.isEmpty()) Categories.load(ctx) else live
+    }
     Row(
-        modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Tags.all.forEach { (tag, label) ->
+        cats.forEach { c ->
+            val tag = c.id
+            val label = c.name
             val on = tag == selected
             // الاختيار بييجي بسبرينج خفيف: الخلفية بتدخل والكبسولة بتكبر شوية وترجع
             val bg by animateColorAsState(if (on) scheme.surfaceContainerHigh else Color.Transparent, tween(160), label = "chipbg")

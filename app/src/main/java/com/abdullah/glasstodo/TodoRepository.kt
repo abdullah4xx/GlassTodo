@@ -68,6 +68,7 @@ object TodoRepository {
             error = p.getString("last_err", null),
             configured = isConfigured(c),
         )
+        Categories.refresh(c)
     }
 
     /** الرد بتاع الـ Worker دايمًا JSON فيه error؛ صفحة HTML أو رد فاضي معناها إن طبقة الملفات الثابتة هي اللي بترد. */
@@ -202,6 +203,11 @@ object TodoRepository {
         val base = baseUrl(c)
         val tk = token(c)
         val parsed = parseList(request(base, tk, "GET", "/todos", null).body)
+        // التصنيفات بقت بتتدار من صفحة الويب؛ لو السيرفر لسه قديم الطلب ده بيفشل وبنكمل عادي
+        runCatching {
+            val cats = Categories.parse(request(base, tk, "GET", "/categories", null).body)
+            if (cats.isNotEmpty()) Categories.save(c, cats)
+        }
         val remote = parsed.items
         val remoteById = remote.associateBy { it.id }
 

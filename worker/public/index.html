@@ -267,14 +267,14 @@
 
   /* ---------- headings + calendar nav fixes ---------- */
   #vCalendar h1,#vStats h1,#vActivity h1,#vSettings h1{font-size:clamp(22px,3.4vw,34px);white-space:nowrap;line-height:1.5;margin-top:14px}
-  .calHead .nav{flex:none}
-  .calHead .nav button{flex:none;white-space:nowrap}
+  .calHead .calnav{flex:none}
+  .calHead .calnav button{flex:none;white-space:nowrap}
 
   /* ---------- calendar ---------- */
   .calHead{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
   .calHead b{font-size:15px}
-  .calHead .nav{margin-inline-start:auto;display:flex;gap:6px}
-  .calHead .nav button{width:34px;height:34px;border-radius:10px;background:var(--card);display:grid;place-items:center;color:var(--t2)}
+  .calHead .calnav{margin-inline-start:auto;display:flex;gap:6px}
+  .calHead .calnav button{min-width:34px;height:34px;border-radius:10px;background:var(--card);display:grid;place-items:center;color:var(--t2);padding:0 10px}
   .calDow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
   .calDow span{text-align:center;font-size:11px;color:var(--t3)}
   .calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -414,7 +414,7 @@
         <h1 style="margin-bottom:6px">التقويم</h1>
         <div class="calHead">
           <b id="calTitle"></b>
-          <div class="nav">
+          <div class="calnav">
             <button id="calPrev" type="button" aria-label="الشهر اللي فات"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button>
             <button id="calToday" type="button" class="btn sm ghost">الشهر ده</button>
             <button id="calNext" type="button" aria-label="الشهر الجاي"><svg viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button>

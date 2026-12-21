@@ -4,6 +4,11 @@ All notable changes to GlassTodo are recorded here. The format follows [Keep a C
 
 Entries are written from the actual commit history, not from plans. Versions without a tag are marked as such.
 
+## [1.8.0] - 2026-12-21
+
+### Changed
+- The category chips read the categories that the web page manages: the app pulls `GET /categories` with every sync, keeps them in the same prefs, and shows their names in order. New categories created on the page appear in the app without an app update, the chips scroll sideways when there are more than four, and a worker that has no `/categories` route leaves the old four exactly as they were.
+
 ## [2.0.0] - 2026-12-21
 
 The web page and the API, not the Android app: the app keeps syncing exactly as it did.
