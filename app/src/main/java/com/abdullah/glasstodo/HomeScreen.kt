@@ -297,11 +297,23 @@ fun EmptyState() {
 
 
 @Composable
-fun Avatar(name: String, size: androidx.compose.ui.unit.Dp) {
+fun Avatar(name: String, size: androidx.compose.ui.unit.Dp, version: Int = 0) {
     val scheme = MaterialTheme.colorScheme
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // الصورة لو موجودة، وإلا الحرف الأول زي الأول
+    val photo = remember(version) { AvatarStore.image(ctx) }
     Box(Modifier.size(size).clip(CircleShape).background(scheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-        val l = name.trim().take(1).uppercase().ifEmpty { "A" }
-        Text(l, style = MaterialTheme.typography.titleMedium.forText(l).copy(fontSize = (size.value * 0.4f).sp), color = scheme.onSurface)
+        if (photo != null) {
+            androidx.compose.foundation.Image(
+                bitmap = photo,
+                contentDescription = "Profile photo",
+                modifier = Modifier.size(size).clip(CircleShape),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            )
+        } else {
+            val l = name.trim().take(1).uppercase().ifEmpty { "A" }
+            Text(l, style = MaterialTheme.typography.titleMedium.forText(l).copy(fontSize = (size.value * 0.4f).sp), color = scheme.onSurface)
+        }
     }
 }
 

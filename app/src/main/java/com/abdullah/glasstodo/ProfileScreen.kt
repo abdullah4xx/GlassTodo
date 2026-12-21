@@ -68,6 +68,14 @@ fun ProfileTab(
     val scheme = MaterialTheme.colorScheme
     var open by remember(initialOpen) { mutableIntStateOf(initialOpen) }
     var editName by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // صورة البروفايل بتتختار من معرض الجهاز وبتتخزن جوه التطبيق، ومش بتتبعت للمزامنة
+    var avatarVersion by remember { mutableIntStateOf(0) }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null && AvatarStore.save(ctx, uri)) avatarVersion++
+    }
 
     @Composable
     fun Panel(idx: Int, icon: ImageVector, title: String, body: @Composable ColumnScope.() -> Unit) {
@@ -92,16 +100,32 @@ fun ProfileTab(
         item { Text("Profile", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
         item {
             Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Avatar(name, 96.dp)
+                Avatar(name, 96.dp, avatarVersion)
                 Spacer(Modifier.height(12.dp))
                 TText(name, style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp), color = scheme.onSurface)
                 Text("@abdullah4xx", style = MaterialTheme.typography.labelSmall, color = scheme.outline)
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    "Edit Profile",
-                    Modifier.clip(RoundedCornerShape(50)).border(1.dp, scheme.outline, RoundedCornerShape(50)).tapScale { editName = true }.padding(horizontal = 18.dp, vertical = 7.dp),
-                    style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Edit name",
+                        Modifier.clip(RoundedCornerShape(50)).border(1.dp, scheme.outline, RoundedCornerShape(50)).tapScale { editName = true }.padding(horizontal = 18.dp, vertical = 7.dp),
+                        style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant,
+                    )
+                    Text(
+                        if (AvatarStore.path(ctx) != null) "Change photo" else "Add photo",
+                        Modifier.clip(RoundedCornerShape(50)).border(1.dp, scheme.outline, RoundedCornerShape(50)).tapScale {
+                            picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }.padding(horizontal = 18.dp, vertical = 7.dp),
+                        style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant,
+                    )
+                    if (AvatarStore.path(ctx) != null) {
+                        Text(
+                            "Remove",
+                            Modifier.clip(RoundedCornerShape(50)).tapScale { AvatarStore.clear(ctx); avatarVersion++ }.padding(horizontal = 10.dp, vertical = 7.dp),
+                            style = MaterialTheme.typography.labelMedium, color = scheme.outline,
+                        )
+                    }
+                }
             }
         }
         item { Text("Customize", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface) }
