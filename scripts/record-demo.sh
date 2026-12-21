@@ -128,6 +128,41 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 ||
 # --- seed tasks: first launch creates the prefs dir, then we overwrite and relaunch ---
 . scripts/seed-tasks.sh
 
+place_widget() {
+adb shell input keyevent 3 >/dev/null 2>&1 || true
+sleep 3
+adb shell input swipe 540 1500 540 1500 1200 >/dev/null 2>&1 || true
+sleep 3
+tap text "Widgets" || true
+sleep 3
+# The picker lists every app alphabetically; Glass Todo is well below the fold.
+for i in 1 2 3 4 5 6 7 8; do
+  dump_ui ui-picker.xml
+  grep -q 'text="Glass Todo"' "$OUT/ui-picker.xml" 2>/dev/null && break
+  say "picker: Glass Todo not on screen yet (scroll $i)"
+  adb shell input swipe 540 1600 540 800 350 >/dev/null 2>&1 || true
+  sleep 2
+done
+tap text "Glass Todo" || true
+sleep 4
+adb exec-out screencap -p > "$OUT/ui-widget-after-tap.png" 2>/dev/null
+dump_ui ui-widget-preview.xml
+say "widget preview dump: $(wc -c < "$OUT/ui-widget-preview.xml" 2>/dev/null || echo 0) bytes"
+# long-press the preview, then drag it up to the first free row of the home screen
+PREVIEW_XY=$(UIX="$OUT/ui-widget-preview.xml" python3 scripts/widget-preview-xy.py)
+say "widget preview at: ${PREVIEW_XY:-not found}"
+if [ -n "${PREVIEW_XY:-}" ]; then
+  adb shell input swipe $PREVIEW_XY 540 700 1600 >/dev/null 2>&1 || true
+  sleep 5
+fi
+adb shell input keyevent 3 >/dev/null 2>&1 || true
+sleep 3
+shot shot-widget.png
+dump_ui ui-launcher.xml
+say "launcher has the widget's plus: $(grep -c 'text="+"' "$OUT/ui-launcher.xml" 2>/dev/null || echo 0)"
+}
+
+
 if [ -f scripts/verify-only ]; then
   say "verify-only marker present: running the bug checks and stopping"
   launch || { echo "app did not start in verify-only mode"; exit 1; }
@@ -136,6 +171,7 @@ if [ -f scripts/verify-only ]; then
   seed
   launch || { echo "app did not start after seeding"; exit 1; }
   sleep 6
+  place_widget
   bash scripts/verify-bugs.sh || say "verify exited $?"
   ls -la "$OUT"
   exit 0
@@ -210,38 +246,7 @@ adb shell settings put system user_rotation 0 >/dev/null 2>&1
 adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1
 sleep 3
 
-# --- best effort: put the 4x2 widget on the launcher and grab it ---
-adb shell input keyevent 3 >/dev/null 2>&1 || true
-sleep 3
-adb shell input swipe 540 1500 540 1500 1200 >/dev/null 2>&1 || true
-sleep 3
-tap text "Widgets" || true
-sleep 3
-# The picker lists every app alphabetically; Glass Todo is well below the fold.
-for i in 1 2 3 4 5 6 7 8; do
-  dump_ui ui-picker.xml
-  grep -q 'text="Glass Todo"' "$OUT/ui-picker.xml" 2>/dev/null && break
-  say "picker: Glass Todo not on screen yet (scroll $i)"
-  adb shell input swipe 540 1600 540 800 350 >/dev/null 2>&1 || true
-  sleep 2
-done
-tap text "Glass Todo" || true
-sleep 4
-adb exec-out screencap -p > "$OUT/ui-widget-after-tap.png" 2>/dev/null
-dump_ui ui-widget-preview.xml
-say "widget preview dump: $(wc -c < "$OUT/ui-widget-preview.xml" 2>/dev/null || echo 0) bytes"
-# long-press the preview, then drag it up to the first free row of the home screen
-PREVIEW_XY=$(UIX="$OUT/ui-widget-preview.xml" python3 scripts/widget-preview-xy.py)
-say "widget preview at: ${PREVIEW_XY:-not found}"
-if [ -n "${PREVIEW_XY:-}" ]; then
-  adb shell input swipe $PREVIEW_XY 540 700 1600 >/dev/null 2>&1 || true
-  sleep 5
-fi
-adb shell input keyevent 3 >/dev/null 2>&1 || true
-sleep 3
-shot shot-widget.png
-dump_ui ui-launcher.xml
-say "launcher has the widget's plus: $(grep -c 'text="+"' "$OUT/ui-launcher.xml" 2>/dev/null || echo 0)"
+place_widget
 
 # ---------------- the clip ----------------
 adb shell am force-stop $PKG >/dev/null 2>&1

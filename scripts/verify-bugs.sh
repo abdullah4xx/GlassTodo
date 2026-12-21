@@ -26,8 +26,8 @@ dump_ui() { # $1 = file name inside $OUT
 }
 
 # prints "x y" for the clickable card row that contains $1, or for a node with text $1
-card_xy() {
-  UIX="$OUT/ui.xml" python3 - "$1" <<'PY'
+card_xy() { # $1 = card text, $2 = dump file (default ui.xml)
+  UIX="$OUT/${2:-ui.xml}" python3 - "$1" <<'PY'
 import os, re, sys, xml.etree.ElementTree as ET
 want = sys.argv[1]
 try:
@@ -62,7 +62,7 @@ tid = sys.argv[1]
 raw = sys.stdin.read()
 m = re.search(r'<string name="items">(.*)</string>', raw, re.S)
 if not m:
-    print("unknown"); sys.exit(0)
+    print("unknown(len=%d)" % len(raw)); sys.exit(0)
 try:
     items = json.loads(html.unescape(m.group(1)))
 except Exception:
@@ -96,7 +96,7 @@ sleep 6
 BEFORE=$(done_state d4)
 say "d4 (Read the Compose docs) done before tap: $BEFORE"
 if dump_ui verify-a1.xml; then
-  XY=$(card_xy "Read the Compose docs")
+  XY=$(card_xy "Read the Compose docs" verify-a1.xml)
   say "card row (x y x1 y1 x2 y2): ${XY:-not found}"
   if [ -n "${XY:-}" ]; then
     # the ring is 30dp, centred 12dp padding + 15dp in from the card's right edge
