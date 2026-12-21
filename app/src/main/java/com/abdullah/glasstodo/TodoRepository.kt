@@ -54,14 +54,24 @@ sealed class ConnectionResult {
     }
 }
 
+/** نتيجة الدخول من شاشة البداية. */
+sealed class SignInResult {
+    data object Ok : SignInResult()
+    data class Wrong(val message: String) : SignInResult()
+}
+
 object TodoRepository {
+    /** رابط السيرفر مدمج في التطبيق: محدش بيلصق عنوان. */
+    const val DEFAULT_BASE = "https://glasstodo.abdullah684u.workers.dev"
+
     private const val SYNC_PREFS = "sync_prefs"
+    private const val SECURE_PREFS = "sync_prefs_secure"
     var status by mutableStateOf(SyncStatus())
         private set
 
     /** بتحمّل آخر حالة محفوظة (آخر نجاح وآخر خطأ) من الـ prefs. */
     fun loadStatus(c: Context) {
-        val p = c.getSharedPreferences(SYNC_PREFS, 0)
+        val p = prefs(c)
         status = SyncStatus(
             syncing = false,
             lastOk = p.getLong("last_ok", 0L),
@@ -104,15 +114,100 @@ object TodoRepository {
 
     /** الرابط المتخزن، بينضف كل مرة يتقرا فيها (بيصلّح أي قيمة قديمة اتخزنت قبل التنضيف). */
     fun baseUrl(c: Context): String {
-        val raw = c.getSharedPreferences(SYNC_PREFS, 0).getString("url", "") ?: ""
+        val raw = prefs(c).getString("url", "") ?: ""
+        if (raw.isBlank()) return DEFAULT_BASE
         return when (val v = SyncUrl.normalize(raw)) {
             is UrlCheck.Ok -> v.base
-            is UrlCheck.Bad -> SyncUrl.clean(raw).trimEnd('/')
+            is UrlCheck.Bad -> SyncUrl.clean(raw).trimEnd('/').ifBlank { DEFAULT_BASE }
         }
     }
 
     fun token(c: Context): String =
-        SyncUrl.clean(c.getSharedPreferences(SYNC_PREFS, 0).getString("token", "") ?: "")
+        SyncUrl.clean(prefs(c).getString("token", "") ?: "")
+
+    /**
+     * الإعدادات السرية (التوكن) في ملف مشفّر. لو التشفير مش متاح على الجهاز
+     * بنرجع للملف العادي بدل ما التطبيق يقع، والنسخ الاحتياطي متقفل في المانيفست.
+     */
+    private fun prefs(c: Context): android.content.SharedPreferences {
+        val plain = c.getSharedPreferences(SYNC_PREFS, 0)
+        val secure = runCatching {
+            val key = androidx.security.crypto.MasterKey.Builder(c)
+                .setKeyScheme(androidx.security.crypto.MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            androidx.security.crypto.EncryptedSharedPreferences.create(
+                c, SECURE_PREFS, key,
+                androidx.security.crypto.EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                androidx.security.crypto.EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+            )
+        }.getOrNull() ?: return plain
+
+        // مرة واحدة: ننقل اللي في الملف القديم ونمسحه
+        if (!secure.getBoolean("__migrated", false)) {
+            val e = secure.edit().putBoolean("__migrated", true)
+            for ((k, v) in plain.all) {
+                if (k.startsWith("__")) continue
+                when (v) {
+                    is String -> e.putString(k, v)
+                    is Long -> e.putLong(k, v)
+                    is Int -> e.putInt(k, v)
+                    is Boolean -> e.putBoolean(k, v)
+                    is Float -> e.putFloat(k, v)
+                    is Set<*> -> e.putStringSet(k, v.filterIsInstance<String>().toSet())
+                }
+            }
+            e.commit()
+            plain.edit().clear().commit()
+        }
+        return secure
+    }
+
+    /** دخول من شاشة البداية: يوزر + باسورد بس، والتوكن بيتحفظ للتطبيق. */
+    fun signIn(c: Context, username: String, password: String, onDone: (SignInResult) -> Unit) {
+        val user = username.trim().lowercase()
+        if (user.isEmpty() || password.isEmpty()) {
+            main.post { onDone(SignInResult.Wrong("اكتب اسم المستخدم وكلمة السر")) }
+            return
+        }
+        io.execute {
+            val result = try {
+                val body = JSONObject().put("username", user).put("password", password).put("token", true).toString()
+                val conn = (URL("$DEFAULT_BASE/auth/login").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15000
+                    readTimeout = 20000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Accept", "application/json")
+                }
+                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val code = conn.responseCode
+                val txt = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                    ?.bufferedReader()?.use { r -> r.readText() } ?: ""
+                if (code in 200..299) {
+                    val token = JSONObject(txt).optString("token", "")
+                    if (token.isBlank()) SignInResult.Wrong("السيرفر مرجّعش توكن")
+                    else when (val saved = saveConfig(c, DEFAULT_BASE, token)) {
+                        is UrlCheck.Bad -> SignInResult.Wrong("رابط غلط: ${saved.reason}")
+                        is UrlCheck.Ok -> SignInResult.Ok
+                    }
+                } else {
+                    val err = runCatching { JSONObject(txt).optString("error", "") }.getOrDefault("")
+                    SignInResult.Wrong(
+                        when (err) {
+                            "invalid_credentials" -> "اسم المستخدم أو كلمة السر غلط"
+                            "too_many_attempts" -> "محاولات كتير غلط — استنى ربع ساعة وجرب تاني"
+                            "bad_request" -> "اكتب اسم المستخدم وكلمة السر"
+                            else -> "مش نافع (HTTP $code)"
+                        }
+                    )
+                }
+            } catch (e: Throwable) {
+                SignInResult.Wrong(explain(e))
+            }
+            main.post { onDone(result) }
+        }
+    }
 
     fun isConfigured(c: Context) = baseUrl(c).startsWith("https://") && token(c).isNotEmpty()
 
@@ -124,7 +219,7 @@ object TodoRepository {
             return check
         }
         val base = (check as UrlCheck.Ok).base
-        c.getSharedPreferences(SYNC_PREFS, 0).edit()
+        prefs(c).edit()
             .putString("url", base).putString("token", SyncUrl.clean(token)).apply()
         status = status.copy(configured = isConfigured(c), error = null)
         return check
@@ -160,7 +255,7 @@ object TodoRepository {
         if (!isConfigured(c)) return false
         val res = runCatching { TodoStore.locked { doSync(c) } }
         val now = System.currentTimeMillis()
-        val p = c.getSharedPreferences(SYNC_PREFS, 0)
+        val p = prefs(c)
         if (res.isSuccess) p.edit().putLong("last_ok", now).remove("last_err").apply()
         else p.edit().putString("last_err", explain(res.exceptionOrNull()!!)).apply()
         TodoWidgetProvider.refresh(c)
@@ -181,7 +276,7 @@ object TodoRepository {
         io.execute {
             val res = runCatching { doSync(c) }
             val now = System.currentTimeMillis()
-            val p = c.getSharedPreferences(SYNC_PREFS, 0)
+            val p = prefs(c)
             if (res.isSuccess) p.edit().putLong("last_ok", now).remove("last_err").apply()
             else p.edit().putString("last_err", explain(res.exceptionOrNull()!!)).apply()
             main.post {
