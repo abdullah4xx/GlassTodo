@@ -37,6 +37,7 @@ sealed class ConnectionResult {
     data class ServerError(val code: Int) : ConnectionResult()
     data class Unexpected(val code: Int) : ConnectionResult()
     data object NotJson : ConnectionResult()
+    data object TooManyAttempts : ConnectionResult()
     data class Failed(val reason: String) : ConnectionResult()
 
     fun text(): String = when (this) {
@@ -45,6 +46,7 @@ sealed class ConnectionResult {
         NoInternet -> "مفيش إنترنت أو اسم السيرفر مش موجود (DNS)"
         Timeout -> "السيرفر ماردّش في 10 ثواني"
         is Unauthorized -> "الباسورد/التوكن غلط (HTTP $code)"
+        TooManyAttempts -> "محاولات كتير غلط — استنى ربع ساعة وجرب تاني"
         is NotFound -> "مفيش API على المسار ده (HTTP $code)"
         is ServerMisconfigured -> "سيرفر المزامنة مش بيرد صح (HTTP $code): بيرد بصفحة مش API، اتأكد إن الـ Worker منشور بكوده"
         is ServerError -> "خطأ في السيرفر (HTTP $code)"
@@ -89,6 +91,8 @@ object TodoRepository {
     private fun classify(e: Throwable): ConnectionResult = when (e) {
         is HttpException -> when {
             e.code == 401 || e.code == 403 -> ConnectionResult.Unauthorized(e.code)
+            // الـ API بقى بيحدّ المحاولات الغلط لكل IP، والرد بقى 429
+            e.code == 429 -> ConnectionResult.TooManyAttempts
             e.code == 404 && !looksLikeApiJson(e.body) -> ConnectionResult.ServerMisconfigured(e.code)
             e.code == 404 -> ConnectionResult.NotFound(e.code)
             e.code in 500..599 -> ConnectionResult.ServerError(e.code)
