@@ -79,6 +79,26 @@ object TodoStore {
         val tombstones = old.values.filter { it.id !in ids }
             .map { if (it.deleted) it else it.copy(deleted = true, updatedAt = now) }
         saveAll(c, kept + tombstones)
+        // اللي اتغيّر فعلًا بيتسجل، والباقي زي ما هو
+        val changed = kept.filter { t -> old[t.id]?.let { o -> o !== t } ?: true }.map { it.id } +
+            tombstones.map { it.id }
+        if (changed.isNotEmpty()) writeDirty(c, dirty(c) + changed)
+    }
+
+    /**
+     * العناصر اللي اتغيرت محليًا ولسه ما وصلتش للسيرفر. الدمج بيعتمد عليها بدل الساعة:
+     * لو السيرفر ساعته متقدمة أو ردّه قديم، التغيير المحلي بيفضل هو اللي باين.
+     */
+    fun dirty(c: Context): Set<String> =
+        c.getSharedPreferences(PREFS, 0).getString("dirty", "")?.split(',')
+            ?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+
+    private fun writeDirty(c: Context, ids: Set<String>) =
+        c.getSharedPreferences(PREFS, 0).edit().putString("dirty", ids.joinToString(",")).apply()
+
+    fun clearDirty(c: Context, ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        writeDirty(c, dirty(c) - ids.toSet())
     }
 
     fun toggle(c: Context, id: String) =

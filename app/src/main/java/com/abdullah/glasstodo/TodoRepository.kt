@@ -282,6 +282,7 @@ object TodoRepository {
         // دمج + كتابة تحت نفس القفل بتاع TodoStore
         val toPush = TodoStore.locked {
             val local = TodoStore.loadAll(c)
+            val dirty = TodoStore.dirty(c)
             val localById = local.associateBy { it.id }
             val merged = HashMap<String, Todo>()
             val push = ArrayList<Todo>()
@@ -291,6 +292,8 @@ object TodoRepository {
                 when {
                     l == null -> merged[id] = r!!
                     r == null -> { merged[id] = l; push.add(l) }
+                    // تغيير محلي لسه ما اتبعتش: بيفضل هو الصح مهما كان وقت السيرفر
+                    id in dirty -> { merged[id] = l; push.add(l) }
                     l.updatedAt > r.updatedAt -> { merged[id] = l; push.add(l) }
                     // سيرفر قديم مش بيرجّع الحقول الجديدة: بنحافظ على اللي عندنا بدل ما نضيّعه
                     id in parsed.withoutExtras -> merged[id] = keepLocalExtras(l, r)
@@ -314,6 +317,8 @@ object TodoRepository {
                 .put("allDay", t.allDay)
                 .put("endDate", t.endDate ?: JSONObject.NULL)
             request(base, tk, "POST", "/todos", body.toString())
+            // السيرفر استلم التغيير، فمش محتاجين نفضل ماسكين النسخة المحلية
+            TodoStore.clearDirty(c, listOf(t.id))
         }
 
         // بعد ما السيرفر استلم الـ tombstones نمسحها من الكاش

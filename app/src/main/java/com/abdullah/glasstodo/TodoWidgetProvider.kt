@@ -57,10 +57,15 @@ class TodoWidgetProvider : AppWidgetProvider() {
                 rv.setInt(R.id.empty_ring, "setColorFilter", p.sub.toArgb())
             }
 
+            // NEW_TASK: الودجت مش جوه تاسك التطبيق، ومن غير الفلاج ده اللانشر بيسيب النقرة
+            // من غير ما يفتح حاجة على بعض الأجهزة. request code لوحده علشان ميلخبطش
+            // مع أي PendingIntent تاني بنفس الـ Intent.
+            val composer = Intent(c, AddTodoActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             rv.setOnClickPendingIntent(
                 R.id.plus,
                 PendingIntent.getActivity(
-                    c, 0, Intent(c, AddTodoActivity::class.java),
+                    c, 42, composer,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
