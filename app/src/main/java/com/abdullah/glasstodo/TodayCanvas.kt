@@ -2,6 +2,7 @@ package com.abdullah.glasstodo
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -39,8 +40,10 @@ fun TodayCanvas(
     val overdue = items.filter { !it.done && it.day(today) < today }
     val doneToday = items.filter { it.done }
 
+    // عمود بسقف عرض ومتوسّط، فالصفحة بتبان مركّبة مش محتوى طايح على الشمال
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 36.dp),
+        Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 40.dp, vertical = 36.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -101,6 +104,7 @@ fun TodayCanvas(
                 }
             }
         }
+    }
     }
 }
 
