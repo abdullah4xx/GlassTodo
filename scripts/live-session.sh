@@ -128,6 +128,11 @@ else
     cd ws-scrcpy || exit 1
     # --ignore-scripts skips the iOS/appium postinstall, which is dead weight on
     # Linux; node-pty is the one native module the server needs, so build just that.
+    # Deliberate stream settings rather than the player's defaults: the device's own
+    # 1080x2400 at 12 Mbit/s and a 30 fps cap. Sharpness comes from not shrinking the
+    # picture; the fps cap keeps a software-GPU emulator from turning into a slideshow.
+    sed -i -E 's/bitrate: [0-9]+,/bitrate: 12582912,/; s/maxFps: [0-9]+,/maxFps: 30,/' \
+        src/app/player/WebCodecsPlayer.ts || true
     npm install --ignore-scripts --no-audit --no-fund >"$OUT/npm-install.log" 2>&1 || say "npm install reported a problem, see npm-install.log"
     npm rebuild node-pty >>"$OUT/npm-install.log" 2>&1 || say "node-pty did not build, see npm-install.log"
     npm run dist >"$OUT/npm-build.log" 2>&1 || { say "streamer build failed, see npm-build.log"; exit 1; }
