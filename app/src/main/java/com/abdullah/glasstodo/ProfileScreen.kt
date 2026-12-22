@@ -116,7 +116,11 @@ fun ProfileTab(
                 }
                 Spacer(Modifier.height(12.dp))
                 TText(name, style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp), color = scheme.onSurface)
-                Text("@abdullah4xx", style = MaterialTheme.typography.labelSmall, color = scheme.outline)
+                // اسم المستخدم من الحساب اللي داخل بيه، مش هاندل مكتوب في الكود
+                val handle = remember { TodoRepository.savedUser(ctx) }
+                if (handle.isNotBlank()) {
+                    Text("@$handle", style = MaterialTheme.typography.labelSmall, color = scheme.outline)
+                }
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
