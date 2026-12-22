@@ -128,7 +128,7 @@ fun RadialFab(
         val r = reach.value
         val pts = actions.map { a ->
             val rad = Math.toRadians(a.angle.toDouble())
-            Pair(sin(rad) * r, -cos(rad) * r)
+            Pair((sin(rad) * r).toFloat(), (-cos(rad) * r).toFloat())
         }.toMutableList()
         val gap = 50f
         for (i in pts.indices.reversed().drop(1)) {
@@ -146,7 +146,7 @@ fun RadialFab(
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
-                val spot = spots.getOrElse(i) { Pair(0f, 0f) }
+                val spot: Pair<Float, Float> = spots.getOrElse(i) { Pair(0f, 0f) }
                 val dx = spot.first * p
                 val dy = spot.second * p
                 Box(
