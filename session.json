@@ -1,9 +1,9 @@
 {
   "status": "live",
   "udid": "emulator-5554",
-  "heartbeat": "2026-12-22T12:37:46Z",
+  "heartbeat": "2026-12-22T12:38:52Z",
   "expires_at": "2026-12-22T13:34:10Z",
-  "remaining_s": 3384,
+  "remaining_s": 3318,
   "build": "7b804c1",
   "tunnel": "https://tale-collection-accompanying-fisher.trycloudflare.com",
   "note": ""
