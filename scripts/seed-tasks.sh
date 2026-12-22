@@ -44,7 +44,12 @@ items = [
  dict(id="d5", text=T["d5"], done=True, updatedAt=now-1000, deleted=False,
       createdAt=now-1000, dueDate=today, tag="home", emoji="\u2705", time=None, durationMin=None, repeat=None),
 ]
-xml = '<?xml version=\'1.0\' encoding=\'utf-8\' standalone=\'yes\' ?>\n<map>\n    <string name="items">%s</string>\n</map>\n' % html.escape(json.dumps(items, ensure_ascii=False), quote=True)
+cats = [{"id": "home", "name": ("بيت" if lang == "ar" else "Home"),
+         "color": "#7F9BC4", "icon": "home", "position": 0}]
+xml = ('<?xml version=\'1.0\' encoding=\'utf-8\' standalone=\'yes\' ?>\n<map>\n'
+       '    <string name="items">%s</string>\n    <string name="categories">%s</string>\n</map>\n'
+       % (html.escape(json.dumps(items, ensure_ascii=False), quote=True),
+          html.escape(json.dumps(cats, ensure_ascii=False), quote=True)))
 open("/tmp/todo_prefs.xml", "w", encoding="utf-8").write(xml)
 PY
   # سيرفر المزامنة في الـ CI هو stub محلي (scripts/stub-sync.py) بيرد ردود سليمة،
