@@ -37,6 +37,11 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -132,13 +137,26 @@ fun RadialFab(
                             .fillMaxSize()
                             .clip(CircleShape)
                             .background(scheme.surfaceContainerHigh)
+                            // عقدة إتاحة حقيقية: من غيرها قارئ الشاشة مش شايف العنصر
+                            // خالص (الفان مرسوم، مش أزرار)، والتطبيق كله بيبقى مقفول
+                            // على أي حد بيستخدم TalkBack.
+                            .semantics {
+                                contentDescription = action.label
+                                role = Role.Button
+                                onClick(action.label) {
+                                    onToggle(false)
+                                    action.onClick()
+                                    true
+                                }
+                            }
                             .tapScale {
                                 onToggle(false)
                                 action.onClick()
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(action.icon, action.label, Modifier.size(20.dp), tint = scheme.onSurface)
+                        // الأيقونة زخرفة: الوصف على العنصر نفسه، مش على الأيقونة
+                        Icon(action.icon, null, Modifier.size(20.dp), tint = scheme.onSurface)
                     }
                     if (action.badge && openCount > 0) {
                         Box(

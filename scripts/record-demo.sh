@@ -402,7 +402,7 @@ sleep 2
 # كل القوائم من عنصر الفان: مقاس من لقطة الفان (719x1598 → 1080x2400 بمعامل 1.502)
 tap content-desc "Open menu" || true
 sleep 3
-adb shell input tap 297 1906 >/dev/null 2>&1 || true
+tap content-desc "All lists" || true
 sleep 3
 shot shot-lists.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true
@@ -435,7 +435,7 @@ shot shot-ar-home.png
 # من لقطة الفان 719x1598 × 1.502 = 1080x2400)
 tap content-desc "Open menu" || true
 sleep 3
-adb shell input tap 297 1906 >/dev/null 2>&1 || true
+tap content-desc "كل القوايم" || true
 sleep 3
 shot shot-ar-lists.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true

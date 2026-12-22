@@ -57,11 +57,11 @@ object Repeat {
 
     /** وصف قصير للعرض في الكارت والشيت. */
     fun label(c: android.content.Context, rule: String?): String = when {
-        rule.isNullOrBlank() -> c.getString(R.string.sched_one_day)
+        rule.isNullOrBlank() -> c.getString(R.string.repeat_none)
         rule == ALL -> c.getString(R.string.repeat_every_day)
         countOf(rule) != null -> c.getString(R.string.repeat_days, countOf(rule))
         daysOf(rule).isNotEmpty() -> daysOf(rule).sorted().joinToString(" ") { shortDay(it) }
-        else -> c.getString(R.string.sched_one_day)
+        else -> c.getString(R.string.repeat_none)
     }
 
     fun shortDay(dow: Int): String = DayOfWeek.of(dow.coerceIn(1, 7))

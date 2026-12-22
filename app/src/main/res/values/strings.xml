@@ -224,4 +224,5 @@
     <string name="greet_morning_fmt">Good Morning, %1$s</string>
     <string name="greet_afternoon_fmt">Good Afternoon, %1$s</string>
     <string name="greet_evening_fmt">Good Evening, %1$s</string>
+    <string name="repeat_none">No repeat</string>
 </resources>

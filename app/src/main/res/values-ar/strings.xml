@@ -207,4 +207,5 @@
     <string name="greet_morning_fmt">صباح الخير يا %1$s</string>
     <string name="greet_afternoon_fmt">مساء الخير يا %1$s</string>
     <string name="greet_evening_fmt">مساء الخير يا %1$s</string>
+    <string name="repeat_none">من غير تكرار</string>
 </resources>
