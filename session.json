@@ -1,14 +1,14 @@
 {
-  "status": "live",
+  "status": "ended",
   "app_name": "GlassTodo",
   "app_package": "com.abdullah.glasstodo",
   "udid": "emulator-5554",
-  "started_at": "2026-12-22T13:34:16Z",
-  "heartbeat": "2026-12-22T13:36:28Z",
-  "expires_at": "2026-12-22T14:34:16Z",
-  "remaining_s": 3468,
-  "build": "f6b6285",
-  "tunnel": "https://which-victory-fraser-sales.trycloudflare.com",
-  "note": "",
+  "started_at": "",
+  "heartbeat": "2026-12-22T13:37:22Z",
+  "expires_at": "2026-12-22T13:37:22Z",
+  "remaining_s": 0,
+  "build": "",
+  "tunnel": "",
+  "note": "the run finished",
   "start_url": "https://github.com/abdullah4xx/GlassTodo/actions/workflows/session.yml"
 }
