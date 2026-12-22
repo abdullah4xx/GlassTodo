@@ -20,6 +20,14 @@ APK=${APK:-app/build/outputs/apk/debug/GlassTodo-debug.apk}
 OUT=${OUT:-demo-out}
 mkdir -p "$OUT"
 [ -f "$APK" ] || APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+# فحص إصدار منشور: لو فيه ملف smoke-apk-url بننزّل نفس الـ APK اللي اتنشر وبنثبته
+if [ -f smoke-apk-url ]; then
+  url=$(head -1 smoke-apk-url)
+  if [ -n "$url" ]; then
+    APK=/tmp/smoke-release.apk
+    curl -sSL "$url" -o "$APK" && echo "[shots] smoke: installing the published APK from $url" || echo "[shots] smoke: download failed"
+  fi
+fi
 echo "APK: $APK"
 say() { echo "[shots] $*"; }
 
