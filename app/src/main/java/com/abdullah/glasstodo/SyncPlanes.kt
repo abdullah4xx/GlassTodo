@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
@@ -57,21 +55,8 @@ fun SyncPlanes(
                 SyncStatus.Flight.Fail -> bad
                 SyncStatus.Flight.Flying -> scheme.outline
             }
-            // مثلث بسيط زي طيّارة ورق: جسم + جناح
-            val body = Path().apply {
-                moveTo(x - s, y)
-                lineTo(x + s, y - s * 0.62f)
-                lineTo(x + s, y + s * 0.62f)
-                close()
-            }
-            drawPath(body, color)
-            val wing = Path().apply {
-                moveTo(x - s, y)
-                lineTo(x + s * 0.2f, y)
-                lineTo(x - s * 0.3f, y + s * 0.9f)
-                close()
-            }
-            drawPath(wing, color.copy(alpha = 0.55f))
+            // الطيّارة بتاعته، بترسم في مربع صغير حوالين مكانها
+            drawPlane(x, y, s * 2.6f, color)
         }
     }
 }

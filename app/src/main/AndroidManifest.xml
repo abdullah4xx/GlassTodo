@@ -56,6 +56,21 @@
             android:exported="false"
             android:theme="@style/Theme.GlassTodo" />
 
+        <!-- معاينة شكل طيّارات المزامنة -->
+        <activity
+            android:name=".PlanePreviewActivity"
+            android:exported="false"
+            android:theme="@style/Theme.GlassTodo" />
+
+        <activity-alias
+            android:name=".IconPlanePreview"
+            android:targetActivity=".PlanePreviewActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.abdullah.glasstodo.PLANE_PREVIEW" />
+            </intent-filter>
+        </activity-alias>
+
         <activity-alias
             android:name=".IconWidgetPreview"
             android:targetActivity=".WidgetPreviewActivity"
