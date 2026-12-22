@@ -1,9 +1,13 @@
 name: Live session
 
-# Boots one Android emulator on demand, streams it to the web page, and keeps it
-# alive until the session time is up or the run is cancelled. Nothing runs between
-# sessions. Started by hand from the Actions tab, which is what the page's
-# "Start a session" button opens.
+# Boots one Android emulator on demand, streams it to the Live App page, and keeps
+# it alive until the session time is up or the run is cancelled. Nothing runs
+# between sessions. Started by hand from the Actions tab, which is what the page's
+# start button opens.
+#
+# Speed matters here: the APK comes from the live-apk branch that a push to main
+# already published, so a session does not repeat the Gradle build. It only builds
+# when that branch has nothing usable.
 
 on:
   workflow_dispatch:
@@ -45,19 +49,51 @@ jobs:
             exit 1
           fi
 
-      # The live APK must carry the release signature: a reinstall with the same key
-      # upgrades in place, so his tasks and settings survive every rebuild. A debug
-      # build would force an uninstall and wipe the app between changes.
-      - name: Build the live APK (release signed)
+      # The APK a push already published, so the session starts without waiting for
+      # Gradle. A build only happens when that branch is missing or older than a day.
+      - name: Take the published APK, or build one
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GLASSTODO_KEYSTORE: ${{ runner.temp }}/glasstodo-release.jks
           GLASSTODO_KEYSTORE_PASSWORD: ${{ secrets.GLASSTODO_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          ./gradlew assembleRelease --no-daemon
-          APK=$(find app/build/outputs/apk/release -name '*.apk' -type f | head -n 1)
-          cp "$APK" "$RUNNER_TEMP/GlassTodo-live.apk"
-          ls -l "$RUNNER_TEMP/GlassTodo-live.apk"
+          API="https://api.github.com/repos/${GITHUB_REPOSITORY}"
+          APK="$RUNNER_TEMP/GlassTodo-live.apk"
+          SHA=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" "$API/commits?sha=live-apk&per_page=1" | jq -r '.[0].sha // empty')
+          WHEN=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" "$API/commits?sha=live-apk&per_page=1" | jq -r '.[0].commit.committer.date // empty')
+          if [ -n "$SHA" ]; then
+            AGE=$(( $(date -u +%s) - $(date -u -d "$WHEN" +%s) ))
+            if [ "$AGE" -lt 86400 ]; then
+              echo "taking the published APK at $SHA (${AGE}s old)"
+              curl -sSL -o "$APK" "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${SHA}/app.apk" || true
+            fi
+          fi
+          if [ ! -s "$APK" ]; then
+            echo "no published APK to reuse; building one"
+            ./gradlew assembleRelease --no-daemon
+            cp "$(find app/build/outputs/apk/release -name '*.apk' -type f | head -n 1)" "$APK"
+          fi
+          ls -l "$APK"
+
+      - name: Check the APK carries the release signature
+        run: |
+          set -euo pipefail
+          APK="$RUNNER_TEMP/GlassTodo-live.apk"
+          APKSIGNER=$(command -v apksigner || find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -name apksigner -type f 2>/dev/null | head -n 1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
+          if ! grep -qi "574549e1f9a4e99f86f31a3ecc21876d56768b75708a8c4e6304350c2ed7a1c3" certs.txt; then
+            echo "::error::that APK is not signed with the GlassTodo release key; refusing to run a session with it"
+            exit 1
+          fi
+
+      # The streamer is cloned, installed and built inside the session. Caching the
+      # finished tree saves about a minute of every start.
+      - name: Cache the screen streamer
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/live/ws-scrcpy
+          key: ws-scrcpy-v1
 
       - name: Enable KVM
         run: |
@@ -65,6 +101,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # AOSP at the app's own minSdk (26) instead of Google APIs at 34: nothing in
+      # the app needs Play services, and the smaller image boots faster.
       - name: Run the live session
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -72,12 +110,12 @@ jobs:
           LIVE_APK: ${{ runner.temp }}/GlassTodo-live.apk
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 26
           arch: x86_64
           profile: pixel_6
-          target: google_apis
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
           script: bash scripts/live-session.sh
 
       - name: Mark the session ended
