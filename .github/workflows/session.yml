@@ -116,7 +116,7 @@ jobs:
           nohup "$OUT/cloudflared" tunnel --url http://127.0.0.1:8000 --no-autoupdate \
             > "$OUT/tunnel.log" 2>&1 &
           for _ in $(seq 1 90); do
-            URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$OUT/tunnel.log" | head -n 1)
+            URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$OUT/tunnel.log" | head -n 1 || true)
             if [ -n "$URL" ]; then
               echo "$URL" > "$OUT/tunnel.url"
               echo "tunnel hostname: $URL"
