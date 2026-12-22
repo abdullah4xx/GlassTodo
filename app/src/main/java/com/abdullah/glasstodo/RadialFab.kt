@@ -138,17 +138,23 @@ fun RadialFab(
     // والقوس بـ80dp بزوايا متساوية بيخلّي خمس حبّات عريضة تلمس بعضها.
     val reach: Dp = 80.dp
 
-    // القوس من غير أي تعديل: نصف قطر 80dp ومسافة 45 درجة، فالفراغ بين أي عنصرين
-    // 61.2 - 48 = 13.2dp بالظبط زي المرجع. العناصر دواير 48dp من غير كلام، عشان
-    // خمس حبّات بعرض 110dp كانت هي اللي بتبعد القوس لـ316dp وتخلي الشكل مش شبه المرجع.
-    val spots = remember(reach) {
-        val r = reach.value
-        actions.map { a ->
-            val rad = Math.toRadians(a.angle.toDouble())
-            Pair((sin(rad) * r).toFloat(), (-cos(rad) * r).toFloat())
-        }
-    }
-
+    // مش قوس خالص: ده عنقود متدرّج ملزوق في الزرار زي المرجع.
+    // المقاسات من المرجع (شاشة 600dp في الـGIF): الزرار 72dp، العنصر 48dp،
+    // والفراغ بين أي عنصرين 8dp، فالمراكز بتتباعد 56dp على الأقل.
+    // العناصر بتقعد في صفوف فوق بعض، وكل صف مزحوط نص خطوة، فالكتلة بتميل لفوق-شمال.
+    val gap = 8f
+    val item = 48f
+    val trig = 72f
+    val u = item + gap                 // 56dp بين المراكز
+    val first = trig / 2f + gap + item / 2f   // 68dp من مركز الزرار لأول عنصر
+    val slots = listOf(
+        Pair(-first, 0f),
+        Pair(-first / 2f, -u),
+        Pair(-first / 2f - u, -u),
+        Pair(-first, -2f * u),
+        Pair(0f, -2f * u),
+    )
+    val spots = remember(reach) { slots }
     Box(modifier.size(72.dp), contentAlignment = Alignment.Center) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
