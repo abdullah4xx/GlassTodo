@@ -1,0 +1,81 @@
+name: Publish live APK
+
+# Builds one APK from a chosen commit, signed with the release key, and puts it on
+# the live-apk branch. A running live session sees it within a few seconds,
+# installs it over the app in place and relaunches, so the change shows up on the
+# streamed screen without anyone touching the phone.
+#
+# One command from a checkout:
+#   gh workflow run publish-live.yml -f ref=<branch-or-sha>
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to build
+        required: false
+        default: main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-live-apk
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GLASSTODO_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/glasstodo-release.jks"
+          if [ ! -s "$RUNNER_TEMP/glasstodo-release.jks" ]; then
+            echo "::error::GLASSTODO_KEYSTORE_BASE64 is empty or did not decode; refusing to publish an unsigned APK"
+            exit 1
+          fi
+
+      - name: Build the APK
+        env:
+          GLASSTODO_KEYSTORE: ${{ runner.temp }}/glasstodo-release.jks
+          GLASSTODO_KEYSTORE_PASSWORD: ${{ secrets.GLASSTODO_KEYSTORE_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Check the signature is the release key
+        run: |
+          set -euo pipefail
+          APK=$(find app/build/outputs/apk/release -name '*.apk' -type f | head -n 1)
+          APKSIGNER=$(command -v apksigner || find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -name apksigner -type f 2>/dev/null | head -n 1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
+          if ! grep -qi "574549e1f9a4e99f86f31a3ecc21876d56768b75708a8c4e6304350c2ed7a1c3" certs.txt; then
+            echo "::error::that APK is not signed with the GlassTodo release key; a live session would have to uninstall the app to take it"
+            exit 1
+          fi
+          cp "$APK" "$RUNNER_TEMP/app.apk"
+
+      - name: Put it on the live-apk branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/pub && mkdir -p /tmp/pub
+          cp "$RUNNER_TEMP/app.apk" /tmp/pub/app.apk
+          cd /tmp/pub
+          git init -q -b live-apk
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "live APK from ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:live-apk
