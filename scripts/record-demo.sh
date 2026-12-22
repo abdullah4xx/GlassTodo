@@ -635,9 +635,18 @@ avatar_test() {
 # ---------------- Arabic: switch the language, then photograph ----------------
 # التبديل من الـ pref مباشرة: نقرات القائمة الدائرية مش مضمونة في الـ CI،
 # والـ pref هو نفس اللي بيحفظه زرار البروفايل، والتطبيق بيقراه قبل ما يبني الشاشة.
-set_lang() { # $1 = ar | en
-  # profile_prefs مافيهاش غير اللغة (الثيم في todo_prefs)، فبنكتب الملف من الأول
-  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && printf \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>\n<map>\n    <string name=\\\"lang\\\">$1</string>\n    <string name=\\\"name\\\">$2</string>\n</map>\n\" > shared_prefs/profile_prefs.xml'" >/dev/null 2>&1 || say "lang seed failed"
+set_lang() { # $1 = ar | en, $2 = الاسم اللي بيتكتب في البروفايل
+  # بنكتب الملف هنا ونرفعه، بدل printf جوه run-as: الاقتباس المتداخل كان بيكتب
+  # XML بايظ في بعض المرات، والاسم كان بيفضل قديم في لقطة والاسم الجديد في لقطة تانية.
+  printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" \
+    '<map>' \
+    "    <string name=\"lang\">$1</string>" \
+    "    <string name=\"name\">$2</string>" \
+    '</map>' > /tmp/profile_prefs.xml
+  adb push /tmp/profile_prefs.xml /data/local/tmp/profile_prefs.xml >/dev/null 2>&1 || say "lang seed: push failed"
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/profile_prefs.xml shared_prefs/profile_prefs.xml'" >/dev/null 2>&1 || say "lang seed failed"
+  # بنقرا اللي اتكتب فعلًا، عشان اللقطة والاسم ما يختلفوش في نفس التشغيل
+  say "lang seed: $(adb shell "run-as $PKG cat shared_prefs/profile_prefs.xml" 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
 }
 # إحداثيات الزرار اللي في نص الشاشة (1080x2400): بيفتح القائمة، وبعدها عناصرها
 FAB_CENTER="540 1950"   # مقاس من لقطة حقيقية 1080x2400
@@ -744,6 +753,9 @@ if [ -f scripts/run-fingerprint-test ]; then
 fi
 
 if [ -f scripts/run-avatar-test ]; then
+  # الاسم بيتكتب مرة واحدة قبل الاختبار ده: كل لقطة في التشغيل بتشوف نفس الاسم،
+  # مش نور في لقطة وعبدالله في التانية.
+  set_lang en "Noor"
   avatar_test || say "avatar: test returned $?"
 fi
 
