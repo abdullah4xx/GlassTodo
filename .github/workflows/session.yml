@@ -93,7 +93,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/live/ws-scrcpy
-          key: ws-scrcpy-v1
+          key: ws-scrcpy-v2
 
       - name: Enable KVM
         run: |
