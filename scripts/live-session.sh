@@ -25,7 +25,8 @@ OUT=${RUNNER_TEMP:-/tmp}/live
 mkdir -p "$OUT"
 cp "$(dirname "$0")/live-control.js" "$OUT/scripts-control.js" 2>/dev/null || true
 
-say() { echo "[live] $*"; }
+T0=$(date +%s)
+say() { echo "[live +$(( $(date +%s) - T0 ))s] $*"; }
 
 api() {
     curl -sS -H "Authorization: Bearer ${GH_TOKEN:-}" \
@@ -104,6 +105,7 @@ publish "$(state starting)"
 say "waiting for the emulator"
 adb wait-for-device
 adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 1; done' >/dev/null 2>&1 || true
+say "device booted"
 
 APK=${LIVE_APK:-app/build/outputs/apk/release/GlassTodo-live.apk}
 if [ ! -f "$APK" ]; then
@@ -120,6 +122,7 @@ adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 
 # white strip under a black app. Hide it; the status bar stays.
 adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1 || true
 adb shell settings put global policy_control immersive.navigation=* >/dev/null 2>&1 || true
+say "app installed and started"
 
 # ---------------------------------------------------------------- the streamer
 cd "$OUT" || exit 1
