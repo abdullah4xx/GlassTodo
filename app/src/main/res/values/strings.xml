@@ -237,4 +237,12 @@
     <string name="updater_notif_body">Version %1$s is downloaded. Open the app to install it.</string>
     <string name="updater_size_unknown">Size unknown, counting what arrives</string>
     <string name="sync_planes_failed">%1$d failed to send</string>
+    <string name="profile_reminders">Reminders that arrive</string>
+    <string name="health_body">Android can hold back a reminder if one of these is off. Tap any red one to fix it.</string>
+    <string name="health_notif">Notification permission</string>
+    <string name="health_exact">Exact alarm timing</string>
+    <string name="health_battery">Battery optimisation off</string>
+    <string name="health_on">On</string>
+    <string name="health_off">Off - tap to fix</string>
+    <string name="health_all_ok">All three are on, so a reminder will fire even with the app closed.</string>
 </resources>

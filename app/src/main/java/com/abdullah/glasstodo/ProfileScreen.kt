@@ -181,6 +181,7 @@ fun ProfileTab(
         }
         item { Panel(1, Icons.Outlined.Sync, stringResource(R.string.profile_sync)) { SyncSettings(onSynced = onSynced) } }
         item { Panel(3, Icons.Outlined.SystemUpdate, stringResource(R.string.profile_updates)) { UpdateSettings() } }
+        item { Panel(4, Icons.Outlined.Notifications, stringResource(R.string.profile_reminders)) { ReminderHealthPanel() } }
         item {
             Panel(2, Icons.Outlined.Notifications, stringResource(R.string.profile_widget)) {
                 val eff = opacity ?: paletteOf(theme).widgetOpacityPct()

@@ -5,6 +5,8 @@
     <!-- تنبيه المهمة لما معادها يجي -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- استثناء توفير البطارية: من غيره ColorOS بيقفل التطبيق في الخلفية والتنبيه مبيجيش -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- تحديث التطبيق من جوه نفسه: تنزيل الـAPK من إصدارات ريبو GlassTodo وفتح شاشة التثبيت -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
