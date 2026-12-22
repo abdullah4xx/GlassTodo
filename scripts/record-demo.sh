@@ -377,23 +377,24 @@ set_lang() { # $1 = ar | en
   adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && printf \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>\n<map>\n    <string name=\\\"lang\\\">$1</string>\n</map>\n\" > shared_prefs/profile_prefs.xml'" >/dev/null 2>&1 || say "lang seed failed"
 }
 # إحداثيات الزرار اللي في نص الشاشة (1080x2400): بيفتح القائمة، وبعدها عناصرها
-FAB_CENTER="540 2024"
-FAB_PLUS="540 1703"
-FAB_PERSON="708 2221"
+FAB_CENTER="540 1950"   # مقاس من لقطة حقيقية 1080x2400
+FAB_PLUS="540 1710"
+FAB_PERSON="380 2240"
 
 set_lang ar
 launch >/dev/null 2>&1 || say "WARN: relaunch in Arabic failed"
 sleep 5
 shot shot-ar-home.png
 # بالإحداثيات كانت بتضيع؛ بنفتح القائمة باسمها وبعدين ندوس العنصر بنصه
-tap content-desc "افتح القائمة" || tap content-desc "Open menu" || true
+# عناصر الفان مرسومة على Canvas، فملهاش نود بنص؛ بنستخدم إحداثيات مقاسة من لقطة
+adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
 sleep 3
-tap text "حسابي" || true
+adb shell input tap $FAB_PERSON >/dev/null 2>&1 || true
 sleep 5
 shot shot-ar-profile.png
-tap content-desc "افتح القائمة" || tap content-desc "Open menu" || true
+adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
 sleep 3
-tap text "مهمة جديدة" || true
+adb shell input tap $FAB_PLUS >/dev/null 2>&1 || true
 sleep 5
 shot shot-ar-composer.png
 close_ime
