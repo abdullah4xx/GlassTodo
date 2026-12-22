@@ -308,23 +308,11 @@ class MainActivity : ComponentActivity() {
                                     onName = { name = it; ctx.getSharedPreferences("profile_prefs", 0).edit().putString("name", it).apply() },
                                     theme = theme,
                                     onTheme = { theme = it; TodoStore.setTheme(ctx, it); refreshWidget() },
-                                    icon = icon,
-                                    onIcon = { icon = it; IconSwitcher.set(ctx, it) },
                                     opacity = opacity,
                                     onOpacity = { opacity = it; TodoStore.setOpacity(ctx, it) },
                                     onOpacityFinished = { refreshWidget() },
                                     onSynced = { items = TodoStore.load(ctx) },
                                     initialOpen = profileOpen,
-                                    onNotesIcon = {
-                                        val pkg = NotesIcon.findPackage(ctx)
-                                        val bmp = pkg?.let { NotesIcon.loadBitmap(ctx, it) }
-                                        when {
-                                            bmp == null -> scope.launch { snackbar.showSnackbar("مش لاقي تطبيق النوتس") }
-                                            !NotesIcon.pinShortcut(ctx, bmp) ->
-                                                scope.launch { snackbar.showSnackbar("اللانشر مش بيدعم إضافة شورتكات") }
-                                            else -> scope.launch { snackbar.showSnackbar("اتضافت أيقونة النوتس") }
-                                        }
-                                    },
                                 )
                             }
                         }

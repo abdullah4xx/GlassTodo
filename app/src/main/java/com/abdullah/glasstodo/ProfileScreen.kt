@@ -57,13 +57,10 @@ fun ProfileTab(
     onName: (String) -> Unit,
     theme: ThemeType,
     onTheme: (ThemeType) -> Unit,
-    icon: IconStyle,
-    onIcon: (IconStyle) -> Unit,
     opacity: Int?,
     onOpacity: (Int?) -> Unit,
     onOpacityFinished: () -> Unit,
     onSynced: () -> Unit,
-    onNotesIcon: () -> Unit,
     initialOpen: Int = -1,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -171,18 +168,6 @@ fun ProfileTab(
         item { Panel(3, Icons.Outlined.SystemUpdate, stringResource(R.string.profile_updates)) { UpdateSettings() } }
         item {
             Panel(2, Icons.Outlined.Notifications, stringResource(R.string.profile_widget)) {
-                Text("App icon", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IconStyle.entries.forEach { st ->
-                        val on = st == icon
-                        Box(
-                            Modifier.size(68.dp).clip(RoundedCornerShape(18.dp))
-                                .border(2.dp, if (on) scheme.onSurface else scheme.outlineVariant, RoundedCornerShape(18.dp))
-                                .tapScale { onIcon(st) }.semantics { contentDescription = st.label; selected = on },
-                            contentAlignment = Alignment.Center,
-                        ) { Image(painterResource(st.preview), null, Modifier.size(50.dp)) }
-                    }
-                }
                 val eff = opacity ?: paletteOf(theme).widgetOpacityPct()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Widget transparency ${100 - eff}%", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
@@ -195,7 +180,6 @@ fun ProfileTab(
                     colors = SliderDefaults.colors(thumbColor = scheme.onSurface, activeTrackColor = scheme.onSurface, inactiveTrackColor = scheme.surfaceContainerHigh),
                     modifier = Modifier.semantics { contentDescription = "Widget transparency" },
                 )
-                OutlinedButton(onClick = onNotesIcon, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Use Notes app icon") }
             }
         }
     }
