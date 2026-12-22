@@ -110,8 +110,11 @@ cd "$OUT" || exit 1
 rm -rf ws-scrcpy
 git clone -q --depth 1 https://github.com/NetrisTV/ws-scrcpy.git ws-scrcpy || { say "clone failed"; exit 1; }
 cd ws-scrcpy || exit 1
-npm install --no-audit --no-fund >"$OUT/npm-install.log" 2>&1 || say "npm install reported a problem, see npm-install.log"
-npm run dist:dev >"$OUT/npm-build.log" 2>&1 || { say "streamer build failed, see npm-build.log"; exit 1; }
+# --ignore-scripts skips the iOS/appium postinstall, which is dead weight on Linux;
+# node-pty is the one native module the server actually needs, so build just that.
+npm install --ignore-scripts --no-audit --no-fund >"$OUT/npm-install.log" 2>&1 || say "npm install reported a problem, see npm-install.log"
+npm rebuild node-pty >>"$OUT/npm-install.log" 2>&1 || say "node-pty did not build, see npm-install.log"
+npm run dist >"$OUT/npm-build.log" 2>&1 || { say "streamer build failed, see npm-build.log"; exit 1; }
 node dist/index.js >"$OUT/streamer.log" 2>&1 &
 STREAMER_PID=$!
 say "streamer pid $STREAMER_PID"
