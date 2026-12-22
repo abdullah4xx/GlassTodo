@@ -9,6 +9,10 @@ name: Publish live APK
 #   gh workflow run publish-live.yml -f ref=<branch-or-sha>
 
 on:
+  # Every push to main rebuilds the live APK, so a fix reaches a running session
+  # without anyone tapping anything.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       ref:
