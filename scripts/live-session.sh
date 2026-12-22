@@ -1,0 +1,217 @@
+#!/usr/bin/env bash
+# One live session: install the release-signed APK on the emulator, stream the
+# screen to the web page through ws-scrcpy and a Cloudflare quick tunnel, then sit
+# in a loop that reinstalls the app in place whenever a new APK is published to the
+# live-apk branch.
+#
+# Runs inside .github/workflows/session.yml, in the emulator step, so `adb` already
+# talks to a booted device. `--mark-ended` is the cleanup call from the workflow's
+# final step.
+set -u
+
+PKG=com.abdullah.glasstodo
+LAUNCH=$PKG/.IconGt
+UDID=emulator-5554
+SESSION_BRANCH=live-session
+APK_BRANCH=live-apk
+RELEASE_CERT=574549e1f9a4e99f86f31a3ecc21876d56768b75708a8c4e6304350c2ed7a1c3
+MINUTES=${SESSION_MINUTES:-60}
+REPO=${GITHUB_REPOSITORY:-abdullah4xx/GlassTodo}
+API=https://api.github.com/repos/$REPO
+RAW=https://raw.githubusercontent.com/$REPO
+OUT=${RUNNER_TEMP:-/tmp}/live
+mkdir -p "$OUT"
+
+say() { echo "[live] $*"; }
+
+api() {
+    curl -sS -H "Authorization: Bearer ${GH_TOKEN:-}" \
+        -H "Accept: application/vnd.github+json" "$@"
+}
+
+ensure_branch() {
+    local b=$1
+    if api "$API/git/ref/heads/$b" | grep -q '"ref"'; then
+        return 0
+    fi
+    local base
+    base=$(api "$API/git/ref/heads/main" | jq -r '.object.sha // empty')
+    [ -n "$base" ] || return 1
+    api -X POST "$API/git/refs" -d "{\"ref\":\"refs/heads/$b\",\"sha\":\"$base\"}" >/dev/null
+}
+
+# publish <json> - write session.json on the session branch, creating the branch once.
+publish() {
+    local json=$1 sha payload
+    ensure_branch "$SESSION_BRANCH"
+    sha=$(api "$API/contents/session.json?ref=$SESSION_BRANCH" | jq -r '.sha // empty')
+    payload=$(jq -n \
+        --arg c "$(printf '%s' "$json" | base64 -w0)" \
+        --arg b "$SESSION_BRANCH" \
+        --arg s "$sha" \
+        '{message: "session state", content: $c, branch: $b} + (if $s == "" then {} else {sha: $s} end)')
+    api -X PUT "$API/contents/session.json" -d "$payload" >/dev/null
+}
+
+now_iso() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+
+state() { # state <status>
+    local status=$1
+    jq -n \
+        --arg status "$status" \
+        --arg udid "$UDID" \
+        --arg heartbeat "$(now_iso)" \
+        --arg expires_at "$EXPIRES_ISO" \
+        --argjson remaining_s "$REMAINING" \
+        --arg build "${BUILD_SHA:-}" \
+        --arg tunnel "${TUNNEL_URL:-}" \
+        --arg note "${NOTE:-}" \
+        '{status: $status, udid: $udid, heartbeat: $heartbeat, expires_at: $expires_at,
+          remaining_s: $remaining_s, build: $build, tunnel: $tunnel, note: $note}'
+}
+
+if [ "${1:-}" = "--mark-ended" ]; then
+    NOTE="the run finished"
+    REMAINING=0
+    EXPIRES_ISO=$(now_iso)
+    publish "$(state ended)"
+    say "published: ended"
+    exit 0
+fi
+
+deadline=$(( $(date +%s) + MINUTES * 60 ))
+EXPIRES_ISO=$(date -u -d "@$deadline" +%Y-%m-%dT%H:%M:%SZ)
+BUILD_SHA=${GITHUB_SHA:0:7}
+TUNNEL_URL=""
+NOTE=""
+REMAINING=$(( MINUTES * 60 ))
+
+say "session for ${MINUTES}m, build ${BUILD_SHA}"
+
+publish "$(state starting)"
+
+# ---------------------------------------------------------------- the device
+say "waiting for the emulator"
+adb wait-for-device
+adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 1; done' >/dev/null 2>&1 || true
+
+APK=${LIVE_APK:-app/build/outputs/apk/release/GlassTodo-live.apk}
+if [ ! -f "$APK" ]; then
+    APK=$(find app/build/outputs/apk/release -name '*.apk' -type f | head -n 1)
+fi
+say "installing $APK"
+adb install -r -d "$APK" || say "install of the initial APK failed; the app may already be on the device"
+adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || say "launch failed"
+adb shell settings put global stay_on_while_plugged_in 3 >/dev/null 2>&1 || true
+
+# ---------------------------------------------------------------- the streamer
+say "fetching the streamer"
+cd "$OUT" || exit 1
+rm -rf ws-scrcpy
+git clone -q --depth 1 https://github.com/NetrisTV/ws-scrcpy.git ws-scrcpy || { say "clone failed"; exit 1; }
+cd ws-scrcpy || exit 1
+npm install --no-audit --no-fund >"$OUT/npm-install.log" 2>&1 || say "npm install reported a problem, see npm-install.log"
+npm run dist:dev >"$OUT/npm-build.log" 2>&1 || { say "streamer build failed, see npm-build.log"; exit 1; }
+node dist/index.js >"$OUT/streamer.log" 2>&1 &
+STREAMER_PID=$!
+say "streamer pid $STREAMER_PID"
+
+for _ in $(seq 1 30); do
+    if curl -sf -o /dev/null http://127.0.0.1:8000/; then break; fi
+    sleep 1
+done
+curl -sf -o /dev/null http://127.0.0.1:8000/ || say "streamer is not answering on :8000"
+
+# ---------------------------------------------------------------- the tunnel
+say "opening the tunnel"
+curl -sSL -o "$OUT/cloudflared" \
+    https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+chmod +x "$OUT/cloudflared"
+"$OUT/cloudflared" tunnel --url http://127.0.0.1:8000 --no-autoupdate >"$OUT/tunnel.log" 2>&1 &
+TUNNEL_PID=$!
+
+for _ in $(seq 1 60); do
+    TUNNEL_URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$OUT/tunnel.log" | head -n 1)
+    [ -n "$TUNNEL_URL" ] && break
+    sleep 1
+done
+if [ -z "$TUNNEL_URL" ]; then
+    say "no tunnel URL after 60s"
+    tail -20 "$OUT/tunnel.log"
+    exit 1
+fi
+say "live at $TUNNEL_URL"
+
+REMAINING=$(( deadline - $(date +%s) ))
+publish "$(state live)"
+
+# ---------------------------------------------------------------- reinstall loop
+apksigner_bin() {
+    command -v apksigner 2>/dev/null && return 0
+    local found
+    found=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -name apksigner -type f 2>/dev/null | head -n 1)
+    [ -n "$found" ] && echo "$found"
+}
+
+install_live_apk() {
+    say "a new APK is on $APK_BRANCH, fetching it"
+    if ! curl -sSL -o "$OUT/live.apk" "$RAW/$APK_BRANCH/app.apk?cb=$(date +%s)"; then
+        say "download failed"
+        return 1
+    fi
+    local signer cert
+    signer=$(apksigner_bin)
+    if [ -n "$signer" ]; then
+        cert=$("$signer" verify --print-certs "$OUT/live.apk" 2>/dev/null | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+        if [ "$cert" != "$RELEASE_CERT" ]; then
+            say "REFUSED: that APK is not signed with the GlassTodo release key (got ${cert:-none})"
+            NOTE="the last APK was refused: not release signed"
+            publish "$(state live)"
+            return 1
+        fi
+    else
+        say "no apksigner on this runner; installing without the signature check"
+    fi
+    if adb install -r -d "$OUT/live.apk"; then
+        adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || say "relaunch failed"
+        say "installed and relaunched"
+        NOTE=""
+    else
+        say "install failed"
+        NOTE="the last install failed"
+    fi
+    publish "$(state live)"
+}
+
+last_etag=""
+last_beat=0
+while :; do
+    now=$(date +%s)
+    if [ "$now" -ge "$deadline" ]; then say "time is up"; break; fi
+
+    if curl -sf -o /dev/null "$RAW/$APK_BRANCH/stop"; then
+        say "stop requested"
+        break
+    fi
+
+    etag=$(curl -sI "$RAW/$APK_BRANCH/app.apk" | awk 'tolower($1) == "etag:" {print $2}' | tr -d '\r')
+    if [ -n "$etag" ] && [ "$etag" != "$last_etag" ]; then
+        if [ -n "$last_etag" ]; then
+            install_live_apk || true
+        fi
+        last_etag=$etag
+    fi
+
+    if [ $(( now - last_beat )) -ge 60 ]; then
+        REMAINING=$(( deadline - now ))
+        publish "$(state live)"
+        last_beat=$now
+    fi
+    sleep 8
+done
+
+NOTE="the session ended"
+REMAINING=0
+publish "$(state ended)"
+kill "$TUNNEL_PID" "$STREAMER_PID" 2>/dev/null || true
+say "done"
