@@ -71,7 +71,7 @@ object AvatarSync {
         val app = c.applicationContext
         val bytes = prepare(app, uri)
         if (bytes == null) {
-            upload = Upload(error = "الصورة مش مقروءة")
+            upload = Upload(error = Str.of(R.string.err_photo_unreadable))
             return
         }
         file(app).writeBytes(bytes)
@@ -81,7 +81,7 @@ object AvatarSync {
             val token = TodoRepository.token(app)
             val conn = runCatching { (URL("$base/profile/avatar").openConnection() as HttpURLConnection) }.getOrNull()
             if (conn == null) {
-                upload = Upload(error = "مش قادر أوصل للسيرفر")
+                upload = Upload(error = Str.of(R.string.err_photo_offline))
                 return@execute
             }
             try {
@@ -123,13 +123,13 @@ object AvatarSync {
                     upload = Upload(percent = 100, done = true)
                 } else {
                     upload = Upload(error = when {
-                        code == 413 -> "الصورة كبيرة على السيرفر"
-                        code == 400 -> "الصيغة مش مقبولة"
-                        else -> "الرفع فشل (HTTP $code)"
+                        code == 413 -> Str.of(R.string.err_photo_big)
+                        code == 400 -> Str.of(R.string.err_photo_format)
+                        else -> Str.of(R.string.err_photo_http, code)
                     })
                 }
             } catch (e: Throwable) {
-                upload = Upload(error = e.message ?: "الرفع فشل")
+                upload = Upload(error = e.message ?: Str.of(R.string.err_photo_failed))
             } finally {
                 conn.disconnect()
             }

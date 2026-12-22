@@ -90,9 +90,9 @@ object Updater {
                     state = State.UpToDate
                 } else {
                     runCatching { download(app, rel) }
-                        .onFailure { state = State.Failed(it.message ?: "التحميل فشل") }
+                        .onFailure { state = State.Failed(it.message ?: Str.of(R.string.err_update_download)) }
                 }
-            }.onFailure { state = State.Failed(it.message ?: "مش قادر يوصل لجت هب") }
+            }.onFailure { state = State.Failed(it.message ?: Str.of(R.string.err_update_github)) }
         }
     }
 
@@ -141,7 +141,7 @@ object Updater {
             conn.readTimeout = 30_000
             conn.setRequestProperty("User-Agent", "GlassTodo/" + installedVersion(c))
             if (conn.responseCode != 200) {
-                state = State.Failed("التحميل فشل (HTTP ${conn.responseCode})")
+                state = State.Failed(Str.of(R.string.err_update_download_http, conn.responseCode))
                 return
             }
             val total = conn.contentLengthLong
@@ -172,7 +172,7 @@ object Updater {
         // مش بنعرض تثبيت أي ملف مش متوقّع بنفس مفتاح التطبيق
         if (out.length() <= 0 || !sameSignature(c, out)) {
             out.delete()
-            state = State.Failed("الملف اللي نزل مش موقّع بنفس مفتاح التطبيق")
+            state = State.Failed(Str.of(R.string.err_update_unsigned))
             return
         }
         state = State.Ready(rel.version)
@@ -216,7 +216,7 @@ object Updater {
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.packageName))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
-            }.onFailure { state = State.Failed("مش قادر يفتح إعدادات التثبيت") }
+            }.onFailure { state = State.Failed(Str.of(R.string.err_update_settings)) }
             return
         }
         runCatching {
@@ -225,7 +225,7 @@ object Updater {
                 .setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             c.startActivity(i)
-        }.onFailure { state = State.Failed("مش قادر يفتح شاشة التثبيت") }
+        }.onFailure { state = State.Failed(Str.of(R.string.err_update_installer)) }
     }
     /** مكان الـ APK اللي اتنزّل لإصدار معيّن. */
     private fun apkFile(c: Context, version: String) =

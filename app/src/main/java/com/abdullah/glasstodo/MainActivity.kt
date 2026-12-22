@@ -171,8 +171,8 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(update) {
             if (update is Updater.State.Ready) {
                 val r = snackbar.showSnackbar(
-                    message = "تحديث v${update.version} جاهز",
-                    actionLabel = "تثبيت",
+                    message = Str.of(R.string.update_ready, update.version),
+                    actionLabel = Str.of(R.string.update_install),
                     duration = SnackbarDuration.Long,
                 )
                 if (r == SnackbarResult.ActionPerformed) Updater.install(ctx.applicationContext, update.version)

@@ -32,7 +32,7 @@ fun SyncSettings(onSynced: () -> Unit) {
     fun acceptUrl(): String? {
         val check = SyncUrl.normalize(url)
         if (check is UrlCheck.Bad) {
-            message = "رابط غلط: ${check.reason}"
+            message = Str.of(R.string.err_sync_bad_url, check.reason)
             return null
         }
         val base = (check as UrlCheck.Ok).base
@@ -89,7 +89,7 @@ fun SyncSettings(onSynced: () -> Unit) {
                     val base = acceptUrl()
                     if (base != null) {
                         when (val saved = TodoRepository.saveConfig(ctx, base, token)) {
-                            is UrlCheck.Bad -> message = "رابط غلط: ${saved.reason}"
+                            is UrlCheck.Bad -> message = Str.of(R.string.err_sync_bad_url, saved.reason)
                             is UrlCheck.Ok -> {
                                 busy = true
                                 message = ctx.getString(R.string.sync_in_progress)

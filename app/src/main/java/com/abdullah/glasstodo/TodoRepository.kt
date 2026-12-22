@@ -54,18 +54,18 @@ sealed class ConnectionResult {
     data class Failed(val reason: String) : ConnectionResult()
 
     fun text(): String = when (this) {
-        is Ok -> "متصل ✓ (HTTP $code)"
-        is InvalidUrl -> "رابط غلط: $reason"
-        NoInternet -> "مفيش إنترنت أو اسم السيرفر مش موجود (DNS)"
-        Timeout -> "السيرفر ماردّش في 10 ثواني"
-        is Unauthorized -> "الباسورد/التوكن غلط (HTTP $code)"
-        TooManyAttempts -> "محاولات كتير غلط — استنى ربع ساعة وجرب تاني"
-        is NotFound -> "مفيش API على المسار ده (HTTP $code)"
-        is ServerMisconfigured -> "سيرفر المزامنة مش بيرد صح (HTTP $code): بيرد بصفحة مش API، اتأكد إن الـ Worker منشور بكوده"
-        is ServerError -> "خطأ في السيرفر (HTTP $code)"
-        is Unexpected -> "رد غير متوقع (HTTP $code)"
-        NotJson -> "الرد مش JSON: العنوان بيرد بصفحة عادية مش API"
-        is Failed -> "مش عارف يوصل: $reason"
+        is Ok -> Str.of(R.string.err_sync_ok, code)
+        is InvalidUrl -> Str.of(R.string.err_sync_bad_url, reason)
+        NoInternet -> Str.of(R.string.err_sync_no_internet)
+        Timeout -> Str.of(R.string.err_sync_timeout)
+        is Unauthorized -> Str.of(R.string.err_sync_unauthorized, code)
+        TooManyAttempts -> Str.of(R.string.err_sync_too_many)
+        is NotFound -> Str.of(R.string.err_sync_not_found, code)
+        is ServerMisconfigured -> Str.of(R.string.err_sync_misconfigured, code)
+        is ServerError -> Str.of(R.string.err_sync_server, code)
+        is Unexpected -> Str.of(R.string.err_sync_unexpected, code)
+        NotJson -> Str.of(R.string.err_sync_not_json)
+        is Failed -> Str.of(R.string.err_sync_failed, reason)
     }
 }
 
@@ -112,11 +112,11 @@ object TodoRepository {
             else -> ConnectionResult.Unexpected(e.code)
         }
         is org.json.JSONException -> ConnectionResult.NotJson
-        is java.net.MalformedURLException -> ConnectionResult.InvalidUrl("الرابط مش صالح")
+        is java.net.MalformedURLException -> ConnectionResult.InvalidUrl(Str.of(R.string.err_url_malformed))
         is java.net.UnknownHostException -> ConnectionResult.NoInternet
         is java.net.SocketTimeoutException -> ConnectionResult.Timeout
         is java.net.ConnectException -> ConnectionResult.NoInternet
-        is javax.net.ssl.SSLException -> ConnectionResult.Failed("HTTPS مش متظبط")
+        is javax.net.ssl.SSLException -> ConnectionResult.Failed(Str.of(R.string.err_ssl))
         is java.io.IOException -> ConnectionResult.NoInternet
         else -> ConnectionResult.Failed(e.javaClass.simpleName)
     }
@@ -174,7 +174,7 @@ object TodoRepository {
     fun signIn(c: Context, username: String, password: String, onDone: (SignInResult) -> Unit) {
         val user = username.trim().lowercase()
         if (user.isEmpty() || password.isEmpty()) {
-            main.post { onDone(SignInResult.Wrong("اكتب اسم المستخدم وكلمة السر")) }
+            main.post { onDone(SignInResult.Wrong(Str.of(R.string.err_signin_empty))) }
             return
         }
         io.execute {
@@ -194,9 +194,9 @@ object TodoRepository {
                     ?.bufferedReader()?.use { r -> r.readText() } ?: ""
                 if (code in 200..299) {
                     val token = JSONObject(txt).optString("token", "")
-                    if (token.isBlank()) SignInResult.Wrong("السيرفر مرجّعش توكن")
+                    if (token.isBlank()) SignInResult.Wrong(Str.of(R.string.err_signin_no_token))
                     else when (val saved = saveConfig(c, DEFAULT_BASE, token)) {
-                        is UrlCheck.Bad -> SignInResult.Wrong("رابط غلط: ${saved.reason}")
+                        is UrlCheck.Bad -> SignInResult.Wrong(Str.of(R.string.err_sync_bad_url, saved.reason))
                         is UrlCheck.Ok -> {
                             // بنحفظ الاسم (مش سر) وكلمة السر (مشفّرة في الـ Keystore)
                             // عشان شاشة الدخول تفتح باسمه، والبصمة هي اللي تكشف الباسورد
@@ -216,10 +216,10 @@ object TodoRepository {
                     val err = runCatching { JSONObject(txt).optString("error", "") }.getOrDefault("")
                     SignInResult.Wrong(
                         when (err) {
-                            "invalid_credentials" -> "اسم المستخدم أو كلمة السر غلط"
-                            "too_many_attempts" -> "محاولات كتير غلط — استنى ربع ساعة وجرب تاني"
-                            "bad_request" -> "اكتب اسم المستخدم وكلمة السر"
-                            else -> "مش نافع (HTTP $code)"
+                            "invalid_credentials" -> Str.of(R.string.err_signin_bad_creds)
+                            "too_many_attempts" -> Str.of(R.string.err_sync_too_many)
+                            "bad_request" -> Str.of(R.string.err_signin_bad_request)
+                            else -> Str.of(R.string.err_signin_other, code)
                         }
                     )
                     }
@@ -249,7 +249,7 @@ object TodoRepository {
     fun saveConfig(c: Context, url: String, token: String): UrlCheck {
         val check = SyncUrl.normalize(url)
         if (check is UrlCheck.Bad) {
-            status = status.copy(configured = isConfigured(c), error = "رابط غلط: ${check.reason}")
+            status = status.copy(configured = isConfigured(c), error = Str.of(R.string.err_sync_bad_url, check.reason))
             return check
         }
         val base = (check as UrlCheck.Ok).base
@@ -269,7 +269,7 @@ object TodoRepository {
         val base = (check as UrlCheck.Ok).base
         val tk = SyncUrl.clean(rawToken)
         if (tk.isEmpty()) {
-            main.post { onDone(ConnectionResult.InvalidUrl("التوكن فاضي")) }
+            main.post { onDone(ConnectionResult.InvalidUrl(Str.of(R.string.err_token_empty))) }
             return
         }
         io.execute {

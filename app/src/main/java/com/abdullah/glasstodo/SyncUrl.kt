@@ -23,33 +23,33 @@ object SyncUrl {
 
     fun normalize(raw: String): UrlCheck {
         val s = clean(raw)
-        if (s.isEmpty()) return UrlCheck.Bad("الرابط فاضي")
-        if (s.length > MAX_LEN) return UrlCheck.Bad("الرابط طويل أوي")
+        if (s.isEmpty()) return UrlCheck.Bad(Str.of(R.string.err_url_empty))
+        if (s.length > MAX_LEN) return UrlCheck.Bad(Str.of(R.string.err_url_long))
 
         val withScheme = when {
             s.startsWith("https://", ignoreCase = true) -> "https://" + s.substring(8)
-            s.startsWith("http://", ignoreCase = true) -> return UrlCheck.Bad("استخدم https:// مش http://")
-            s.contains("://") -> return UrlCheck.Bad("الرابط لازم يبدأ بـ https://")
+            s.startsWith("http://", ignoreCase = true) -> return UrlCheck.Bad(Str.of(R.string.err_url_http))
+            s.contains("://") -> return UrlCheck.Bad(Str.of(R.string.err_url_https_start))
             else -> "https://$s"
         }
 
         val uri = try {
             URI(withScheme)
         } catch (e: Exception) {
-            return UrlCheck.Bad("الرابط فيه حروف مش مسموحة")
+            return UrlCheck.Bad(Str.of(R.string.err_url_chars))
         }
 
-        if (!uri.scheme.equals("https", ignoreCase = true)) return UrlCheck.Bad("الرابط لازم يبدأ بـ https://")
-        if (uri.userInfo != null) return UrlCheck.Bad("شيل اسم المستخدم من الرابط")
-        val host = uri.host ?: return UrlCheck.Bad("مفيش اسم سيرفر واضح في الرابط")
-        if (!host.contains('.')) return UrlCheck.Bad("اسم السيرفر ناقص، لازم يبقى زي xxx.workers.dev")
-        if (uri.port != -1 && uri.port !in 1..65535) return UrlCheck.Bad("رقم البورت غلط")
+        if (!uri.scheme.equals("https", ignoreCase = true)) return UrlCheck.Bad(Str.of(R.string.err_url_https_start))
+        if (uri.userInfo != null) return UrlCheck.Bad(Str.of(R.string.err_url_userinfo))
+        val host = uri.host ?: return UrlCheck.Bad(Str.of(R.string.err_url_no_host))
+        if (!host.contains('.')) return UrlCheck.Bad(Str.of(R.string.err_url_host_short))
+        if (uri.port != -1 && uri.port !in 1..65535) return UrlCheck.Bad(Str.of(R.string.err_url_port))
 
         var path = (uri.path ?: "").trimEnd('/')
         // لو لصق الإندبوينت نفسه (/todos أو /todos/<id>) بنشيله
         if (path.equals("/todos", ignoreCase = true) || path.startsWith("/todos/", ignoreCase = true)) path = ""
         if (path.isNotEmpty()) {
-            return UrlCheck.Bad("الرابط فيه مسار زيادة ($path)، استخدم رابط الـ Worker لوحده")
+            return UrlCheck.Bad(Str.of(R.string.err_url_path, path))
         }
 
         val port = if (uri.port == -1) "" else ":" + uri.port

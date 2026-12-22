@@ -40,7 +40,7 @@ fun rememberNow(): Long {
  */
 fun countdownText(target: Long, now: Long): String {
     val left = target - now
-    if (left <= 0) return OVERDUE
+    if (left <= 0) return Str.of(R.string.countdown_overdue)
     val h = left / 3_600_000L
     val m = (left / 60_000L) % 60
     val s = (left / 1000L) % 60
@@ -50,4 +50,4 @@ fun countdownText(target: Long, now: Long): String {
 
 fun isOverdue(target: Long, now: Long): Boolean = target - now <= 0
 
-const val OVERDUE = "متأخر"
+val OVERDUE: String get() = Str.of(R.string.countdown_overdue)

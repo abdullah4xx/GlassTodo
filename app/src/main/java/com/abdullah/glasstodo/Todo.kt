@@ -147,8 +147,8 @@ fun Todo.durationText(): String? = when {
 fun durationLabel(min: Int?): String {
     if (min == null || min <= 0) return ""
     val ar = java.util.Locale.getDefault().language == "ar"
-    val h = if (ar) "س" else "h"
-    val m = if (ar) "د" else "m"
+    val h = Str.of(if (ar) R.string.unit_hour_ar else R.string.unit_hour_en)
+    val m = Str.of(if (ar) R.string.unit_minute_ar else R.string.unit_minute_en)
     return when {
         min < 60 -> "$min$m"
         min % 60 == 0 -> "${min / 60}$h"
