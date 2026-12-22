@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- نسخة الـ debug بس: بتسمح بـ http على سيرفر المزامنة المحلي بتاع القطات -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:networkSecurityConfig="@xml/network_security_config_debug" />
+    <application android:networkSecurityConfig="@xml/network_security_config_debug">
+        <!-- شاشة تشخيص خزانة كلمة السر: في نسخة الـ debug بس -->
+        <activity android:name=".VaultProbeActivity" android:exported="false" />
+        <activity-alias
+            android:name=".IconVaultProbe"
+            android:targetActivity=".VaultProbeActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.abdullah.glasstodo.VAULT_PROBE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+    </application>
 </manifest>

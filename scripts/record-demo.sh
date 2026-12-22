@@ -453,86 +453,78 @@ fingerprint_test() {
   say "fp: ==== start ===="
   say "fp: installed = $(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 versionName | tr -d '\r')"
 
-  fp_signin() {
-    launch >/dev/null 2>&1 || say "fp: app did not start"
-    sleep 6
-    tap text "Sign in" || true
-    sleep 3
-    tap text "Username" || true
-    sleep 1
-    adb shell input text "demo.noor" >/dev/null 2>&1 || true
-    sleep 1
-    tap text "Password" || true
-    sleep 1
-    adb shell input text "stub-password-1" >/dev/null 2>&1 || true
-    sleep 1
-    tap text "Sign in" || true
-    sleep 5
-  }
+  fp_log() { adb logcat -d -s VaultProbe:* 2>/dev/null | tr -d '\r' | grep -a "VaultProbe" | tail -6 | while read -r l; do say "  $l"; done; }
 
-  fp_vault_state() {
-    local f
-    f=$(adb shell "run-as $PKG cat shared_prefs/password_vault.xml" 2>/dev/null | tr -d '\r')
-    if [ -n "$f" ]; then say "fp: vault file present ($(printf %s "$f" | wc -c) bytes)"; else say "fp: vault file absent"; fi
-  }
-
-  # 1) مفيش بصمة مسجّلة: الدخول بيكمّل عادي ومفيش حاجة بتتحفظ
+  # 1) مفيش بصمة مسجّلة: لازم مفيش حاجة تتقفل ومفيش حاجة تتفك
   say "fp: step 1 — no fingerprint enrolled"
   adb shell locksettings clear >/dev/null 2>&1 || true
-  adb shell pm clear $PKG >/dev/null 2>&1 || true
-  grant_perms
-  fp_signin
+  adb logcat -c >/dev/null 2>&1 || true
+  adb shell am start -W -a com.abdullah.glasstodo.VAULT_PROBE -n $PKG/.IconVaultProbe >/dev/null 2>&1 || say "fp: probe did not start"
+  sleep 4
   shot shot-fp-1-nobiometric.png
-  fp_vault_state
+  fp_log
 
-  # 2) نسجّل بصمة على الإموليتور
+  # 2) تسجيل بصمة على الإموليتور
   say "fp: step 2 — enrolling a fingerprint"
+  adb emu help 2>&1 | tr -d '\r' | grep -i finger | while read -r l; do say "  emu: $l"; done
   adb shell locksettings set-pin 1111 >/dev/null 2>&1 || say "fp: set-pin failed"
-  adb shell am start -a android.settings.FINGERPRINT_ENROLL >/dev/null 2>&1 || say "fp: enroll intent failed"
-  sleep 6
+  adb shell am start -a android.settings.SECURITY_SETTINGS >/dev/null 2>&1 || true
+  sleep 5
+  tap text "Device unlock" || tap text "Device unlock & security" || true
+  sleep 3
+  tap text "Fingerprint" || tap text "Fingerprint Unlock" || true
+  sleep 4
+  adb shell input text "1111" >/dev/null 2>&1 || true
+  sleep 1
+  tap text "Continue" || tap text "Next" || tap text "OK" || true
+  sleep 3
+  tap text "I agree" || tap text "Agree" || true
+  sleep 3
   local i
-  for i in 1 2 3 4 5 6 7 8 9 10; do
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
     adb emu finger touch 1 >/dev/null 2>&1 || true
     sleep 2
   done
   say "fp: fingerprints now = $(adb shell dumpsys fingerprint 2>/dev/null | grep -ci 'enrolled' || echo 0)"
   shot shot-fp-2-enrolled.png
+  tap text "Done" || tap text "I'm done" || true
+  sleep 2
   adb shell input keyevent 4 >/dev/null 2>&1 || true
 
-  # 3) الدخول تاني: لازم تطلع بصمة قبل ما كلمة السر تتقفل
-  say "fp: step 3 — sign in, expect the seal prompt"
-  adb shell pm clear $PKG >/dev/null 2>&1 || true
-  grant_perms
-  fp_signin
+  # 3) القفل: لازم بصمة
+  say "fp: step 3 — seal with a fingerprint"
+  adb logcat -c >/dev/null 2>&1 || true
+  adb shell am start -W -a com.abdullah.glasstodo.VAULT_PROBE -n $PKG/.IconVaultProbe >/dev/null 2>&1 || true
+  sleep 4
+  tap text "SEAL" || true
+  sleep 3
   shot shot-fp-3-sealprompt.png
   adb emu finger touch 1 >/dev/null 2>&1 || true
   sleep 4
   shot shot-fp-3b-afterauth.png
-  fp_vault_state
+  fp_log
 
-  # 4) الكشف: خروج من الحساب، وبعدين البصمة بتكشف
-  say "fp: step 4 — sign out and reveal"
-  tap content-desc "Profile" || true
+  # 4) إلغاء الكشف: مفيش حاجة بتتفك
+  say "fp: step 4 — cancel must reveal nothing"
+  adb logcat -c >/dev/null 2>&1 || true
+  tap text "REVEAL" || true
   sleep 3
-  tap text "Sign out" || true
-  sleep 4
-  shot shot-fp-4-signin.png
-  tap content-desc "Show saved password" || true
-  sleep 3
-  shot shot-fp-4b-prompt.png
-  # إلغاء: مفيش كشف
   adb shell input keyevent 4 >/dev/null 2>&1 || true
   sleep 3
-  shot shot-fp-4c-cancelled.png
-  # بصمة: كشف
-  tap content-desc "Show saved password" || true
+  shot shot-fp-4-cancelled.png
+  fp_log
+
+  # 5) الكشف ببصمة
+  say "fp: step 5 — reveal with a fingerprint"
+  adb logcat -c >/dev/null 2>&1 || true
+  tap text "REVEAL" || true
   sleep 3
   adb emu finger touch 1 >/dev/null 2>&1 || true
   sleep 4
-  shot shot-fp-4d-revealed.png
+  shot shot-fp-5-revealed.png
+  fp_log
   say "fp: ==== done ===="
 }
-
 # ---------------- Arabic: switch the language, then photograph ----------------
 # التبديل من الـ pref مباشرة: نقرات القائمة الدائرية مش مضمونة في الـ CI،
 # والـ pref هو نفس اللي بيحفظه زرار البروفايل، والتطبيق بيقراه قبل ما يبني الشاشة.
