@@ -122,7 +122,14 @@ adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 
 # white strip under a black app. Hide it; the status bar stays.
 adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1 || true
 adb shell settings put global policy_control immersive.navigation=* >/dev/null 2>&1 || true
-say "app installed and started"
+# API 35 does not honour that immersive policy for this app, and it draws its own
+# light navigation bar under a black app. Dark system theme makes the bar black so
+# it reads as part of the app instead of a white strip across the bottom.
+adb shell cmd uimode night yes >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || true
+sleep 3
+say "system bars set, app relaunched"
 
 # ---------------------------------------------------------------- the streamer
 cd "$OUT" || exit 1
@@ -189,6 +196,17 @@ if [ -z "$TUNNEL_URL" ]; then
     exit 1
 fi
 say "live at $TUNNEL_URL"
+
+# A quick tunnel prints its hostname before DNS knows it, and for that minute the
+# page would show Cloudflare's error page instead of the phone. Hold the session in
+# "starting" until the tunnel actually answers, so "live" means reachable.
+for _ in $(seq 1 60); do
+    if curl -sf -o /dev/null --max-time 5 "$TUNNEL_URL/"; then
+        say "tunnel answers"
+        break
+    fi
+    sleep 2
+done
 
 REMAINING=$(( deadline - $(date +%s) ))
 publish "$(state live)"
