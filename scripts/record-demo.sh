@@ -213,11 +213,12 @@ record_fan_clip() {
   adb shell rm -f /sdcard/fan.mp4 >/dev/null 2>&1 || true
   adb shell "screenrecord --time-limit 30 --bit-rate 6000000 /sdcard/fan.mp4" >/dev/null 2>&1 &
   sleep 2
-  adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
+  # بالإحداثيات كانت بتضيع؛ الـ content-desc بيشتغل وبيتحرك مع التخطيط
+  tap content-desc "Open menu" || true
   sleep 3
-  adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
+  tap content-desc "Close menu" || true
   sleep 2
-  adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
+  tap content-desc "Open menu" || true
   sleep 3
   adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
   sleep 4
