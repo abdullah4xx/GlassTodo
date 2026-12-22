@@ -9,7 +9,9 @@
 # final step.
 set -u
 
-PKG=com.abdullah.glasstodo
+PKG=${LIVE_PACKAGE:-com.abdullah.glasstodo}
+APP_NAME=${LIVE_APP_NAME:-GlassTodo}
+START_URL=${LIVE_START_URL:-https://github.com/abdullah4xx/GlassTodo/actions/workflows/session.yml}
 LAUNCH=$PKG/.IconGt
 UDID=emulator-5554
 SESSION_BRANCH=live-session
@@ -21,6 +23,7 @@ API=https://api.github.com/repos/$REPO
 RAW=https://raw.githubusercontent.com/$REPO
 OUT=${RUNNER_TEMP:-/tmp}/live
 mkdir -p "$OUT"
+cp "$(dirname "$0")/live-control.js" "$OUT/scripts-control.js" 2>/dev/null || true
 
 say() { echo "[live] $*"; }
 
@@ -66,8 +69,14 @@ state() { # state <status>
         --arg build "${BUILD_SHA:-}" \
         --arg tunnel "${TUNNEL_URL:-}" \
         --arg note "${NOTE:-}" \
-        '{status: $status, udid: $udid, heartbeat: $heartbeat, expires_at: $expires_at,
-          remaining_s: $remaining_s, build: $build, tunnel: $tunnel, note: $note}'
+        --arg app_name "$APP_NAME" \
+        --arg app_package "$PKG" \
+        --arg started_at "${STARTED_ISO:-}" \
+        --arg start_url "$START_URL" \
+        '{status: $status, app_name: $app_name, app_package: $app_package, udid: $udid,
+          started_at: $started_at, heartbeat: $heartbeat, expires_at: $expires_at,
+          remaining_s: $remaining_s, build: $build, tunnel: $tunnel, note: $note,
+          start_url: $start_url}'
 }
 
 if [ "${1:-}" = "--mark-ended" ]; then
@@ -86,6 +95,7 @@ TUNNEL_URL=""
 NOTE=""
 REMAINING=$(( MINUTES * 60 ))
 
+STARTED_ISO=$(now_iso)
 say "session for ${MINUTES}m, build ${BUILD_SHA}"
 
 publish "$(state starting)"
@@ -108,19 +118,36 @@ adb shell settings put global stay_on_while_plugged_in 3 >/dev/null 2>&1 || true
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 
 # ---------------------------------------------------------------- the streamer
-say "fetching the streamer"
 cd "$OUT" || exit 1
-rm -rf ws-scrcpy
-git clone -q --depth 1 https://github.com/NetrisTV/ws-scrcpy.git ws-scrcpy || { say "clone failed"; exit 1; }
-cd ws-scrcpy || exit 1
-# --ignore-scripts skips the iOS/appium postinstall, which is dead weight on Linux;
-# node-pty is the one native module the server actually needs, so build just that.
-npm install --ignore-scripts --no-audit --no-fund >"$OUT/npm-install.log" 2>&1 || say "npm install reported a problem, see npm-install.log"
-npm rebuild node-pty >>"$OUT/npm-install.log" 2>&1 || say "node-pty did not build, see npm-install.log"
-npm run dist >"$OUT/npm-build.log" 2>&1 || { say "streamer build failed, see npm-build.log"; exit 1; }
+if [ -f ws-scrcpy/dist/index.js ]; then
+    say "streamer came from the cache"
+else
+    say "fetching the streamer"
+    rm -rf ws-scrcpy
+    git clone -q --depth 1 https://github.com/NetrisTV/ws-scrcpy.git ws-scrcpy || { say "clone failed"; exit 1; }
+    cd ws-scrcpy || exit 1
+    # --ignore-scripts skips the iOS/appium postinstall, which is dead weight on
+    # Linux; node-pty is the one native module the server needs, so build just that.
+    npm install --ignore-scripts --no-audit --no-fund >"$OUT/npm-install.log" 2>&1 || say "npm install reported a problem, see npm-install.log"
+    npm rebuild node-pty >>"$OUT/npm-install.log" 2>&1 || say "node-pty did not build, see npm-install.log"
+    npm run dist >"$OUT/npm-build.log" 2>&1 || { say "streamer build failed, see npm-build.log"; exit 1; }
+    cd "$OUT"
+fi
+cd "$OUT/ws-scrcpy" || exit 1
+cat > config.yaml <<YAML
+runGoogTracker: true
+runApplTracker: false
+server:
+  - secure: false
+    port: 8001
+YAML
 node dist/index.js >"$OUT/streamer.log" 2>&1 &
 STREAMER_PID=$!
-say "streamer pid $STREAMER_PID"
+cd "$OUT"
+# The control rail's buttons land here: real adb, then passed through to the stream.
+LIVE_PKG="$PKG" LIVE_PORT=8000 STREAM_PORT=8001 node scripts-control.js >"$OUT/control.log" 2>&1 &
+CONTROL_PID=$!
+say "streamer pid $STREAMER_PID, control pid $CONTROL_PID"
 
 for _ in $(seq 1 30); do
     if curl -sf -o /dev/null http://127.0.0.1:8000/; then break; fi
@@ -238,7 +265,7 @@ done
 NOTE="the session ended"
 REMAINING=0
 publish "$(state ended)"
-kill "$TUNNEL_PID" "$STREAMER_PID" 2>/dev/null || true
+kill "$TUNNEL_PID" "$STREAMER_PID" "$CONTROL_PID" 2>/dev/null || true
 say "done"
 
 # touched 13:12:15 to exercise the live reinstall loop
