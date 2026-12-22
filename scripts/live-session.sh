@@ -141,7 +141,7 @@ server:
   - secure: false
     port: 8001
 YAML
-node dist/index.js >"$OUT/streamer.log" 2>&1 &
+WS_SCRCPY_CONFIG="$OUT/ws-scrcpy/config.yaml" node dist/index.js >"$OUT/streamer.log" 2>&1 &
 STREAMER_PID=$!
 cd "$OUT"
 # The control rail's buttons land here: real adb, then passed through to the stream.
@@ -149,11 +149,14 @@ LIVE_PKG="$PKG" LIVE_PORT=8000 STREAM_PORT=8001 node scripts-control.js >"$OUT/c
 CONTROL_PID=$!
 say "streamer pid $STREAMER_PID, control pid $CONTROL_PID"
 
-for _ in $(seq 1 30); do
-    if curl -sf -o /dev/null http://127.0.0.1:8000/; then break; fi
+for _ in $(seq 1 40); do
+    if curl -sf -o /dev/null http://127.0.0.1:8001/; then break; fi
     sleep 1
 done
-curl -sf -o /dev/null http://127.0.0.1:8000/ || say "streamer is not answering on :8000"
+if ! curl -sf -o /dev/null http://127.0.0.1:8001/; then
+    say "the streamer is not answering on :8001; its log follows"
+    tail -20 "$OUT/streamer.log"
+fi
 
 # ---------------------------------------------------------------- the tunnel
 say "opening the tunnel"
