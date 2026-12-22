@@ -194,8 +194,10 @@ fun RadialFab(
                 .tapScale { onToggle(!expanded) },
             contentAlignment = Alignment.Center,
         ) {
+            // الزرار بيفضل + وهو مفتوح ومقفول: هو طلب يشيل تغيير الأيقونة.
+            // الوصف بس هو اللي بيتغيّر، عشان قارئ الشاشة يعرف إنه بيقفل.
             Icon(
-                if (expanded) Icons.Outlined.Close else Icons.Outlined.Add,
+                Icons.Outlined.Add,
                 if (expanded) closeLabel else openLabel,
                 Modifier.size(26.dp),
                 tint = scheme.onSecondaryContainer,
