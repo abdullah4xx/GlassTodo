@@ -479,6 +479,44 @@ en_proof_shots() {
   sleep 1
 }
 
+update_proof() {
+  # إثبات سلسلة التحديث من غير أي حساب: بنثبّت 1.9.7 المنشور، ونسيب الشغل نفسه
+  # (التنزيل، التحقق من التوقيع، الإشعار) يعمل زي ما هو، وبنسرّع التوقيت بس
+  # بمُستقبِل الـ debug اللي بيطلب نفس الـ Worker فورًا.
+  say "update: ==== start ===="
+  local apk=/tmp/gt-1.9.7.apk
+  curl -sL -o "$apk" "https://github.com/abdullah4xx/GlassTodo/releases/download/v1.9.7/GlassTodo-v1.9.7.apk" || say "update: download of 1.9.7 failed"
+  say "update: 1.9.7 apk bytes=$(stat -c%s "$apk" 2>/dev/null || echo 0)"
+  adb uninstall $PKG >/dev/null 2>&1 || true
+  adb install -r "$apk" >/dev/null 2>&1 || say "update: install of 1.9.7 failed"
+  say "update: installed=$(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 versionName | tr -d '\r')"
+  # مفيش حساب ومفيش مزامنة في التشغيل ده خالص
+  launch >/dev/null 2>&1 || say "update: app did not start"
+  sleep 6
+  adb shell am broadcast -a com.abdullah.glasstodo.UPDATE_CHECK -n $PKG/.UpdateProbeReceiver >/dev/null 2>&1 || say "update: probe broadcast failed"
+  say "update: worker asked to run now; waiting for the download"
+  sleep 45
+  # ١) الإشعار في شريط الإشعارات
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 3
+  shot shot-update-notification.png
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  sleep 2
+  # ٢) التطبيق مفتوح والملف نازل وعنده زرار التثبيت
+  launch >/dev/null 2>&1 || true
+  sleep 5
+  shot shot-update-inapp.png
+  # ٣) التثبيت من جوه التطبيق، وبعدين نسأل النظام عن النسخة المثبتة
+  tap text "Install" || tap text "تثبيت" || say "update: install button not found"
+  sleep 5
+  shot shot-update-installer.png
+  tap text "Update" || tap text "Install" || tap text "تحديث" || tap text "تثبيت" || say "update: installer button not found"
+  sleep 10
+  say "update: version after install=$(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 versionName | tr -d '\r')"
+  shot shot-update-after.png
+  say "update: ==== done ===="
+}
+
 fingerprint_test() {
   say "fp: ==== start ===="
   say "fp: installed = $(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 versionName | tr -d '\r')"
@@ -807,3 +845,5 @@ cat "$OUT/notes.txt"
 
 # --- the two reported bugs, with evidence ---
 bash scripts/verify-bugs.sh || echo "[verify] script exited $?"
+
+update_proof || say "update: proof returned $?"

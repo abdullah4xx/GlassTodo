@@ -13,5 +13,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>
+        <!-- تشغيل فحص التحديث فورًا: للاختبار بس -->
+        <receiver
+            android:name=".UpdateProbeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.abdullah.glasstodo.UPDATE_CHECK" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

@@ -27,6 +27,20 @@ class UpdateWorker(app: Context, params: WorkerParameters) : Worker(app, params)
     companion object {
         private const val NAME = "gt_update_check"
 
+
+        /** نفس الشغل بالظبط، بس من غير ما نستنى الدورة: للاختبار فقط. */
+        fun runNow(c: Context) {
+            runCatching {
+                val req = androidx.work.OneTimeWorkRequestBuilder<UpdateWorker>()
+                    .setConstraints(
+                        Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+                    )
+                    .build()
+                WorkManager.getInstance(c.applicationContext)
+                    .enqueueUniqueWork("gt_update_now", androidx.work.ExistingWorkPolicy.REPLACE, req)
+            }
+        }
+
         fun schedule(c: Context) {
             runCatching {
                 val req = PeriodicWorkRequestBuilder<UpdateWorker>(6, TimeUnit.HOURS)
