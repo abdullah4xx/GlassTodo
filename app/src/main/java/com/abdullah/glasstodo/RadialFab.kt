@@ -9,6 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -86,12 +89,14 @@ fun RadialFab(
     val home = stringResource(R.string.fab_home)
     val openLabel = stringResource(R.string.fab_open)
     val closeLabel = stringResource(R.string.fab_close)
+    // قوس واحد من فوق لشمال: 0 = فوق، والسالب بيلف ناحية الشمال.
+    // العناصر بتطلع من الزرار اللي في الركن، مش حواليه في دايرة كاملة.
     val actions = listOf(
-        RadialAction(Icons.AutoMirrored.Outlined.List, allLists, -72f, badge = true) { onTab(1) },
         RadialAction(Icons.Outlined.Add, newTask, 0f) { onAdd() },
-        RadialAction(Icons.Outlined.Notifications, alerts, 72f) { onTab(2) },
-        RadialAction(Icons.Outlined.Person, profile, 144f) { onTab(3) },
-        RadialAction(Icons.Outlined.Home, home, -144f) { onTab(0) },
+        RadialAction(Icons.Outlined.Notifications, alerts, -22.5f) { onTab(2) },
+        RadialAction(Icons.AutoMirrored.Outlined.List, allLists, -45f, badge = true) { onTab(1) },
+        RadialAction(Icons.Outlined.Person, profile, -67.5f) { onTab(3) },
+        RadialAction(Icons.Outlined.Home, home, -90f) { onTab(0) },
     )
     val progress = remember { List(actions.size) { Animatable(0f) } }
     LaunchedEffect(expanded) {
@@ -112,8 +117,8 @@ fun RadialFab(
         }
     }
 
-    val reach: Dp = 96.dp
-    val itemSize: Dp = 48.dp
+    // أوسع من الأول: العنصر بقى أيقونة + اسم، فمحتاج مسافة أكبر عشان ما يتلخبطش
+    val reach: Dp = 132.dp
 
     // الحاوية بمقاس الزرار بالظبط: العناصر والزرار كلهم متوسّطين فيها، فالمسافة من
     // مركز الزرار لمركز أي عنصر بتبقى reach بالظبط. (المحاذاة لتحت كانت بتخلّي
@@ -129,17 +134,13 @@ fun RadialFab(
                     Modifier
                         .align(Alignment.Center)
                         .offset(x = dx.dp, y = dy.dp)
-                        .size(itemSize)
                         .alpha(p.coerceIn(0f, 1f)),
                 ) {
-                    Box(
+                    Row(
                         Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(50))
                             .background(scheme.surfaceContainerHigh)
                             // عقدة إتاحة حقيقية: من غيرها قارئ الشاشة مش شايف العنصر
-                            // خالص (الفان مرسوم، مش أزرار)، والتطبيق كله بيبقى مقفول
-                            // على أي حد بيستخدم TalkBack.
                             .semantics {
                                 contentDescription = action.label
                                 role = Role.Button
@@ -152,11 +153,13 @@ fun RadialFab(
                             .tapScale {
                                 onToggle(false)
                                 action.onClick()
-                            },
-                        contentAlignment = Alignment.Center,
+                            }
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
-                        // الأيقونة زخرفة: الوصف على العنصر نفسه، مش على الأيقونة
-                        Icon(action.icon, null, Modifier.size(20.dp), tint = scheme.onSurface)
+                        Icon(action.icon, null, Modifier.size(18.dp), tint = scheme.onSurface)
+                        TText(action.label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurface, maxLines = 1)
                     }
                     if (action.badge && openCount > 0) {
                         Box(

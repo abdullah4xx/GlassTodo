@@ -382,8 +382,9 @@ class MainActivity : ComponentActivity() {
                         .tapScale { fanOpen = false },
                 )
               }
-              // لما القائمة تفتح الزرار بيطلع لفوق شوية، فالعنصرين اللي تحت بيبقوا جوه الشاشة
-              val lift by animateDpAsState(if (fanOpen) 104.dp else 24.dp, label = "fanlift")
+              // الزرار ما بيتحركش من مكانه وهو بيفتح: العناصر هي اللي بتطلع منه
+              // في قوس لفوق وشمال، وده اللي بيخلي القائمة تبان خارجة من زرار مش دايرة حواليه
+              val lift = 24.dp
               Box(Modifier.padding(bottom = lift)) {
                 RadialFab(
                     tab = tab,
