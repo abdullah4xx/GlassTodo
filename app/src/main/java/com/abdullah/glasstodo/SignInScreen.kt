@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,28 +35,40 @@ fun SignInScreen(onSignedIn: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     // الاسم بيتفتح مكتوب من آخر دخول، وكلمة السر بتفضل محفوظة ومخفية
     val savedUser = remember { TodoRepository.savedUser(ctx) }
-    val savedPassword = remember { TodoRepository.savedPassword(ctx) }
+    // مفيش نسخة مقروءة من كلمة السر: القيمة نفسها مقفولة بمفتاح البصمة،
+    // واللي بنعرفه هنا إن فيه واحدة محفوظة ولا لأ
+    val hasVault = remember { PasswordVault.has(ctx) }
     var username by remember { mutableStateOf(savedUser) }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var revealed by remember { mutableStateOf(false) }
-    val hasSaved = savedPassword.isNotBlank() && savedUser.isNotBlank()
+    val hasSaved = hasVault && savedUser.isNotBlank()
     val canFingerprint = remember { hasSaved && Biometrics.available(ctx) }
 
     fun reveal() {
         if (!hasSaved) return
         val act = ctx as? android.app.Activity
         if (act == null) { message = ctx.getString(R.string.signin_fp_none); return }
+        val cipher = PasswordVault.decryptCipher(ctx)
+        if (cipher == null) { message = ctx.getString(R.string.signin_fp_none); return }
         Biometrics.ask(
             act,
             ctx.getString(R.string.signin_fp_title),
             ctx.getString(R.string.signin_fp_sub),
             ctx.getString(R.string.signin_fp_cancel),
+            crypto = android.hardware.biometrics.BiometricPrompt.CryptoObject(cipher),
             onSuccess = {
-                password = savedPassword
-                revealed = true
-                message = ""
+                // الفك نفسه بيحصل هنا، بعد البصمة، مش قبلها
+                val saved = PasswordVault.read(ctx, cipher)
+                if (saved == null) {
+                    revealed = false
+                    message = ctx.getString(R.string.signin_fp_failed)
+                } else {
+                    password = saved
+                    revealed = true
+                    message = ""
+                }
             },
             onFail = { reason ->
                 revealed = false
@@ -78,12 +91,52 @@ fun SignInScreen(onSignedIn: () -> Unit) {
             busy = false
             when (result) {
                 is SignInResult.Ok -> {
-                    password = ""
-                    onSignedIn()
+                    // بنقفل كلمة السر بمفتاح البصمة قبل ما نمسحها من الذاكرة.
+                    // مفتاح البصمة ما بيشفّرش غير بعد بصمة ناجحة، فبنطلبها مرة واحدة هنا.
+                    val typed = password
+                    val cipher = PasswordVault.encryptCipher(ctx)
+                    val act = ctx as? android.app.Activity
+                    if (cipher == null || act == null || !Biometrics.available(ctx)) {
+                        PasswordVault.clear(ctx)
+                        password = ""
+                        onSignedIn()
+                    } else {
+                        Biometrics.ask(
+                            act,
+                            ctx.getString(R.string.signin_seal_title),
+                            ctx.getString(R.string.signin_seal_sub),
+                            ctx.getString(R.string.signin_fp_cancel),
+                            crypto = android.hardware.biometrics.BiometricPrompt.CryptoObject(cipher),
+                            onSuccess = {
+                                PasswordVault.save(ctx, cipher, typed)
+                                password = ""
+                                onSignedIn()
+                            },
+                            onFail = {
+                                // لغى أو فشلت: مفيش حفظ، والدخول بيكمّل عادي
+                                PasswordVault.clear(ctx)
+                                password = ""
+                                onSignedIn()
+                            },
+                        )
+                    }
                 }
                 is SignInResult.Wrong -> message = result.message
             }
         }
+    }
+
+    // لما الشاشة تخرج من قدامه أو التطبيق يروح للخلفية: القيمة بتتمسح ومفيش كشف
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                revealed = false
+                password = ""
+            }
+        }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
     }
 
     Column(
@@ -141,8 +194,13 @@ fun SignInScreen(onSignedIn: () -> Unit) {
                     }
                     // العين: الطريق العادي لما مفيش بصمة أو المستخدم مش عايزها
                     IconButton(onClick = {
-                        if (revealed) { revealed = false } else {
-                            if (password.isEmpty() && hasSaved) password = savedPassword
+                        if (revealed) {
+                            revealed = false
+                            if (hasSaved) password = ""
+                        } else if (password.isEmpty() && hasSaved) {
+                            // مفيش قيمة مقروءة نعرضها: البصمة هي الطريق الوحيد
+                            reveal()
+                        } else {
                             revealed = true
                         }
                     }) {

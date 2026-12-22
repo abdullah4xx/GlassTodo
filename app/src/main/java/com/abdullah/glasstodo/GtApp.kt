@@ -10,5 +10,7 @@ class GtApp : Application() {
         CrashLog.install(this)
         // بتتظبط مرة واحدة وبتفضل شغالة بعد كده حتى لو التطبيق مقفول
         SyncWorker.schedule(this)
+        // النسخة القديمة من كلمة السر (مخزن مش مربوط بالبصمة) بتتمسح مرة واحدة
+        PasswordVault.purgeLegacy(this)
     }
 }

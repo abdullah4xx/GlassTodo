@@ -166,7 +166,8 @@ object TodoRepository {
     fun savedUser(c: Context): String = c.getSharedPreferences("sync_prefs", 0).getString("user", "") ?: ""
 
     /** كلمة السر المحفوظة (مشفّرة). مش بتتعرض غير بعد البصمة. */
-    fun savedPassword(c: Context): String = SecurePrefs.read(c, "password") ?: ""
+    /** مفيش قراءة لكلمة السر من هنا: مكانها PasswordVault بمفتاح بصمة، مش مخزن عادي. */
+
 
     fun signIn(c: Context, username: String, password: String, onDone: (SignInResult) -> Unit) {
         val user = username.trim().lowercase()
@@ -198,7 +199,8 @@ object TodoRepository {
                             // بنحفظ الاسم (مش سر) وكلمة السر (مشفّرة في الـ Keystore)
                             // عشان شاشة الدخول تفتح باسمه، والبصمة هي اللي تكشف الباسورد
                             c.getSharedPreferences("sync_prefs", 0).edit().putString("user", user).apply()
-                            SecurePrefs.write(c, "password", password)
+                            // كلمة السر مش بتتخزن هنا: PasswordVault بيقفلها بمفتاح البصمة
+                            // في شاشة الدخول بعد ما البصمة تنجح
                             SignInResult.Ok
                         }
                     }

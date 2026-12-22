@@ -225,4 +225,6 @@
     <string name="greet_afternoon_fmt">Good Afternoon, %1$s</string>
     <string name="greet_evening_fmt">Good Evening, %1$s</string>
     <string name="repeat_none">No repeat</string>
+    <string name="signin_seal_title">Fingerprint to save your password</string>
+    <string name="signin_seal_sub">Your password is locked with your fingerprint. It cannot be read without it.</string>
 </resources>

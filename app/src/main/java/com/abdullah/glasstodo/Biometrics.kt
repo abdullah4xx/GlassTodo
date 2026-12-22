@@ -46,6 +46,20 @@ object Biometrics {
         cancel: String,
         onSuccess: () -> Unit,
         onFail: (reason: String) -> Unit,
+    ) = ask(activity, title, subtitle, cancel, null, onSuccess, onFail)
+
+    /**
+     * نفس الطلب، بس مربوط بمفتاح في الـ Keystore ([crypto]). البصمة هنا جزء من
+     * فك التشفير نفسه: لو اتلغت أو فشلت، الـ Cipher بيفضل مقفول ومفيش قيمة بتطلع.
+     */
+    fun ask(
+        activity: Activity,
+        title: String,
+        subtitle: String,
+        cancel: String,
+        crypto: BiometricPrompt.CryptoObject?,
+        onSuccess: () -> Unit,
+        onFail: (reason: String) -> Unit,
     ) {
         if (Build.VERSION.SDK_INT < 28 || !available(activity)) {
             onFail("no_biometric")
@@ -58,10 +72,7 @@ object Biometrics {
             .setSubtitle(subtitle)
             .setNegativeButton(cancel, executor) { _, _ -> onFail("cancelled") }
             .build()
-        prompt.authenticate(
-            signal,
-            executor,
-            object : BiometricPrompt.AuthenticationCallback() {
+        val callback = object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
                     onSuccess()
                 }
@@ -78,7 +89,8 @@ object Biometrics {
                     }
                     onFail(reason)
                 }
-            },
-        )
+        }
+        if (crypto != null) prompt.authenticate(signal, executor, callback, crypto)
+        else prompt.authenticate(signal, executor, callback)
     }
 }

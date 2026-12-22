@@ -208,4 +208,6 @@
     <string name="greet_afternoon_fmt">مساء الخير يا %1$s</string>
     <string name="greet_evening_fmt">مساء الخير يا %1$s</string>
     <string name="repeat_none">من غير تكرار</string>
+    <string name="signin_seal_title">بصمة عشان نحفظ كلمة السر</string>
+    <string name="signin_seal_sub">كلمة السر بتتقفل بمفتاح البصمة، ومحدش يقدر يقراها غير بعد البصمة.</string>
 </resources>
