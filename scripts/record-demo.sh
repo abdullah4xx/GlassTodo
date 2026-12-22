@@ -359,16 +359,27 @@ fi
 shot shot-home.png
 
 # صف الشيبس لازم يدخل كامل على ٣٦٠dp (أضيق شاشة معقولة): 1080/3 = 360dp
-# الفان ممكن يكون مفتوح من خطوة قبلها، فبنحاول ندوس العنصر الأول وبعدها بنفتح القائمة
-menu_tap() { # $1 = content-desc بتاع العنصر
-  if tap content-desc "$1"; then return 0; fi
-  if ! tap content-desc "Open menu"; then
-    tap content-desc "Close menu" || true
+# الفان ممكن يكون مفتوح من خطوة قبلها، ومفتاح الفتح/القفل بلغة الواجهة،
+# فبنجرب ندوس العنصر الأول وبعدها بنفتح القائمة بمفتاحها هي
+menu_tap() { # $1 = content-desc العنصر، $2 = مفتاح الفتح، $3 = مفتاح القفل
+  local label=$1 opener=$2 closer=$3
+  if tap content-desc "$label"; then return 0; fi
+  if ! tap content-desc "$opener"; then
+    tap content-desc "$closer" || true
     sleep 2
-    tap content-desc "Open menu" || true
+    tap content-desc "$opener" || true
   fi
-  sleep 2
-  tap content-desc "$1" || true
+  sleep 3
+  tap content-desc "$label" || true
+}
+
+# بنقول بعد اللقطة إحنا فعلاً على شاشة القوائم ولا لأ، عشان مفيش تخمين
+lists_check() { # $1 = عنوان الشاشة
+  if dump_ui ui-lists.xml && grep -q "$1" "$OUT/ui-lists.xml"; then
+    say "lists: على شاشة \"$1\" فعلاً"
+  else
+    say "lists: مش على شاشة \"$1\" — آخر تركيز: $(focus_now)"
+  fi
 }
 
 chips_360() { # $1 = ar | en
@@ -412,9 +423,10 @@ adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
 
 # كل القوائم من عنصر الفان: مقاس من لقطة الفان (719x1598 → 1080x2400 بمعامل 1.502)
-menu_tap "All lists"
+menu_tap "All lists" "Open menu" "Close menu"
 sleep 3
 shot shot-lists.png
+lists_check "All Lists"
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
 tap text "Profile" || true
@@ -443,9 +455,10 @@ sleep 5
 shot shot-ar-home.png
 # كل القوائم: عنصر القايمة في الفان المرسوم (ملوش عقد إتاحة، فبالإحداثيات المقاسة
 # من لقطة الفان 719x1598 × 1.502 = 1080x2400)
-menu_tap "كل القوايم"
+menu_tap "كل القوايم" "افتح القائمة" "اقفل القائمة"
 sleep 3
 shot shot-ar-lists.png
+lists_check "كل القوائم"
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
 # بالإحداثيات كانت بتضيع؛ بنفتح القائمة باسمها وبعدين ندوس العنصر بنصه
