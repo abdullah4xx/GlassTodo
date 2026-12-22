@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GlassTodo — مهامك، بهدوء</title>
-<meta name="description" content="تطبيق مهام أندرويد بسيط وهادي: إضافة في سطر، جدولة وتنبيهات، ودجت للشاشة الرئيسية، ومزامنة اختيارية بين الموبايل والويب.">
+<meta name="description" content="تطبيق مهام أندرويد هادي: ودجت للشاشة الرئيسية، ومزامنة بين الموبايل والويب.">
+<link rel="preload" as="image" href="img/home-ar.png">
 <style>
 @font-face{font-family:U;src:url(fonts/urbanist.ttf) format('truetype');font-display:swap}
 @font-face{font-family:PA;src:url(fonts/plex_arabic_regular.ttf) format('truetype');font-display:swap}
@@ -12,236 +13,221 @@
 :root{
   --bg:#0A0A0B; --card:#131316; --card2:#18181B; --line:#1F1F22;
   --text:#EDEDED; --sub:#8A8A8F; --dim:#5F5F66;
-  --r:20px; --max:1080px;
+  --r:22px; --max:1080px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
 html,body{max-width:100%;overflow-x:hidden}
-body{background:var(--bg);color:var(--text);font-family:U,PA,system-ui,sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+body{background:var(--bg);color:var(--text);font-family:U,PA,system-ui,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+html[dir="rtl"] body{font-family:PA,U,system-ui,sans-serif}
 a{color:inherit;text-decoration:none}
-.hair{height:1px;background:var(--line)}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
 
-/* ---------- header ---------- */
-header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(10,10,11,.72);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;gap:16px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.2px}
-.brand svg{width:26px;height:26px}
+/* header */
+header{border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:14px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.2px;font-family:U,PA,sans-serif}
+.brand svg{width:24px;height:24px;flex:none}
 .nav .sp{flex:1}
-.nav a.lnk{color:var(--sub);font-size:14px;padding:8px 12px;border-radius:10px;transition:color .2s,background .2s}
-.nav a.lnk:hover{color:var(--text);background:var(--card)}
-.btn{display:inline-flex;align-items:center;gap:8px;background:var(--text);color:#0A0A0B;font-weight:600;font-size:14px;padding:11px 20px;border-radius:14px;transition:transform .18s cubic-bezier(.2,.8,.3,1),opacity .2s}
-.btn:hover{transform:translateY(-1px) scale(1.02);opacity:.92}
-.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
-.btn.ghost:hover{background:var(--card)}
+.lang{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--card)}
+.lang button{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;line-height:1;padding:7px 11px;border-radius:999px;cursor:pointer;transition:color .18s,background .18s}
+.lang button[aria-pressed="true"]{background:var(--card2);color:var(--text)}
+.lang button:hover{color:var(--text)}
+.ghost-ico{display:grid;place-items:center;width:34px;height:34px;border-radius:999px;border:1px solid var(--line);color:var(--sub);transition:color .18s,border-color .18s}
+.ghost-ico:hover{color:var(--text);border-color:#2A2A30}
 
-/* ---------- hero ---------- */
-.hero{padding:96px 0 72px;display:grid;min-width:0;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
-.eyebrow{color:var(--dim);font-size:13px;letter-spacing:.3px;margin-bottom:14px}
-h1{font-size:clamp(34px,5vw,56px);line-height:1.15;font-weight:500;letter-spacing:-1px}
-h1 b{font-family:PAM;font-weight:500}
-.lead{color:var(--sub);font-size:17px;margin-top:18px;max-width:46ch}
-.cta{display:flex;gap:12px;margin-top:32px;flex-wrap:wrap}
-.mark{display:grid;place-items:center;position:relative;overflow:hidden;border-radius:28px}
-.mark svg{width:min(340px,70vw);height:auto;animation:emerge 900ms cubic-bezier(.2,.8,.2,1) both}
-.mark:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.16) 50%,transparent 60%);transform:translateX(-120%);animation:sweep 1100ms 700ms cubic-bezier(.4,0,.2,1) both}
-@keyframes emerge{from{opacity:0;transform:scale(.02)}to{opacity:1;transform:scale(1)}}
-@keyframes sweep{to{transform:translateX(120%)}}
+/* hero */
+.hero{text-align:center;padding:64px 0 0}
+.pill{display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--dim);font-size:12.5px;letter-spacing:.2px;padding:7px 14px;border-radius:999px}
+h1{font-size:clamp(38px,6vw,62px);line-height:1.08;font-weight:500;letter-spacing:-1.4px;margin-top:18px}
+html[dir="rtl"] h1{font-family:PAM,U,sans-serif;letter-spacing:0;line-height:1.25}
+.lead{color:var(--sub);font-size:clamp(16px,1.6vw,18px);margin:14px auto 0;max-width:44ch}
+.cta{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:26px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:9px;background:var(--text);color:#0A0A0B;font-weight:600;font-size:15px;padding:14px 26px;border-radius:999px;transition:transform .18s cubic-bezier(.2,.8,.3,1),opacity .2s}
+.btn:hover{transform:translateY(-1px);opacity:.94}
+.btn svg{width:16px;height:16px}
+.src{color:var(--sub);font-size:14px;border-bottom:1px solid var(--line);padding-bottom:2px}
+.src:hover{color:var(--text)}
+.facts{display:flex;justify-content:center;align-items:baseline;flex-wrap:wrap;direction:ltr;margin-top:13px;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.facts .fv{order:1}
+.facts .s1{order:2}
+.facts .fs{order:3}
+.facts .s2{order:4}
+.facts .fa{order:5}
+html[dir="rtl"] .facts .fa{order:1}
+html[dir="rtl"] .facts .s2{order:2}
+html[dir="rtl"] .facts .fs{order:3}
+html[dir="rtl"] .facts .s1{order:4}
+html[dir="rtl"] .facts .fv{order:5}
+.facts .sep{color:#35353B;padding:0 8px}
+html[dir="rtl"] .facts .fa{font-family:PA,U,sans-serif}
 
-/* ---------- sections ---------- */
-section{padding:72px 0}
-h2{font-size:clamp(24px,3vw,34px);font-weight:500;letter-spacing:-.5px}
-.sub{color:var(--sub);margin-top:10px;max-width:52ch}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:36px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;transition:transform .25s cubic-bezier(.2,.8,.3,1),border-color .25s,background .25s}
-.card:hover{transform:translateY(-4px);border-color:#2A2A30;background:var(--card2)}
-.card .ico{width:38px;height:38px;border-radius:12px;background:var(--card2);display:grid;place-items:center;margin-bottom:16px;color:var(--text)}
-.card h3{font-size:16px;font-weight:600;margin-bottom:6px}
-.card p{color:var(--sub);font-size:14px}
+/* hero shot */
+.shots{margin-top:46px;display:flex;justify-content:center;align-items:flex-start;gap:22px;position:relative}
+.shots img{display:block;width:clamp(240px,26vw,330px);height:auto;border-radius:26px;border:1px solid #303038;box-shadow:0 0 0 1px rgba(255,255,255,.035),0 40px 70px -34px rgba(0,0,0,.95)}
+.shots .b{transform:translateY(42px)}
+.glow{position:relative}
+.glow:before{content:"";position:absolute;left:50%;bottom:-80px;width:min(780px,92vw);height:300px;transform:translateX(-50%);background:radial-gradient(50% 60% at 50% 58%,rgba(255,255,255,.075),transparent 72%);pointer-events:none;z-index:0}
+.shots{z-index:1}
 
-.shots{display:flex;gap:20px;overflow-x:auto;padding:8px 4px 24px;scroll-snap-type:x mandatory}
-.shots img{width:260px;border-radius:26px;border:1px solid var(--line);scroll-snap-align:center;transition:transform .3s cubic-bezier(.2,.8,.3,1)}
-.shots img:hover{transform:translateY(-6px)}
+/* proof */
+.proof{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:92px}
+.proof div{background:var(--card);padding:20px 16px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--sub);font-size:14px}
+.proof svg{width:17px;height:17px;flex:none;color:var(--dim)}
 
-.split{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;min-width:0}
-.split>*{min-width:0}
-.split img{width:100%;max-width:420px;border-radius:18px;border:1px solid var(--line);justify-self:center}
-ul.list{list-style:none;display:grid;gap:14px;margin-top:24px}
-ul.list li{display:flex;gap:12px;color:var(--sub);font-size:15px}
-ul.list li:before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--dim);margin-top:11px}
+/* widget */
+.widget{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;margin-top:26px;padding:34px;background:#0D0D0F;border:1px solid var(--line);border-radius:24px}
+.widget img{width:100%;height:auto;max-width:460px;border:0;border-radius:0;display:block;justify-self:center}
+.widget h2{font-size:22px;font-weight:600;letter-spacing:-.3px}
+html[dir="rtl"] .widget h2{font-family:PAM,U,sans-serif}
+.widget p{color:var(--sub);font-size:15px;margin-top:8px;max-width:38ch}
 
-pre{max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;overflow:auto;direction:ltr;text-align:left;font-size:13px;color:#C9C9CE}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+/* footer */
+footer{margin-top:64px;border-top:1px solid var(--line);padding:26px 0 40px;color:var(--dim);font-size:13px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.foot .links{display:flex;gap:18px}
+.foot a:hover{color:var(--text)}
 
-footer{border-top:1px solid var(--line);padding:40px 0;color:var(--dim);font-size:13px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-
-/* reveal on scroll */
-.rv{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.8,.3,1),transform .7s cubic-bezier(.2,.8,.3,1)}
-.rv.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.mark svg,.mark:after{animation:none}}
-
-@media (max-width:860px){
-  .hero{grid-template-columns:1fr;padding:56px 0 40px;gap:32px}
-  .mark{order:-1}
-  .grid{grid-template-columns:1fr}
-  .split{grid-template-columns:1fr;gap:28px}
-  .nav a.lnk{display:none}
+@media (max-width:760px){
+  .hero{padding:40px 0 0}
+  .shots{gap:14px;margin-top:34px}
+  .shots .b{display:none}
+  .shots img{width:min(78vw,320px)}
+  .proof{grid-template-columns:1fr;margin-top:64px}
+  .proof div{justify-content:flex-start;padding:16px 18px}
+  .widget{grid-template-columns:1fr;gap:24px;padding:22px;margin-top:18px}
+  .widget>div{order:1}
+  .widget img{max-width:100%;order:2}
+  footer{margin-top:44px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .hero>*{animation:rise .7s cubic-bezier(.2,.8,.3,1) both}
+  .hero>*:nth-child(2){animation-delay:.05s}
+  .hero>*:nth-child(3){animation-delay:.1s}
+  .hero>*:nth-child(4){animation-delay:.15s}
+  .hero>*:nth-child(5){animation-delay:.2s}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 }
 </style>
 </head>
 <body>
 
-<header><div class="wrap nav">
-  <a class="brand" href="#top">
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <path fill="#E0E0E0" d="M14,50 L40,8 L56,8 L30,50 L56,92 L40,92 Z"/>
-      <path fill="#A0A0A0" d="M62,8 L86,8 L86,36 L74,36 L74,22 L62,22 Z"/>
-      <path fill="#5F5F5F" d="M46,52 L86,52 L86,92 L70,92 L70,66 L46,66 Z"/>
-    </svg>
-    GlassTodo
-  </a>
-  <span class="sp"></span>
-  <a class="lnk" href="#features">المميزات</a>
-  <a class="lnk" href="#schedule">الجدولة</a>
-  <a class="lnk" href="#widget">الودجت</a>
-  <a class="lnk" href="#sync">المزامنة</a>
-  <a class="btn" href="https://github.com/abdullah4xx/GlassTodo/releases/latest">تحميل</a>
-</div></header>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <path fill="#E0E0E0" d="M14,50 L40,8 L56,8 L30,50 L56,92 L40,92 Z"/>
+        <path fill="#A0A0A0" d="M62,8 L86,8 L86,36 L74,36 L74,22 L62,22 Z"/>
+        <path fill="#5F5F5F" d="M46,52 L86,52 L86,92 L70,92 L70,66 L46,66 Z"/>
+      </svg>
+      <span>GlassTodo</span>
+    </a>
+    <span class="sp"></span>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ar" aria-pressed="true">ع</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <a class="ghost-ico" href="https://github.com/abdullah4xx/GlassTodo" aria-label="GitHub">
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+    </a>
+  </div>
+</header>
 
 <main id="top">
-<div class="wrap hero">
-  <div>
-    <div class="eyebrow">أندرويد · مجاني · مفتوح المصدر</div>
-    <h1>مهامك، <b>بهدوء</b>.</h1>
-    <p class="lead">قائمة مهام واحدة، شاشة واحدة، من غير ضوضاء. ودجت على شاشتك الرئيسية، ومزامنة بين الموبايل والويب من غير ما تفتح التطبيق.</p>
+  <section class="wrap hero">
+    <span class="pill" data-en="Android · Free · Open source" data-ar="أندرويد · مجاني · مفتوح المصدر">أندرويد · مجاني · مفتوح المصدر</span>
+    <h1 data-en="Your tasks, quietly." data-ar="مهامك، بهدوء.">مهامك، بهدوء.</h1>
+    <p class="lead" data-en="One list, one screen. A home-screen widget, and sync between your phone and the web." data-ar="قائمة واحدة، وشاشة واحدة. ودجت على شاشتك الرئيسية، ومزامنة بين الموبايل والويب.">قائمة واحدة، وشاشة واحدة. ودجت على شاشتك الرئيسية، ومزامنة بين الموبايل والويب.</p>
     <div class="cta">
-      <a class="btn" href="https://github.com/abdullah4xx/GlassTodo/releases/latest">تحميل آخر إصدار</a>
-      <a class="btn ghost" href="https://github.com/abdullah4xx/GlassTodo">الكود على GitHub</a>
+      <a class="btn" href="https://github.com/abdullah4xx/GlassTodo/releases/latest">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span data-en="Download" data-ar="تحميل">تحميل</span>
+      </a>
+      <a class="src" href="https://github.com/abdullah4xx/GlassTodo" data-en="Source on GitHub" data-ar="الكود على GitHub">الكود على GitHub</a>
+    </div>
+    <p class="facts"><span class="fv" dir="ltr">v1.9.7</span><span class="sep s1">·</span><span class="fs" dir="ltr">12.2 MB</span><span class="sep s2">·</span><span class="fa" data-en="Android 8.0 or newer" data-ar="أندرويد 8.0 أو أحدث">أندرويد 8.0 أو أحدث</span></p>
+  </section>
+
+  <div class="wrap glow">
+    <div class="shots">
+      <img class="a" src="img/home-ar.png" data-src-ar="img/home-ar.png" data-src-en="img/home-en.png" width="1080" height="2400" alt="GlassTodo home screen">
     </div>
   </div>
-  <div class="mark">
-    <svg viewBox="0 0 100 100" aria-label="شعار GlassTodo">
-      <path fill="#E0E0E0" d="M14,50 L40,8 L56,8 L30,50 L56,92 L40,92 Z"/>
-      <path fill="#A0A0A0" d="M62,8 L86,8 L86,36 L74,36 L74,22 L62,22 Z"/>
-      <path fill="#5F5F5F" d="M46,52 L86,52 L86,92 L70,92 L70,66 L46,66 Z"/>
-    </svg>
-  </div>
-</div>
 
-<div class="wrap"><div class="hair"></div></div>
-
-<section id="features" class="wrap">
-  <div class="rv"><h2>إيه اللي بيعمله</h2><p class="sub">حاجات قليلة، معمولة كويس. مفيش إعدادات كتير ومفيش تعقيد.</p></div>
-  <div class="grid">
-    <div class="card rv"><div class="ico">✎</div><h3>إضافة في سطر</h3><p>زرار + بيفتح خانة فوق القايمة، الكيبورد بيفتح لوحده، والمهمة بتتعمل من غير ما تسيب شاشة النهارده.</p></div>
-    <div class="card rv"><div class="ico">◷</div><h3>جدولة كاملة</h3><p>يوم واحد، كل يوم، عدد أيام، أو أيام محددة من الأسبوع، ومعاها وقت ومدة للمهمة.</p></div>
-    <div class="card rv"><div class="ico">✓</div><h3>تعليم بهدوء</h3><p>دوسة على الدايرة والكارت بيتحوّل غبار بدل ما يختفي، وبعدها بيروح لقسم Done.</p></div>
-    <div class="card rv"><div class="ico">⊙</div><h3>تنبيه في معاده</h3><p>لما وقت المهمة يجي بيطلع شريط في التطبيق، وإشعار على الشاشة لو التطبيق مقفول.</p></div>
-    <div class="card rv"><div class="ico">▣</div><h3>ودجت الشاشة</h3><p>مهام النهارده على الشاشة الرئيسية، بعلامة تنفيذ ووقت وعدّاد، من غير ما تفتح التطبيق.</p></div>
-    <div class="card rv"><div class="ico">⇄</div><h3>مزامنة وصفحة ويب</h3><p>اختيارية: صفحة تفتحها من أي جهاز، والتطبيق بيسحب كل ربع ساعة في الخلفية.</p></div>
-    <div class="card rv"><div class="ico">☷</div><h3>تصنيفات تديرها</h3><p>ضيف تصنيف، غيّر اسمه ولونه وأيقونته، رتّبه أو امسحه من صفحة الويب، والتطبيق بياخد نفس القايمة مع المزامنة.</p></div>
-    <div class="card rv"><div class="ico">⌗</div><h3>API موثّق</h3><p>مهام وتصنيفات بمسارات GET/POST/PATCH/DELETE، وملف OpenAPI، وتوكن شخصي بصلاحيات قراءة/كتابة تقدر تلغيه، ومنع تكرار بـ external_id.</p></div>
-    <div class="card rv" style="grid-column:1/-1"><div class="ico">↓</div><h3>بيحدّث نفسه</h3><p>مرة في اليوم بيسأل على آخر إصدار من الريبو، بينزّل الـ APK، وبيرفض أي ملف مش موقّع بنفس مفتاح التطبيق المثبت. من البروفايل ← App updates.</p></div>
-  </div>
-</section>
-
-<section class="wrap">
-  <div class="rv"><h2>الشاشات</h2><p class="sub">نفس التصميم في كل مكان: خطوط رفيعة، مساحات واسعة، ومن غير ألوان صارخة.</p></div>
-  <div class="shots rv">
-    <img src="img/home.png" alt="الشاشة الرئيسية" loading="lazy">
-    <img src="img/add.png" alt="خانة الإضافة" loading="lazy">
-    <img src="img/edit.png" alt="تعديل مهمة" loading="lazy">
-    <img src="img/lists.png" alt="كل القوائم" loading="lazy">
-  </div>
-</section>
-
-<section id="schedule" class="wrap split">
-  <div class="rv">
-    <h2>الجدولة والتنبيه</h2>
-    <p class="sub">كل حاجة عن معاد المهمة في مكان واحد، والشيت بيفتح على اللي انت محدده.</p>
-    <ul class="list">
-      <li>يوم واحد، كل يوم، عدد أيام، أو أيام محددة من الأسبوع</li>
-      <li>أو مهمة ممتدة: 3 أيام، أسبوع، أو لحد يوم معين تختاره</li>
-      <li>وقت اختياري ومدة اختيارية (15 / 30 / 45 / 60 / 90 / 120 دقيقة)، أو اليوم كله</li>
-      <li>العدّاد على الكارت نازل ناحية المعاد، وبيبقى "متأخر" بالأحمر لما يعدّي</li>
-      <li>تنبيه على الشاشة بزرار Mark done من غير ما تفتح التطبيق</li>
-    </ul>
-  </div>
-  <img class="rv" src="img/due.png" alt="شريط Due now والتنبيه">
-</section>
-
-<section id="widget" class="wrap split">
-  <div class="rv">
-    <h2>الودجت</h2>
-    <p class="sub">حجم 4×2 أو 4×3، بيعرض مهام النهارده، ودوسة على الدايرة تخلّصها.</p>
-    <ul class="list">
-      <li>علامة تنفيذ رفيعة، والصح بيدخل بأنيميشن</li>
-      <li>نقطة لون لكل تصنيف</li>
-      <li>الوقت بيظهر بس لو المهمة ليها وقت</li>
-      <li>زرار + لإضافة مهمة على طول</li>
-    </ul>
-  </div>
-  <img class="rv" src="img/widget.png" alt="ودجت GlassTodo بحجم 4×2">
-</section>
-
-<section class="wrap split">
-  <div class="rv">
-    <h2>على أي شاشة</h2>
-    <p class="sub">على التابلت وفي الوضع الأفقي الشريط السفلي بيتحول لريل على الجنب، والمهمة المفتوحة بتظهر جنب القايمة بدل ما الشكل يتمط.</p>
-    <ul class="list">
-      <li>تخطيط تاني فعلاً، مش نفس شاشة الموبايل ممدودة</li>
-      <li>خمس ثيمات وخمس أيقونات، بتتغير من البروفايل</li>
-      <li>عربي كامل من اليمين لليسار، بخط عربي مخصوص</li>
-    </ul>
-  </div>
-  <img class="rv" src="img/wide.png" alt="تخطيط التابلت والوضع الأفقي">
-</section>
-
-<section id="sync" class="wrap">
-  <div class="rv"><h2>المزامنة</h2><p class="sub">انت اختار: استخدم التطبيق لوحده، أو وصّله بـ Cloudflare Worker يقدّم لك صفحة ويب كاملة و API موثّق لنفس المهام، محميين بباسورد واحد انت اللي بتختاره، وتوكن شخصي منفصل للبرامج.</p></div>
-  <div class="split" style="margin-top:32px">
-    <div class="rv">
-      <ul class="list">
-        <li>الصفحة والـ API في مجلد <code>worker</code> في الريبو</li>
-        <li>بتشتغل على Cloudflare Workers + D1 (الخطة المجانية كفاية)</li>
-        <li>الصفحة فيها خانة إضافة بالإيموجي والتاريخ والتكرار والمدة، وبحث، وسايدبار على الديسكتوب</li>
-        <li>التطبيق بيسحب في المقدمة وكل ربع ساعة في الخلفية</li>
-        <li>حالة المزامنة بتظهر في سطر واحد هادي في الشاشة الرئيسية</li>
-      </ul>
+  <section class="wrap">
+    <div class="proof">
+      <div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><rect x="13" y="13" width="8" height="7" rx="2"/></svg>
+        <span data-en="4×2 widget" data-ar="ودجت ٤×٢">ودجت ٤×٢</span>
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+        <span data-en="Instant sync, 15 min in the background" data-ar="مزامنة فورية، وكل ١٥ دقيقة في الخلفية">مزامنة فورية، وكل ١٥ دقيقة في الخلفية</span>
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6"/><path d="m16 6 6 6-6 6"/></svg>
+        <span data-en="Open source · MIT" data-ar="مفتوح المصدر · MIT">مفتوح المصدر · MIT</span>
+      </div>
     </div>
-    <div class="rv">
-<pre><code>cd worker
-npm install
-npx wrangler d1 create glasstodo-db
-npx wrangler d1 migrations apply glasstodo-db
-npx wrangler secret put API_TOKEN
-npx wrangler deploy</code></pre>
-    </div>
-  </div>
-</section>
 
-<section class="wrap" style="text-align:center;padding-bottom:96px">
-  <div class="rv">
-    <h2>جاهز تجربه؟</h2>
-    <p class="sub" style="margin:10px auto 0">حمّل الـ APK من آخر إصدار، وسيبه يشتغل.</p>
-    <div class="cta" style="justify-content:center;margin-top:28px">
-      <a class="btn" href="https://github.com/abdullah4xx/GlassTodo/releases/latest">تحميل APK</a>
-      <a class="btn ghost" href="https://github.com/abdullah4xx/GlassTodo#readme">طريقة التركيب</a>
+    <div class="widget">
+      <img src="img/widget-ar.png" data-src-ar="img/widget-ar.png" data-src-en="img/widget-en.png" width="846" height="399" alt="GlassTodo widget">
+      <div>
+        <h2 data-en="The widget" data-ar="الودجت">الودجت</h2>
+        <p data-en="Today's tasks on your home screen. One tap and it's done." data-ar="مهام النهارده على شاشتك الرئيسية، ودوسة واحدة تخلّص المهمة.">مهام النهارده على شاشتك الرئيسية، ودوسة واحدة تخلّص المهمة.</p>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 </main>
 
-<footer><div class="wrap" style="display:flex;justify-content:space-between;width:100%;gap:16px;flex-wrap:wrap">
-  <span>GlassTodo · مفتوح المصدر</span>
-  <span style="display:flex;gap:16px"><a href="privacy.html">الخصوصية</a><a href="terms.html">الشروط</a><span>صُنع بهدوء</span></span>
-</div></footer>
+<footer>
+  <div class="wrap foot">
+    <span>GlassTodo · MIT</span>
+    <span class="links">
+      <a href="privacy.html" data-en="Privacy" data-ar="الخصوصية">الخصوصية</a>
+      <a href="terms.html" data-en="Terms" data-ar="الشروط">الشروط</a>
+      <a href="https://github.com/abdullah4xx/GlassTodo" data-en="GitHub" data-ar="GitHub">GitHub</a>
+    </span>
+  </div>
+</footer>
 
 <script>
-const io = new IntersectionObserver((es) => {
-  es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-}, { rootMargin: '0px 0px -10% 0px', threshold: .12 });
-document.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = (i % 6) * 60 + 'ms'; io.observe(el); });
+(function(){
+  var T = {
+    ar: {title:"GlassTodo — مهامك، بهدوء", desc:"تطبيق مهام أندرويد هادي: ودجت للشاشة الرئيسية، ومزامنة بين الموبايل والويب."},
+    en: {title:"GlassTodo — Your tasks, quietly", desc:"A quiet Android task app: a home-screen widget, and sync between your phone and the web."}
+  };
+  var q = new URLSearchParams(location.search).get('lang');
+  var saved = null;
+  try { saved = localStorage.getItem('gt-lang'); } catch(e){}
+  var lang = (q === 'ar' || q === 'en') ? q : (saved === 'ar' || saved === 'en') ? saved : 'ar';
+
+  function apply(l){
+    lang = l;
+    var html = document.documentElement;
+    html.lang = l;
+    html.dir = (l === 'ar') ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-en]').forEach(function(el){
+      var v = el.getAttribute('data-' + l);
+      if (v) el.textContent = v;
+    });
+    document.querySelectorAll('[data-src-ar],[data-src-en]').forEach(function(img){
+      var src = img.getAttribute('data-src-' + l);
+      if (src) img.src = src;
+    });
+    document.querySelectorAll('[data-set-lang]').forEach(function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-set-lang') === l ? 'true' : 'false');
+    });
+    document.title = T[l].title;
+    var m = document.querySelector('meta[name="description"]');
+    if (m) m.setAttribute('content', T[l].desc);
+    try { localStorage.setItem('gt-lang', l); } catch(e){}
+  }
+
+  document.querySelectorAll('[data-set-lang]').forEach(function(b){
+    b.addEventListener('click', function(){ apply(b.getAttribute('data-set-lang')); });
+  });
+  apply(lang);
+})();
 </script>
 </body>
 </html>
