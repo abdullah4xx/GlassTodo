@@ -423,6 +423,9 @@ adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
 
 # كل القوائم من عنصر الفان: مقاس من لقطة الفان (719x1598 → 1080x2400 بمعامل 1.502)
+# التطبيق كان راح للانشر من دوسات الـ back اللي قبله، فبنرجّعه الأول
+launch >/dev/null 2>&1 || true
+sleep 4
 menu_tap "All lists" "Open menu" "Close menu"
 sleep 3
 shot shot-lists.png

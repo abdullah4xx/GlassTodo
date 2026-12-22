@@ -90,7 +90,8 @@ object Biometrics {
                     onFail(reason)
                 }
         }
-        if (crypto != null) prompt.authenticate(signal, executor, callback, crypto)
+        // ترتيب المعاملات في النظام: الـ CryptoObject الأول، وبعدين الإشارة والمنفّذ والكولباك
+        if (crypto != null) prompt.authenticate(crypto, signal, executor, callback)
         else prompt.authenticate(signal, executor, callback)
     }
 }
