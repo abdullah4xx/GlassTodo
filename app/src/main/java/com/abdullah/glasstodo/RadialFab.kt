@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -70,6 +71,15 @@ private data class RadialAction(
     val badge: Boolean = false,
     val onClick: () -> Unit,
 )
+
+/**
+ * الركن اليمين تحت الفعلي، مش "End" — لأن End في لغة عربية (RTL) بيتقلب على الشمال،
+ * فالزرار كان بيقف شمال واللي هو شايفه غير اللي إحنا شايفينه.
+ */
+val BottomRightFixed: Alignment = object : Alignment {
+    override fun align(size: androidx.compose.ui.unit.IntSize, space: androidx.compose.ui.unit.IntSize, layoutDirection: androidx.compose.ui.unit.LayoutDirection) =
+        androidx.compose.ui.unit.IntOffset(space.width - size.width, space.height - size.height)
+}
 
 @Composable
 fun RadialFab(
@@ -159,7 +169,7 @@ fun RadialFab(
                 Box(
                     Modifier
                         .align(Alignment.Center)
-                        .offset(x = dx.dp, y = dy.dp)
+                        .absoluteOffset(x = dx.dp, y = dy.dp)
                         .alpha(p.coerceIn(0f, 1f)),
                 ) {
                     Row(
