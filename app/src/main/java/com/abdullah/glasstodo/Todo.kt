@@ -60,7 +60,7 @@ object Repeat {
         rule.isNullOrBlank() -> c.getString(R.string.repeat_none)
         rule == ALL -> c.getString(R.string.repeat_every_day)
         countOf(rule) != null -> c.getString(R.string.repeat_days, countOf(rule))
-        daysOf(rule).isNotEmpty() -> daysOf(rule).sorted().joinToString(" ") { shortDay(it) }
+        daysOf(rule).isNotEmpty() -> daysOf(rule).sorted().joinToString(c.getString(R.string.repeat_day_sep)) { shortDay(it) }
         else -> c.getString(R.string.repeat_none)
     }
 

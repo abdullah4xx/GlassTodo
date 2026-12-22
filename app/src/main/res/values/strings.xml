@@ -227,4 +227,5 @@
     <string name="repeat_none">No repeat</string>
     <string name="signin_seal_title">Fingerprint to save your password</string>
     <string name="signin_seal_sub">Your password is locked with your fingerprint. It cannot be read without it.</string>
+    <string name="repeat_day_sep">, </string>
 </resources>
