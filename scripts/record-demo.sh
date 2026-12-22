@@ -525,6 +525,60 @@ fingerprint_test() {
   fp_log
   say "fp: ==== done ===="
 }
+
+# ---------------- الصورة على السيرفر الحقيقي ----------------
+# بيتشغّل بس لو GT_DEMO_TOKEN موجود (جاي من secret في الـ workflow).
+# التوكن ما بيتطبعش ولا بيتكتب في أي ملف بيتعمله commit، وبيتحط في prefs الجهاز بس.
+avatar_test() {
+  if [ -z "${GT_DEMO_TOKEN:-}" ]; then say "avatar: GT_DEMO_TOKEN مش موجود، بنتخطى"; return 0; fi
+  local BASE="https://glasstodo.abdullah684u.workers.dev"
+  say "avatar: ==== start ===="
+  adb shell pm clear $PKG >/dev/null 2>&1 || true
+  grant_perms
+  # صورة اختبار على الجهاز عشان الـ picker يلاقي حاجة
+  adb push scripts/test-avatar.jpg /data/local/tmp/gt-avatar.jpg >/dev/null 2>&1 || say "avatar: push failed"
+  adb shell "mkdir -p /sdcard/Pictures && cp /data/local/tmp/gt-avatar.jpg /sdcard/Pictures/gt-avatar.jpg" >/dev/null 2>&1 || true
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/gt-avatar.jpg >/dev/null 2>&1 || true
+  # حساب حقيقي: الرابط والتوكن من البيئة، مش من الملف
+  printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" \
+    '<map>' \
+    "    <string name=\"url\">$BASE</string>" \
+    "    <string name=\"token\">$GT_DEMO_TOKEN</string>" \
+    "    <string name=\"user\">demo-noor</string>" \
+    '</map>' > /tmp/sync_live.xml
+  adb push /tmp/sync_live.xml /data/local/tmp/sync_live.xml >/dev/null 2>&1
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/sync_live.xml shared_prefs/sync_prefs.xml'" >/dev/null 2>&1 \
+    || say "avatar: seeding the live sync config failed"
+  say "avatar: seeded the live account (token not printed)"
+  launch >/dev/null 2>&1 || say "avatar: app did not start"
+  sleep 8
+  shot shot-avatar-1-home.png
+  menu_tap "Profile" "Open menu" "Close menu"
+  sleep 4
+  shot shot-avatar-2-profile.png
+  tap text "Add photo" || tap text "Change photo" || say "avatar: no photo button"
+  sleep 5
+  # أول صورة في الـ picker: بنلاقيها بالوصف، ولو مش موجودة بناخد أول خانة في الشبكة
+  if dump_ui ui-picker.xml && grep -q 'content-desc="Photo' "$OUT/ui-picker.xml"; then
+    local xy
+    xy=$(grep -o 'content-desc="Photo[^"]*"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' "$OUT/ui-picker.xml" | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/   /')
+    set -- $xy
+    adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) >/dev/null 2>&1 || true
+    say "avatar: picked the first photo at $(( ($1+$3)/2 )) $(( ($2+$4)/2 ))"
+  else
+    adb shell input tap 160 520 >/dev/null 2>&1 || true
+    say "avatar: picker dump had no photo node, tapped the first cell"
+  fi
+  sleep 8
+  shot shot-avatar-3-set.png
+  # هل السيرفر استلمها فعلاً؟
+  local code bytes
+  code=$(curl -s -o /tmp/gt-avatar-check.jpg -w '%{http_code}' -H "Authorization: Bearer $GT_DEMO_TOKEN" "$BASE/profile/avatar")
+  bytes=$(stat -c%s /tmp/gt-avatar-check.jpg 2>/dev/null || echo 0)
+  say "avatar: server GET /profile/avatar -> $code, $bytes bytes"
+  say "avatar: ==== done ===="
+}
+
 # ---------------- Arabic: switch the language, then photograph ----------------
 # التبديل من الـ pref مباشرة: نقرات القائمة الدائرية مش مضمونة في الـ CI،
 # والـ pref هو نفس اللي بيحفظه زرار البروفايل، والتطبيق بيقراه قبل ما يبني الشاشة.
@@ -622,6 +676,10 @@ widget_click_path
 
 if [ -f scripts/run-fingerprint-test ]; then
   fingerprint_test || say "fp: test returned $?"
+fi
+
+if [ -f scripts/run-avatar-test ]; then
+  avatar_test || say "avatar: test returned $?"
 fi
 
 # the radial menu, open: the still that shows the five items and the count badge.
