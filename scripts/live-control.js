@@ -19,6 +19,7 @@ const KEYS = {
   recents: 'KEYCODE_APP_SWITCH',
   volumedown: 'KEYCODE_VOLUME_DOWN',
   volumeup: 'KEYCODE_VOLUME_UP',
+  paste: 'KEYCODE_PASTE',
 };
 
 function adb(args, cb) {
