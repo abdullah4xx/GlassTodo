@@ -441,6 +441,7 @@ sleep 3
 
 # الودجت بالإنجليزي: بيتصوّر قبل ما اللغة تتغيّر، وإلا بيطلع بمهام النسخة العربية
 widget_preview_shot shot-widget-preview-en
+en_proof_shots
 launch >/dev/null 2>&1 || true
 sleep 3
 
@@ -449,6 +450,35 @@ sleep 3
 # الاختبار ده بيشتغل على الـ APK المثبّت (أو على نسخة منشورة لو فيه fp-apk-url)،
 # وبيسجّل كل خطوة بالكلام والصور: مفيش بصمة، تسجيل بصمة، قفل كلمة السر،
 # كشف بعد البصمة، إلغاء، وخروج من الشاشة.
+en_proof_shots() {
+  # لقطتين إنجليزي من غير أي حساب: لوحة التحديث، ورسالة خطأ في عنوان السيرفر.
+  # الاتنين بيتقروا من الموارد، فلو فيه عربي فيهم يبقى النقل ما كملش.
+  set_lang en "Noor"
+  launch >/dev/null 2>&1 || say "en proof: app did not start"
+  sleep 5
+  menu_tap "Profile" "Open menu" "Close menu"
+  sleep 4
+  tap text "App updates" || say "en proof: updates panel not found"
+  sleep 3
+  shot shot-en-update-panel.png
+  tap text "App updates" || true
+  sleep 2
+  tap text "Sync & Account" || tap text "Sync" || say "en proof: sync panel not found"
+  sleep 3
+  # عنوان غلط: بيكتب في خانة العنوان وبيدوس "اختبر" فيطلع رسالة الخطأ من الموارد
+  tap text "Worker URL" || true
+  sleep 1
+  adb shell input text "http://example.com" >/dev/null 2>&1 || true
+  sleep 1
+  close_ime
+  sleep 1
+  tap text "Test connection" || say "en proof: test button not found"
+  sleep 3
+  shot shot-en-url-error.png
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 1
+}
+
 fingerprint_test() {
   say "fp: ==== start ===="
   say "fp: installed = $(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 versionName | tr -d '\r')"
