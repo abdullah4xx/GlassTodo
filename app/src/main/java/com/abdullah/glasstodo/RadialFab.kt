@@ -119,7 +119,25 @@ fun RadialFab(
     }
 
     // أوسع من الأول: العنصر بقى أيقونة + اسم، فمحتاج مسافة أكبر عشان ما يتلخبطش
-    val reach: Dp = 132.dp
+    val reach: Dp = 144.dp
+
+    // القوس لوحده مش كفاية: عند قمته المسافة بين عنصرين بتبقى أفقية تقريبًا،
+    // فالحبّة العريضة (أيقونة + اسم) بتلمس اللي جنبها. بنحسب القوس زي ما هو،
+    // وبعدين بنباعد اللي فوق رأسيًا لحد ما يبقى بين كل حبّتين مسافة كاملة.
+    val spots = remember(reach) {
+        val r = reach.value
+        val pts = actions.map { a ->
+            val rad = Math.toRadians(a.angle.toDouble())
+            Pair(sin(rad) * r, -cos(rad) * r)
+        }.toMutableList()
+        val gap = 50f
+        for (i in pts.indices.reversed().drop(1)) {
+            if (pts[i].second > pts[i + 1].second - gap) {
+                pts[i] = Pair(pts[i].first, pts[i + 1].second - gap)
+            }
+        }
+        pts
+    }
 
     // الحاوية بمقاس الزرار بالظبط: العناصر والزرار كلهم متوسّطين فيها، فالمسافة من
     // مركز الزرار لمركز أي عنصر بتبقى reach بالظبط. (المحاذاة لتحت كانت بتخلّي
@@ -128,9 +146,9 @@ fun RadialFab(
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
-                val rad = Math.toRadians(action.angle.toDouble())
-                val dx = sin(rad) * reach.value * p
-                val dy = -cos(rad) * reach.value * p
+                val spot = spots.getOrElse(i) { Pair(0f, 0f) }
+                val dx = spot.first * p
+                val dy = spot.second * p
                 Box(
                     Modifier
                         .align(Alignment.Center)
