@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
@@ -138,6 +139,8 @@ fun RadialFab(
                 ) {
                     Row(
                         Modifier
+                            // من غير القيد ده الحبّة بتتقاس بعرض الزرار، فالكلمة بتتقص لـ "H…"
+                            .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
                             .clip(RoundedCornerShape(50))
                             .background(scheme.surfaceContainerHigh)
                             // عقدة إتاحة حقيقية: من غيرها قارئ الشاشة مش شايف العنصر
