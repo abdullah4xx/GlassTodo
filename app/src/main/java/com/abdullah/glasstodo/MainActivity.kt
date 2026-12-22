@@ -361,7 +361,8 @@ class MainActivity : ComponentActivity() {
             }
 
             // على الموبايل: القائمة الدائرية في نص الشاشة تحت
-            if (!wide) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            // مرجع JellyFab: الزرار في الركن اليمين تحت، وبينه وبين الحيطة 24dp
+            if (!wide) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
               // الستارة لوحدها: بتغطي الشاشة كلها وتقفل القائمة لما تتضغط
               if (fanOpen) {
                 Box(
@@ -371,8 +372,7 @@ class MainActivity : ComponentActivity() {
               }
               // الزرار ما بيتحركش من مكانه وهو بيفتح: العناصر هي اللي بتطلع منه
               // في قوس لفوق وشمال، وده اللي بيخلي القائمة تبان خارجة من زرار مش دايرة حواليه
-              val lift = 24.dp
-              Box(Modifier.padding(bottom = lift)) {
+              Box(Modifier.padding(end = 24.dp, bottom = 24.dp)) {
                 RadialFab(
                     tab = tab,
                     openCount = items.count { !it.done && it.dueDate == today.toString() },

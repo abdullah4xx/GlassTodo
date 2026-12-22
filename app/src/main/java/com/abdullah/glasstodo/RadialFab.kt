@@ -118,7 +118,14 @@ fun RadialFab(
         }
     }
 
-    // أوسع من الأول: العنصر بقى أيقونة + اسم، فمحتاج مسافة أكبر عشان ما يتلخبطش
+    // المقاسات من مرجع JellyFab v2.0.0 نفسه (اللي اختاره):
+    //   jellyfab/src/commonMain/.../JellyFab.kt: fabSize = 72.dp, miniFabSize = 48.dp,
+    //   والزرار قاعد في Box فيها padding(24.dp) ومحاذاة BottomEnd.
+    //   JellyArcLayout.kt: evenArcAngles(startDeg = 270.0, endDeg = 180.0) — ربع دايرة من
+    //   فوق لفوق-شمال، والزوايا متساوية.
+    //   JellyFabConfig.kt: layerDistance = 80.dp (نصف قطر القوس).
+    // مسافة القوس هنا أكبر من 80dp لأن عناصرنا حبّة أيقونة + اسم، مش دايرة 48dp،
+    // والقوس بـ80dp بزوايا متساوية بيخلّي خمس حبّات عريضة تلمس بعضها.
     val reach: Dp = 144.dp
 
     // القوس لوحده مش كفاية: عند قمته المسافة بين عنصرين بتبقى أفقية تقريبًا،
@@ -142,7 +149,7 @@ fun RadialFab(
     // الحاوية بمقاس الزرار بالظبط: العناصر والزرار كلهم متوسّطين فيها، فالمسافة من
     // مركز الزرار لمركز أي عنصر بتبقى reach بالظبط. (المحاذاة لتحت كانت بتخلّي
     // العنصر الأصغر أقرب بـ ٨ نقط، فالدايرة كانت بتطلع مش مستوية.)
-    Box(modifier.size(64.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.size(72.dp), contentAlignment = Alignment.Center) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
@@ -209,7 +216,7 @@ fun RadialFab(
         Box(
             Modifier
                 .align(Alignment.Center)
-                .size(64.dp)
+                .size(72.dp)
                 .clip(CircleShape)
                 .background(scheme.secondaryContainer)
                 .tapScale { onToggle(!expanded) },
