@@ -78,7 +78,8 @@ fun AllListsTab(
         item { Text(stringResource(R.string.lists_title), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
         item { Segmented(listOf(stringResource(R.string.lists_ongoing), stringResource(R.string.lists_completed)), seg) { seg = it } }
         item { TagChips(tag, { tag = it }) }
-        if (shown.isEmpty()) item { EmptyState() }
+        // الفلتر ممكن يكون هو اللي مفرّغ الشاشة، والكلام بيختلف وقتها
+        if (shown.isEmpty()) item { EmptyState(nothingAtAll = items.isEmpty()) }
 
         fun section(title: String, list: List<Todo>) {
             if (list.isEmpty()) return

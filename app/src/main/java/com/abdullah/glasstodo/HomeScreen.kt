@@ -277,8 +277,12 @@ fun DueBanner(
 }
 
 
+/**
+ * حالة الفراغ. حالتين مختلفتين: مفيش مهام خالص، أو فيه مهام بس مفيش حاجة مطابقة
+ * للفلتر اللي هو مختاره — والتانية ليها كلام مختلف، لأن "ضيف مهمة" مش رد عليها.
+ */
 @Composable
-fun EmptyState() {
+fun EmptyState(nothingAtAll: Boolean = true) {
     val scheme = MaterialTheme.colorScheme
     Column(
         Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 24.dp),
@@ -291,10 +295,14 @@ fun EmptyState() {
             Box(Modifier.size(6.dp).clip(CircleShape).background(scheme.outlineVariant))
         }
         Spacer(Modifier.height(16.dp))
-        Text("Nothing here yet", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+        Text(
+            stringResource(if (nothingAtAll) R.string.empty_title else R.string.empty_filter_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = scheme.onSurface,
+        )
         Spacer(Modifier.height(6.dp))
         Text(
-            "Add a task and it shows up here\nand on your widget.",
+            stringResource(if (nothingAtAll) R.string.empty_body else R.string.empty_filter_body),
             style = MaterialTheme.typography.labelSmall,
             color = scheme.outline,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,

@@ -444,6 +444,95 @@ widget_preview_shot shot-widget-preview-en
 launch >/dev/null 2>&1 || true
 sleep 3
 
+
+# ---------------- خزانة كلمة السر بالبصمة ----------------
+# الاختبار ده بيشتغل على الـ APK المثبّت (أو على نسخة منشورة لو فيه fp-apk-url)،
+# وبيسجّل كل خطوة بالكلام والصور: مفيش بصمة، تسجيل بصمة، قفل كلمة السر،
+# كشف بعد البصمة، إلغاء، وخروج من الشاشة.
+fingerprint_test() {
+  say "fp: ==== start ===="
+  say "fp: installed = $(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 versionName | tr -d '\r')"
+
+  fp_signin() {
+    launch >/dev/null 2>&1 || say "fp: app did not start"
+    sleep 6
+    tap text "Sign in" || true
+    sleep 3
+    tap text "Username" || true
+    sleep 1
+    adb shell input text "demo.noor" >/dev/null 2>&1 || true
+    sleep 1
+    tap text "Password" || true
+    sleep 1
+    adb shell input text "stub-password-1" >/dev/null 2>&1 || true
+    sleep 1
+    tap text "Sign in" || true
+    sleep 5
+  }
+
+  fp_vault_state() {
+    local f
+    f=$(adb shell "run-as $PKG cat shared_prefs/password_vault.xml" 2>/dev/null | tr -d '\r')
+    if [ -n "$f" ]; then say "fp: vault file present ($(printf %s "$f" | wc -c) bytes)"; else say "fp: vault file absent"; fi
+  }
+
+  # 1) مفيش بصمة مسجّلة: الدخول بيكمّل عادي ومفيش حاجة بتتحفظ
+  say "fp: step 1 — no fingerprint enrolled"
+  adb shell locksettings clear >/dev/null 2>&1 || true
+  adb shell pm clear $PKG >/dev/null 2>&1 || true
+  grant_perms
+  fp_signin
+  shot shot-fp-1-nobiometric.png
+  fp_vault_state
+
+  # 2) نسجّل بصمة على الإموليتور
+  say "fp: step 2 — enrolling a fingerprint"
+  adb shell locksettings set-pin 1111 >/dev/null 2>&1 || say "fp: set-pin failed"
+  adb shell am start -a android.settings.FINGERPRINT_ENROLL >/dev/null 2>&1 || say "fp: enroll intent failed"
+  sleep 6
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    adb emu finger touch 1 >/dev/null 2>&1 || true
+    sleep 2
+  done
+  say "fp: fingerprints now = $(adb shell dumpsys fingerprint 2>/dev/null | grep -ci 'enrolled' || echo 0)"
+  shot shot-fp-2-enrolled.png
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+
+  # 3) الدخول تاني: لازم تطلع بصمة قبل ما كلمة السر تتقفل
+  say "fp: step 3 — sign in, expect the seal prompt"
+  adb shell pm clear $PKG >/dev/null 2>&1 || true
+  grant_perms
+  fp_signin
+  shot shot-fp-3-sealprompt.png
+  adb emu finger touch 1 >/dev/null 2>&1 || true
+  sleep 4
+  shot shot-fp-3b-afterauth.png
+  fp_vault_state
+
+  # 4) الكشف: خروج من الحساب، وبعدين البصمة بتكشف
+  say "fp: step 4 — sign out and reveal"
+  tap content-desc "Profile" || true
+  sleep 3
+  tap text "Sign out" || true
+  sleep 4
+  shot shot-fp-4-signin.png
+  tap content-desc "Show saved password" || true
+  sleep 3
+  shot shot-fp-4b-prompt.png
+  # إلغاء: مفيش كشف
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 3
+  shot shot-fp-4c-cancelled.png
+  # بصمة: كشف
+  tap content-desc "Show saved password" || true
+  sleep 3
+  adb emu finger touch 1 >/dev/null 2>&1 || true
+  sleep 4
+  shot shot-fp-4d-revealed.png
+  say "fp: ==== done ===="
+}
+
 # ---------------- Arabic: switch the language, then photograph ----------------
 # التبديل من الـ pref مباشرة: نقرات القائمة الدائرية مش مضمونة في الـ CI،
 # والـ pref هو نفس اللي بيحفظه زرار البروفايل، والتطبيق بيقراه قبل ما يبني الشاشة.
@@ -538,6 +627,10 @@ sleep 4
 
 widget_preview_shot
 widget_click_path
+
+if [ -f scripts/run-fingerprint-test ]; then
+  fingerprint_test || say "fp: test returned $?"
+fi
 
 # the radial menu, open: the still that shows the five items and the count badge.
 # The landscape still ends with a back press, so the app has to be brought forward again

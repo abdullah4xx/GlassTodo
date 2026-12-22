@@ -211,4 +211,8 @@
     <string name="signin_seal_title">بصمة عشان نحفظ كلمة السر</string>
     <string name="signin_seal_sub">كلمة السر بتتقفل بمفتاح البصمة، ومحدش يقدر يقراها غير بعد البصمة.</string>
     <string name="repeat_day_sep">، </string>
+    <string name="empty_title">مفيش حاجة هنا لسه</string>
+    <string name="empty_body">ضيف مهمة وهتظهر هنا وعلى الودجت.</string>
+    <string name="empty_filter_title">مفيش حاجة مطابقة</string>
+    <string name="empty_filter_body">جرّب تصنيف تاني، أو امسح البحث.</string>
 </resources>
