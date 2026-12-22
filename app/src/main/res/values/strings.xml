@@ -221,4 +221,7 @@
     <string name="sync_ago_min">%1$d min ago</string>
     <string name="repeat_every_day">Every day</string>
     <string name="repeat_days">%1$d days</string>
+    <string name="greet_morning_fmt">Good Morning, %1$s</string>
+    <string name="greet_afternoon_fmt">Good Afternoon, %1$s</string>
+    <string name="greet_evening_fmt">Good Evening, %1$s</string>
 </resources>

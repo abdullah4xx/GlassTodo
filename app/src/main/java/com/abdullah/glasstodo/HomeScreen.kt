@@ -89,7 +89,13 @@ fun HomeTab(
     }
 
     val hour = java.time.LocalTime.now().hour
-    val greet = when { hour < 12 -> stringResource(R.string.greet_morning); hour < 17 -> stringResource(R.string.greet_afternoon); else -> stringResource(R.string.greet_evening) }
+    // الجملة كلها واحدة في الـ resources: الاسم جوه الجملة، مش حتة جنبها،
+    // وعلامة التعجب اتشالت لأن العربي مش محتاجها وبتتلخبط في الـ bidi
+    val greet = when (hour) {
+        in 0..11 -> stringResource(R.string.greet_morning_fmt, name)
+        in 12..16 -> stringResource(R.string.greet_afternoon_fmt, name)
+        else -> stringResource(R.string.greet_evening_fmt, name)
+    }
     val dayAll = items.filter { it.occursOn(selected, today) && (tag.isEmpty() || it.tag == tag) }
         .filter { query.isBlank() || it.text.contains(query, ignoreCase = true) }
     val dayItems = dayAll.filter { !it.done }
@@ -106,7 +112,7 @@ fun HomeTab(
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(name, 40.dp)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    TText("$greet $name!", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1)
+                    TText(greet, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1)
                     TText(stringResource(R.string.greet_sub), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 }
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {

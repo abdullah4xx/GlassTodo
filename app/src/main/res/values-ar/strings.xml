@@ -204,4 +204,7 @@
     <string name="sync_ago_min">من %1$d دقيقة</string>
     <string name="repeat_every_day">كل يوم</string>
     <string name="repeat_days">%1$d أيام</string>
+    <string name="greet_morning_fmt">صباح الخير يا %1$s</string>
+    <string name="greet_afternoon_fmt">مساء الخير يا %1$s</string>
+    <string name="greet_evening_fmt">مساء الخير يا %1$s</string>
 </resources>

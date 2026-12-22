@@ -394,14 +394,14 @@ sleep 3
 # والـ pref هو نفس اللي بيحفظه زرار البروفايل، والتطبيق بيقراه قبل ما يبني الشاشة.
 set_lang() { # $1 = ar | en
   # profile_prefs مافيهاش غير اللغة (الثيم في todo_prefs)، فبنكتب الملف من الأول
-  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && printf \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>\n<map>\n    <string name=\\\"lang\\\">$1</string>\n    <string name=\\\"name\\\">Noor</string>\n</map>\n\" > shared_prefs/profile_prefs.xml'" >/dev/null 2>&1 || say "lang seed failed"
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && printf \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>\n<map>\n    <string name=\\\"lang\\\">$1</string>\n    <string name=\\\"name\\\">$2</string>\n</map>\n\" > shared_prefs/profile_prefs.xml'" >/dev/null 2>&1 || say "lang seed failed"
 }
 # إحداثيات الزرار اللي في نص الشاشة (1080x2400): بيفتح القائمة، وبعدها عناصرها
 FAB_CENTER="540 1950"   # مقاس من لقطة حقيقية 1080x2400
 FAB_PLUS="540 1710"
 FAB_PERSON="380 2240"
 
-set_lang ar
+set_lang ar "نور"
 # المهام بنصوص عربية للقطات العربية، وبنعيد الكتابة قبل التشغيل
 seed ar || say "WARN: arabic seed failed"
 launch >/dev/null 2>&1 || say "WARN: relaunch in Arabic failed"
@@ -438,7 +438,7 @@ sleep 2
 close_ime
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
-set_lang en
+set_lang en "Noor"
 launch >/dev/null 2>&1 || true
 sleep 4
 
