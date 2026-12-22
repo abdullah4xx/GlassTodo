@@ -116,6 +116,10 @@ adb shell settings put global stay_on_while_plugged_in 3 >/dev/null 2>&1 || true
 # Grant what the app asks for at first run, so a system dialog never sits over the
 # screen he is trying to use.
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+# The rail carries back, home and recents, so the system navigation bar is only a
+# white strip under a black app. Hide it; the status bar stays.
+adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1 || true
+adb shell settings put global policy_control immersive.navigation=* >/dev/null 2>&1 || true
 
 # ---------------------------------------------------------------- the streamer
 cd "$OUT" || exit 1
