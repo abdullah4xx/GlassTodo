@@ -86,7 +86,6 @@ class MainActivity : ComponentActivity() {
         var items by remember { mutableStateOf(TodoStore.load(ctx)) }
         var theme by remember { mutableStateOf(TodoStore.theme(ctx)) }
         var opacity by remember { mutableStateOf(TodoStore.opacity(ctx)) }
-        var icon by remember { mutableStateOf(IconSwitcher.current(ctx)) }
         var name by remember { mutableStateOf(ctx.getSharedPreferences("profile_prefs", 0).getString("name", "Abdullah")!!) }
         var tab by remember { mutableIntStateOf(0) }
         // أول ما يتثبت التطبيق: يوزر وباسورد بس. أي تثبيت قديم عنده توكن بالفعل بيدخل على طول.
