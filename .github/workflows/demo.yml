@@ -38,6 +38,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Record the app on an emulator
+        env:
+          GT_DEMO_TOKEN: ${{ secrets.GT_DEMO_TOKEN }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
