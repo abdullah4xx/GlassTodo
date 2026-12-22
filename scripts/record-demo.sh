@@ -67,6 +67,9 @@ clear_permission_dialog() {
 }
 
 launch() {
+  adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+  adb shell input keyevent 3 >/dev/null 2>&1 || true   # البيت الأول: اللانشر بيسيب الحالة اللي كان فيها
+  sleep 1
   adb shell am force-stop $PKG >/dev/null 2>&1
   grant_perms
   adb shell am start -W -n "$LAUNCH" 2>&1 | tail -3
