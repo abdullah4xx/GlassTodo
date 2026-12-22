@@ -359,6 +359,18 @@ fi
 shot shot-home.png
 
 # صف الشيبس لازم يدخل كامل على ٣٦٠dp (أضيق شاشة معقولة): 1080/3 = 360dp
+# الفان ممكن يكون مفتوح من خطوة قبلها، فبنحاول ندوس العنصر الأول وبعدها بنفتح القائمة
+menu_tap() { # $1 = content-desc بتاع العنصر
+  if tap content-desc "$1"; then return 0; fi
+  if ! tap content-desc "Open menu"; then
+    tap content-desc "Close menu" || true
+    sleep 2
+    tap content-desc "Open menu" || true
+  fi
+  sleep 2
+  tap content-desc "$1" || true
+}
+
 chips_360() { # $1 = ar | en
   adb shell wm density 480 >/dev/null 2>&1
   sleep 3
@@ -400,9 +412,7 @@ adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
 
 # كل القوائم من عنصر الفان: مقاس من لقطة الفان (719x1598 → 1080x2400 بمعامل 1.502)
-tap content-desc "Open menu" || true
-sleep 3
-tap content-desc "All lists" || true
+menu_tap "All lists"
 sleep 3
 shot shot-lists.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true
@@ -433,9 +443,7 @@ sleep 5
 shot shot-ar-home.png
 # كل القوائم: عنصر القايمة في الفان المرسوم (ملوش عقد إتاحة، فبالإحداثيات المقاسة
 # من لقطة الفان 719x1598 × 1.502 = 1080x2400)
-tap content-desc "Open menu" || true
-sleep 3
-tap content-desc "كل القوايم" || true
+menu_tap "كل القوايم"
 sleep 3
 shot shot-ar-lists.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true

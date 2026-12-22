@@ -60,7 +60,8 @@ class WidgetPreviewActivity : ComponentActivity() {
         const val HOST_ID = 0x6774
         const val W_DP = 250
         const val H_DP = 110
-        const val ROWS = 3
-        const val ROW_DP = 26
+        // الودجت بيعلن 250x110dp (4x2): بعد هيدر الـ32dp يفضل حوالي 64dp للقايمة
+        const val ROWS = 2
+        const val ROW_DP = 28
     }
 }
