@@ -162,7 +162,11 @@ class MainActivity : ComponentActivity() {
         // مزامنة عند كل فتح/رجوع للتطبيق، وبعدها كل 30 ثانية طول ما التطبيق ظاهر قدامه.
         // نفس الحلقة بتجدد "النهارده" ووقت آخر مزامنة.
         // فحص تحديث صامت: مرة كل يوم، من غير أي كلام لو مفيش نت أو مفيش إصدار جديد
-        LaunchedEffect(Unit) { Updater.maybeCheck(ctx.applicationContext) }
+        LaunchedEffect(Unit) {
+            // لو الـ worker نزّل تحديث في الخلفية، بنعرضه جاهز على طول
+            Updater.adoptDownloaded(ctx.applicationContext)
+            Updater.maybeCheck(ctx.applicationContext)
+        }
         // لما تحديث يبقى جاهز: شريط واحد بس فيه زرار تثبيت
         val update = Updater.state
         LaunchedEffect(update) {

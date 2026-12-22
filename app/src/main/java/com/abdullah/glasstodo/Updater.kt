@@ -31,6 +31,8 @@ object Updater {
     private const val REPO = "abdullah4xx/GlassTodo"
     private const val LATEST_URL = "https://api.github.com/repos/" + REPO + "/releases/latest"
     private const val PREFS = "updater_prefs"
+    private const val CHANNEL_UPDATE = "app_updates"
+    private const val NOTIFY_ID = 4211
     private const val CHECK_EVERY_MS = 24 * 3600 * 1000L
     private val io = Executors.newSingleThreadExecutor()
 
@@ -224,5 +226,102 @@ object Updater {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             c.startActivity(i)
         }.onFailure { state = State.Failed("مش قادر يفتح شاشة التثبيت") }
+    }
+    /** مكان الـ APK اللي اتنزّل لإصدار معيّن. */
+    private fun apkFile(c: Context, version: String) =
+        File(File(c.getExternalFilesDir(null), "updates").apply { mkdirs() }, "GlassTodo-$version.apk")
+
+    /** أي إصدار نزل ومستني التثبيت (أحدث من المثبّت)، أو null. */
+    fun downloadedVersion(c: Context): String? = runCatching {
+        val dir = File(c.getExternalFilesDir(null), "updates")
+        val installed = installedVersion(c)
+        dir.listFiles().orEmpty()
+            .mapNotNull { f ->
+                val v = Regex("GlassTodo-(.+)\\.apk").find(f.name)?.groupValues?.get(1) ?: return@mapNotNull null
+                if (f.length() > 0 && AppVersion.isNewer(v, installed)) v to f.length() else null
+            }
+            .maxByOrNull { (v, _) -> AppVersion.parts(v).fold(0L) { acc, n -> acc * 1000 + n } }
+            ?.first
+    }.getOrNull()
+
+    /** أول ما التطبيق يفتح: لو فيه تحديث نازل خلاص، الحالة تبقى جاهزة على طول. */
+    fun adoptDownloaded(c: Context) {
+        if (state is State.Ready || state is State.Downloading || state is State.Checking) return
+        downloadedVersion(c)?.let { state = State.Ready(it) }
+    }
+
+    /**
+     * اللي بيشتغل من الـ WorkManager: فحص، تحميل، وإشعار واحد لكل إصدار.
+     * بيرجع false بس لما تكون المشكلة شبكة (عشان إعادة المحاولة)، وأي فشل تاني
+     * بيسيب التطبيق يتعامل معاه لما يفتح.
+     */
+    fun backgroundUpdate(c: Context): Boolean {
+        val app = c.applicationContext
+        val rel = runCatching { latest(app) }.getOrNull() ?: return true
+        val have = downloadedVersion(app)
+        if (have == rel.version) {
+            notifyReady(app, rel.version)
+            return true
+        }
+        val file = apkFile(app, rel.version)
+        val ok = runCatching { downloadTo(app, rel, file) }.getOrDefault(false)
+        if (!ok) return true // مش بنبلّغ عن فشل تحميل: مش خبر
+        notifyReady(app, rel.version)
+        return true
+    }
+
+    /** تنزيل للملف من غير ما يلمس حالة الواجهة. */
+    private fun downloadTo(c: Context, rel: Release, out: File): Boolean {
+        val conn = URL(rel.apkUrl).openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 30_000
+            conn.setRequestProperty("User-Agent", "GlassTodo/" + installedVersion(c))
+            if (conn.responseCode != 200) return false
+            conn.inputStream.use { input -> out.outputStream().use { output -> input.copyTo(output, 64 * 1024) } }
+        } finally {
+            conn.disconnect()
+        }
+        if (out.length() <= 0L || !sameSignature(c, out)) {
+            out.delete()
+            return false
+        }
+        return true
+    }
+
+    /** إشعار واحد لكل إصدار، وبس لو الإشعارات مسموحة. */
+    private fun notifyReady(c: Context, version: String) {
+        val p = c.getSharedPreferences(PREFS, 0)
+        if (p.getString("notified", "") == version) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL_UPDATE) == null) {
+            nm.createNotificationChannel(
+                android.app.NotificationChannel(
+                    CHANNEL_UPDATE,
+                    c.getString(R.string.updater_channel),
+                    android.app.NotificationManager.IMPORTANCE_DEFAULT,
+                )
+            )
+        }
+        val open = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val pi = android.app.PendingIntent.getActivity(
+            c, 9, open,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = androidx.core.app.NotificationCompat.Builder(c, CHANNEL_UPDATE)
+            .setSmallIcon(R.drawable.gt_mark)
+            .setContentTitle(c.getString(R.string.updater_notif_title))
+            .setContentText(c.getString(R.string.updater_notif_body, version))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        runCatching {
+            nm.notify(NOTIFY_ID, n)
+            p.edit().putString("notified", version).apply()
+        }
     }
 }
