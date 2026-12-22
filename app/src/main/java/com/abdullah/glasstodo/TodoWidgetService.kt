@@ -20,6 +20,54 @@ private fun tagColor(tag: String): Int = when (tag) {
     else -> 0xFF5A5A60.toInt()
 }
 
+/**
+ * صف واحد في الودجت. القايمة (RemoteViewsService) وشاشة المعاينة بيرسموا بنفس
+ * الدالة دي، فالصورة اللي بتطلع من غير لانشر هي نفس الصف بالظبط.
+ */
+internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean): RemoteViews {
+        val rv = RemoteViews(c.packageName, R.layout.widget_item)
+        val done = t.done
+        // دايرة رفيعة، والعلامة بتدخل بأنيميشن (ViewFlipper)
+        rv.setInt(R.id.flip, "setDisplayedChild", if (done) 1 else 0)
+        rv.setInt(R.id.c, "setColorFilter", (if (done) palette.sub else palette.text).toArgb())
+        rv.setInt(R.id.ck, "setColorFilter", palette.text.toArgb())
+
+        val s = SpannableString(t.text)
+        if (done) s.setSpan(StrikethroughSpan(), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        rv.setCharSequence(R.id.t, "setText", s)
+        rv.setTextColor(R.id.t, (if (done) palette.sub else palette.text).toArgb())
+        // أول مهمة أقوى شوية من الباقي (first جاي من اللي بينده)
+        rv.setTextViewTextSize(R.id.t, TypedValue.COMPLEX_UNIT_SP, if (first) 15.5f else 13.5f)
+
+        // نقطة لون التصنيف
+        rv.setInt(R.id.dot, "setColorFilter", tagColor(t.tag))
+
+        // العد التنازلي جوه الودجت: Chronometer بيعد لوحده جوه اللانشر (مش محتاج تحديث كل ثانية)،
+        // وبعد ما الوقت يعدي بنبدله بـ"متأخر" أحمر في أول تحديث للودجت.
+        val target = t.dueMillis()
+        when {
+            target == null -> {
+                rv.setViewVisibility(R.id.cd, View.GONE)
+                rv.setViewVisibility(R.id.tm, View.GONE)
+            }
+            target > System.currentTimeMillis() -> {
+                rv.setViewVisibility(R.id.cd, View.VISIBLE)
+                rv.setChronometer(R.id.cd, target, null, true)
+                rv.setInt(R.id.cd, "setTextColor", palette.sub.toArgb())
+                rv.setViewVisibility(R.id.tm, View.GONE)
+            }
+            else -> {
+                rv.setViewVisibility(R.id.cd, View.GONE)
+                rv.setViewVisibility(R.id.tm, View.VISIBLE)
+                rv.setTextViewText(R.id.tm, OVERDUE)
+                rv.setTextColor(R.id.tm, GtColors.overdueArgb)
+            }
+        }
+
+        rv.setOnClickFillInIntent(R.id.item, Intent().putExtra("id", t.id))
+        return rv
+}
+
 class TodoWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
 
@@ -36,51 +84,8 @@ class TodoWidgetService : RemoteViewsService() {
 
         override fun onDestroy() {}
         override fun getCount() = items.size
-        override fun getViewAt(position: Int): RemoteViews {
-            val t = items[position]
-            val rv = RemoteViews(c.packageName, R.layout.widget_item)
-            val done = t.done
-            // دايرة رفيعة، والعلامة بتدخل بأنيميشن (ViewFlipper)
-            rv.setInt(R.id.flip, "setDisplayedChild", if (done) 1 else 0)
-            rv.setInt(R.id.c, "setColorFilter", (if (done) palette.sub else palette.text).toArgb())
-            rv.setInt(R.id.ck, "setColorFilter", palette.text.toArgb())
-
-            val s = SpannableString(t.text)
-            if (done) s.setSpan(StrikethroughSpan(), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            rv.setCharSequence(R.id.t, "setText", s)
-            rv.setTextColor(R.id.t, (if (done) palette.sub else palette.text).toArgb())
-            // أول مهمة أقوى شوية من الباقي
-            val first = position == 0
-            rv.setTextViewTextSize(R.id.t, TypedValue.COMPLEX_UNIT_SP, if (first) 15.5f else 13.5f)
-
-            // نقطة لون التصنيف
-            rv.setInt(R.id.dot, "setColorFilter", tagColor(t.tag))
-
-            // العد التنازلي جوه الودجت: Chronometer بيعد لوحده جوه اللانشر (مش محتاج تحديث كل ثانية)،
-            // وبعد ما الوقت يعدي بنبدله بـ"متأخر" أحمر في أول تحديث للودجت.
-            val target = t.dueMillis()
-            when {
-                target == null -> {
-                    rv.setViewVisibility(R.id.cd, View.GONE)
-                    rv.setViewVisibility(R.id.tm, View.GONE)
-                }
-                target > System.currentTimeMillis() -> {
-                    rv.setViewVisibility(R.id.cd, View.VISIBLE)
-                    rv.setChronometer(R.id.cd, target, null, true)
-                    rv.setInt(R.id.cd, "setTextColor", palette.sub.toArgb())
-                    rv.setViewVisibility(R.id.tm, View.GONE)
-                }
-                else -> {
-                    rv.setViewVisibility(R.id.cd, View.GONE)
-                    rv.setViewVisibility(R.id.tm, View.VISIBLE)
-                    rv.setTextViewText(R.id.tm, OVERDUE)
-                    rv.setTextColor(R.id.tm, GtColors.overdueArgb)
-                }
-            }
-
-            rv.setOnClickFillInIntent(R.id.item, Intent().putExtra("id", t.id))
-            return rv
-        }
+        override fun getViewAt(position: Int): RemoteViews =
+            widgetRow(c, items[position], palette, position == 0)
 
         override fun getLoadingView(): RemoteViews? = null
         override fun getViewTypeCount() = 1
