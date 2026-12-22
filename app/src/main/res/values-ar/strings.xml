@@ -43,8 +43,8 @@
     <string name="onb_week_body">اضغط على يوم تشوف مهامه. النهاردة بيفضل مختار إلا لو غيّرته.</string>
     <string name="onb_cats_title">التصنيفات</string>
     <string name="onb_cats_body">رتّب مهامك باللي بتنتمي له. ضغطة واحدة بتفلتر القايمة، والتصنيف بيفضل لحد ما تشيله.</string>
-    <string name="onb_widget_title">خليها على الهوم شاشة</string>
-    <string name="onb_widget_body">علّم مهمة خلصت من غير ما تفتح التطبيق. لو اللانشر سأل، اضغط مطول على مكان فاضي في الهوم شاشة، اختار الودجات، وبعدين Glass Todo.</string>
+    <string name="onb_widget_title">خليها على الشاشة الرئيسية</string>
+    <string name="onb_widget_body">علّم مهمة خلصت من غير ما تفتح التطبيق. لو اللانشر سأل، اضغط مطول على مكان فاضي على الشاشة الرئيسية، اختار الودجت، وبعدين GlassTodo.</string>
     <string name="onb_widget_add">ضيف الودجت</string>
     <string name="onb_notif_title">فكّرني لما معادها يجي</string>
     <string name="onb_notif_body">شغّل التنبيهات والمهمة هتقولك لما وقتها يجي.</string>
@@ -92,7 +92,7 @@
     <string name="edit_done">خلصت</string>
     <string name="edit_not_done">لسه ما خلصتش</string>
     <string name="edit_mark_done">علم إنها خلصت</string>
-    <string name="edit_mark_undone">رجّعها لسه ما خلصتش</string>
+    <string name="edit_mark_undone">رجّعها كإنها لسه ما خلصتش</string>
     <string name="edit_delete">امسح</string>
     <string name="edit_save">حفظ التعديلات</string>
     <string name="edit_nothing_selected">مفيش حاجة مختارة</string>
@@ -128,7 +128,7 @@
     <string name="updater_downloading">بينزّل v%1$s…</string>
     <string name="updater_downloading_pct">بينزّل v%1$s… %2$d%%</string>
     <string name="updater_bytes">%1$s من %2$s</string>
-    <string name="updater_installed">المتثبت v%1$s</string>
+    <string name="updater_installed">الإصدار المثبت v%1$s</string>
     <string name="updater_idle">بيتأكد من التحديثات مرة كل يوم من غير ما يسأل.</string>
     <string name="updater_checking">بيدوّر على إصدار جديد…</string>
     <string name="updater_uptodate">إنت على آخر إصدار.</string>
@@ -149,7 +149,7 @@
     <string name="notif_title">التنبيهات</string>
     <string name="notif_all">الكل</string>
     <string name="notif_unread">اللي ما اتقراش</string>
-    <string name="notif_caught_up">كل حاجة متابعة</string>
+    <string name="notif_caught_up">خلصت كل حاجة</string>
     <string name="notif_completed">خلصت: %1$s</string>
     <string name="notif_missed">فات معادها</string>
     <string name="notif_due_today">معادها النهاردة: %1$s</string>
@@ -166,7 +166,7 @@
     <string name="sync_in_progress">جاري المزامنة…</string>
     <string name="sync_ok">اتزامن ✓</string>
     <string name="sync_failed">فشلت المزامنة</string>
-    <string name="sync_save_now">احفظ وزامن دلوقتي</string>
+    <string name="sync_save_now">زامن واحفظ دلوقتي</string>
     <string name="signin_show_password">إظهار كلمة السر</string>
     <string name="signin_hide_password">إخفاء كلمة السر</string>
     <string name="signin_use_fingerprint">اكشف كلمة السر بالبصمة</string>
