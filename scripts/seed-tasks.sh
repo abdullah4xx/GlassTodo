@@ -21,26 +21,28 @@ seed() { # $1 = en | ar : لغة نصوص المهام في اللقطات
   python3 - "$TODAY" "$NOW_MS" "$SOON" "$LATE" "$SEED_LANG" <<'PY'
 import json, sys, html
 today, now, soon, late, lang = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
+# مهام يومية عادية، مش مهام شغل على مشروع: اللي بيشوف صفحة تطبيق مهام لازم
+# يشوف يومه هو، وكلها في تصنيف واحد عشان الودجت يبقى هادي
 EN = {
- "d1": "Fix widget refresh bug", "d2": "Buy milk and bread",
- "d3": "Push the GlassTodo release", "d4": "Read the Compose docs", "d5": "Review the sync errors",
+ "d1": "Buy milk and bread", "d2": "Call mom",
+ "d3": "Book a dentist appointment", "d4": "Gym at seven", "d5": "Pay the electricity bill",
 }
 AR = {
- "d1": "اصلّح مشكلة تحديث الودجت", "d2": "اشتري لبن وعيش",
- "d3": "انشر إصدار GlassTodo", "d4": "اقرا دوكيومنتيشن Compose", "d5": "راجع أخطاء المزامنة",
+ "d1": "اشتري لبن وعيش", "d2": "أكلّم ماما",
+ "d3": "أحجز عند الدكتور", "d4": "الجيم الساعة ٧", "d5": "أدفع فاتورة الكهربا",
 }
 T = AR if lang == "ar" else EN
 items = [
  dict(id="d1", text=T["d1"], done=False, updatedAt=now-5000, deleted=False,
-      createdAt=now-5000, dueDate=today, tag="work", emoji="\U0001F6E0", time=soon, durationMin=45, repeat=None),
+      createdAt=now-5000, dueDate=today, tag="home", emoji="\U0001F6E0", time=soon, durationMin=45, repeat=None),
  dict(id="d2", text=T["d2"], done=False, updatedAt=now-4000, deleted=False,
-      createdAt=now-4000, dueDate=today, tag="groceries", emoji="\U0001F95B", time=None, durationMin=None, repeat=None),
+      createdAt=now-4000, dueDate=today, tag="home", emoji="\U0001F95B", time=None, durationMin=None, repeat=None),
  dict(id="d3", text=T["d3"], done=False, updatedAt=now-3000, deleted=False,
-      createdAt=now-3000, dueDate=today, tag="work", emoji="\U0001F4E6", time=soon, durationMin=30, repeat=None),
+      createdAt=now-3000, dueDate=today, tag="home", emoji="\U0001F4E6", time=soon, durationMin=30, repeat=None),
  dict(id="d4", text=T["d4"], done=False, updatedAt=now-2000, deleted=False,
-      createdAt=now-2000, dueDate=today, tag="personal", emoji="\U0001F4DA", time=None, durationMin=None, repeat="dow:1,3,5"),
+      createdAt=now-2000, dueDate=today, tag="home", emoji="\U0001F4DA", time=None, durationMin=None, repeat="dow:1,3,5"),
  dict(id="d5", text=T["d5"], done=True, updatedAt=now-1000, deleted=False,
-      createdAt=now-1000, dueDate=today, tag="work", emoji="\u2705", time=None, durationMin=None, repeat=None),
+      createdAt=now-1000, dueDate=today, tag="home", emoji="\u2705", time=None, durationMin=None, repeat=None),
 ]
 xml = '<?xml version=\'1.0\' encoding=\'utf-8\' standalone=\'yes\' ?>\n<map>\n    <string name="items">%s</string>\n</map>\n' % html.escape(json.dumps(items, ensure_ascii=False), quote=True)
 open("/tmp/todo_prefs.xml", "w", encoding="utf-8").write(xml)

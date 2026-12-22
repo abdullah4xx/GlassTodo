@@ -52,7 +52,10 @@ class H(BaseHTTPRequestHandler):
             with LOCK:
                 return self._json(200, list(TASKS.values()))
         if p == "/categories":
-            return self._json(200, [])
+            # تصنيف واحد للقطات: ودجت هادي بنقطة لون واحدة بدل أربع ألوان
+            return self._json(200, [{
+                "id": "home", "name": "بيت", "color": "#7F9BC4", "icon": "home", "position": 0,
+            }])
         if p == "/auth/me":
             return self._json(200, {"user": {"username": "demo.noor", "displayName": "Noor"}})
         if p == "/profile/avatar":

@@ -11,13 +11,15 @@ import android.view.View
 import android.widget.RemoteViewsService
 import androidx.compose.ui.graphics.toArgb
 
-/** لون هادي لكل تصنيف */
-private fun tagColor(tag: String): Int = when (tag) {
-    "work" -> 0xFF7F9BC4.toInt()
-    "shopping", "groceries" -> 0xFFC4A87F.toInt()
-    "personal" -> 0xFFA98FC4.toInt()
-    "home" -> 0xFF7FC4A8.toInt()
-    else -> 0xFF5A5A60.toInt()
+/**
+ * لون نقطة التصنيف: من التصنيف نفسه اللي جاي من الويب (Categories)، مش خريطة
+ * أسماء قديمة — أي تصنيف بيعمله هو بياخد لونه الصح، والمهمة من غير تصنيف
+ * مالهاش نقطة خالص بدل ما تاخد رمادي ثابت.
+ */
+private fun tagColor(c: Context, tag: String): Int? {
+    if (tag.isBlank()) return null
+    val cat = Categories.load(c).firstOrNull { it.id == tag } ?: return null
+    return runCatching { android.graphics.Color.parseColor(cat.color) }.getOrNull()
 }
 
 /**
@@ -39,8 +41,14 @@ internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean): R
         // أول مهمة أقوى شوية من الباقي (first جاي من اللي بينده)
         rv.setTextViewTextSize(R.id.t, TypedValue.COMPLEX_UNIT_SP, if (first) 15.5f else 13.5f)
 
-        // نقطة لون التصنيف
-        rv.setInt(R.id.dot, "setColorFilter", tagColor(t.tag))
+        // نقطة لون التصنيف: بتختفي لو المهمة من غير تصنيف
+        val dot = tagColor(c, t.tag)
+        if (dot == null) {
+            rv.setViewVisibility(R.id.dot, View.GONE)
+        } else {
+            rv.setViewVisibility(R.id.dot, View.VISIBLE)
+            rv.setInt(R.id.dot, "setColorFilter", dot)
+        }
 
         // العد التنازلي جوه الودجت: Chronometer بيعد لوحده جوه اللانشر (مش محتاج تحديث كل ثانية)،
         // وبعد ما الوقت يعدي بنبدله بـ"متأخر" أحمر في أول تحديث للودجت.
