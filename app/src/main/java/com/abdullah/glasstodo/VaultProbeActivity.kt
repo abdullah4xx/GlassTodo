@@ -38,7 +38,7 @@ class VaultProbeActivity : ComponentActivity() {
         root.addView(seal)
         root.addView(reveal)
         root.addView(wipe)
-        setContentView(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        setContentView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         fun log(s: String) {
             Log.i(TAG, s)
