@@ -199,6 +199,33 @@ widget_click_path() {
   sleep 2
 }
 
+# كليب الفان: بنتأكد إن التطبيق في المقدمة الأول، وبعدين نسجّل ونقفل الريكوردر
+# بـ SIGINT عشان يكتب الـ moov ويطلع ملف سليم.
+record_fan_clip() {
+  local focus
+  focus=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
+  case "$focus" in
+    *glasstodo*) : ;;
+    *) say "fan clip: the app is not in front, relaunching"
+       launch >/dev/null 2>&1 || true
+       sleep 4 ;;
+  esac
+  adb shell rm -f /sdcard/fan.mp4 >/dev/null 2>&1 || true
+  adb shell "screenrecord --time-limit 30 --bit-rate 6000000 /sdcard/fan.mp4" >/dev/null 2>&1 &
+  sleep 2
+  adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
+  sleep 3
+  adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
+  sleep 2
+  adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
+  sleep 3
+  adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+  sleep 4
+  adb pull /sdcard/fan.mp4 "$OUT/fan.mp4" >/dev/null 2>&1 || say "fan clip: pull failed"
+  adb shell rm -f /sdcard/fan.mp4 >/dev/null 2>&1 || true
+  [ -s "$OUT/fan.mp4" ] && say "fan clip: $OUT/fan.mp4 ($(wc -c < "$OUT/fan.mp4") bytes)" || say "fan clip: missing"
+}
+
 place_widget() {
 adb shell input keyevent 3 >/dev/null 2>&1 || true
 sleep 3
@@ -379,23 +406,6 @@ adb shell settings put system user_rotation 0 >/dev/null 2>&1
 adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1
 sleep 3
 
-# ---------------- the fan, as a clip: a still cannot show a spring ----------------
-# بنسجّل، وبعدين بنقفل الريكوردر بـ SIGINT عشان يكتب الـ moov atom ويطلع ملف سليم.
-adb shell rm -f /sdcard/fan.mp4 >/dev/null 2>&1 || true
-adb shell "screenrecord --time-limit 30 --bit-rate 6000000 /sdcard/fan.mp4" >/dev/null 2>&1 &
-sleep 2
-adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
-sleep 3
-adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
-sleep 2
-adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
-sleep 3
-adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
-sleep 4
-adb pull /sdcard/fan.mp4 "$OUT/fan.mp4" >/dev/null 2>&1 || say "fan clip: pull failed"
-adb shell rm -f /sdcard/fan.mp4 >/dev/null 2>&1 || true
-[ -s "$OUT/fan.mp4" ] && say "fan clip: $OUT/fan.mp4 ($(wc -c < "$OUT/fan.mp4") bytes)" || say "fan clip: missing"
-
 # ---------------- tablet: a real wide window, not a phone turned sideways ----------------
 # 2560x1600 بكثافة 240 = حوالي 1706x1066 dp، يعني نافذة Expanded حقيقية بالريل والكانفاس.
 adb shell wm size 2560x1600 >/dev/null 2>&1
@@ -420,6 +430,8 @@ widget_click_path
 # before anything can be tapped in it.
 launch || say "WARN: the app did not come back for the fan still"
 sleep 4
+# الكليب بيتصوّر هنا بالظبط: التطبيق في المقدمة ومتأكدين منه، مش بعد خطوات تانية
+record_fan_clip
 tap content-desc "Open menu" || true
 # the items spring out with a stagger; give them time to settle before the still, otherwise
 # each one is caught at a different radius and the ring looks lopsided
