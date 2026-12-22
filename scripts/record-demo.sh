@@ -454,6 +454,7 @@ sleep 3
 launch >/dev/null 2>&1 || true
 sleep 4
 
+widget_preview_shot
 widget_click_path
 
 # the radial menu, open: the still that shows the five items and the count badge.
