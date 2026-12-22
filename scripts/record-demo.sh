@@ -358,6 +358,21 @@ if grep -q 'Due now' "$OUT/ui.xml" 2>/dev/null; then
 fi
 shot shot-home.png
 
+# صف الشيبس لازم يدخل كامل على ٣٦٠dp (أضيق شاشة معقولة): 1080/3 = 360dp
+chips_360() { # $1 = ar | en
+  adb shell wm density 480 >/dev/null 2>&1
+  sleep 3
+  adb shell am start -a com.abdullah.glasstodo.COMPOSE -n $PKG/.IconGt >/dev/null 2>&1 || true
+  sleep 5
+  close_ime
+  sleep 1
+  shot "shot-$1-composer-360.png"
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 2
+  adb shell wm density reset >/dev/null 2>&1
+  sleep 3
+}
+
 # the inline add field: "+" opens it at the top and the keyboard comes up by itself
 tap content-desc "New task" || true
 sleep 3
@@ -367,6 +382,7 @@ shot shot-add-keyboard.png
 close_ime
 sleep 2
 shot shot-add.png
+chips_360 en
 tap text "Close" || true
 sleep 2
 
@@ -441,6 +457,7 @@ sleep 5
 close_ime
 sleep 1
 shot shot-ar-composer.png
+chips_360 ar
 for id in $ime_list; do adb shell ime enable "$id" >/dev/null 2>&1 || true; done
 close_ime
 adb shell input keyevent 4 >/dev/null 2>&1 || true

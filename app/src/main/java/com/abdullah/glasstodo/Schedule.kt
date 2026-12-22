@@ -2,6 +2,8 @@ package com.abdullah.glasstodo
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -127,11 +129,11 @@ fun IconChip(icon: ImageVector, label: String, click: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.clip(RoundedCornerShape(50)).background(scheme.surfaceContainerHigh)
-            .tapScale(click).padding(horizontal = 12.dp, vertical = 8.dp),
+            .tapScale(click).padding(horizontal = 9.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(icon, null, Modifier.size(14.dp), tint = scheme.onSurfaceVariant)
+        Icon(icon, null, Modifier.size(13.dp), tint = scheme.onSurfaceVariant)
         TText(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurface, maxLines = 1)
     }
 }
@@ -395,6 +397,7 @@ fun ScheduleEditor(s: Schedule, on: (Schedule) -> Unit) {
 }
 
 /** الشكل المضغوط اللي بيظهر تحت خانة الإضافة السريعة: أزرار صغيرة بدل الشيت الكامل. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScheduleChips(s: Schedule, on: (Schedule) -> Unit) {
     val today = LocalDate.now()
@@ -404,10 +407,12 @@ fun ScheduleChips(s: Schedule, on: (Schedule) -> Unit) {
     var pickRange by remember { mutableStateOf(false) }
     var pickDuration by remember { mutableStateOf(false) }
     val span = s.endDate != null && s.endDate.isAfter(s.date)
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    // صف الشيبس بيلفّ على سطر تاني بدل ما يتزحلق: على ٣٦٠dp الأربعة بيدخلوا،
+    // ولو اللغة أطول بيروحوا سطر تحت بدل ما أول شيب يتقص من برّه الكارت
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         IconChip(Icons.Outlined.CalendarMonth, dateChipLabel(s.date, today)) { pickDate = true }
         IconChip(
