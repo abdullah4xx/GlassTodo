@@ -89,7 +89,7 @@ fun HomeTab(
     }
 
     val hour = java.time.LocalTime.now().hour
-    val greet = when { hour < 12 -> "Good Morning"; hour < 17 -> "Good Afternoon"; else -> "Good Evening" }
+    val greet = when { hour < 12 -> stringResource(R.string.greet_morning); hour < 17 -> stringResource(R.string.greet_afternoon); else -> stringResource(R.string.greet_evening) }
     val dayAll = items.filter { it.occursOn(selected, today) && (tag.isEmpty() || it.tag == tag) }
         .filter { query.isBlank() || it.text.contains(query, ignoreCase = true) }
     val dayItems = dayAll.filter { !it.done }
@@ -107,7 +107,7 @@ fun HomeTab(
                 Avatar(name, 40.dp)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     TText("$greet $name!", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1)
-                    TText("Let's plan your day", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                    TText(stringResource(R.string.greet_sub), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 }
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                     Icon(Icons.Outlined.Search, "Search", tint = scheme.onSurface)

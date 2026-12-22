@@ -195,4 +195,9 @@
     <string name="crash_hint">دوس تبعتهولي</string>
     <string name="crash_dismiss">شيله</string>
     <string name="home_done_count">خلصت %1$d</string>
+    <string name="greet_morning">صباح الخير</string>
+    <string name="greet_afternoon">مساء الخير</string>
+    <string name="greet_evening">مساء الخير</string>
+    <string name="greet_sub">خلّينا نرتّب يومك</string>
+    <string name="composer_add_task">ضيف مهمة</string>
 </resources>

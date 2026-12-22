@@ -212,4 +212,9 @@
     <string name="crash_hint">Tap to send me the details</string>
     <string name="crash_dismiss">Dismiss</string>
     <string name="home_done_count">Done · %1$d</string>
+    <string name="greet_morning">Good Morning</string>
+    <string name="greet_afternoon">Good Afternoon</string>
+    <string name="greet_evening">Good Evening</string>
+    <string name="greet_sub">Let\'s plan your day</string>
+    <string name="composer_add_task">Add task</string>
 </resources>

@@ -110,7 +110,7 @@ fun InlineAddField(
                 TextField(
                     value = text,
                     onValueChange = { text = it },
-                    placeholder = { TText("What needs doing?", color = scheme.outline) },
+                    placeholder = { TText(stringResource(R.string.composer_placeholder), color = scheme.outline) },
                     textStyle = MaterialTheme.typography.bodyLarge.forText(text),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -132,7 +132,7 @@ fun InlineAddField(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Outlined.Send, "Add task", Modifier.size(20.dp),
+                        Icons.AutoMirrored.Outlined.Send, stringResource(R.string.composer_add_task), Modifier.size(20.dp),
                         tint = if (text.isBlank()) scheme.onSurfaceVariant.copy(alpha = 0.4f) else scheme.onSecondaryContainer,
                     )
                 }
@@ -143,10 +143,10 @@ fun InlineAddField(
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Close",
+                    stringResource(R.string.edit_close),
                     Modifier.heightIn(min = 34.dp).clip(RoundedCornerShape(50))
                         .tapScale(onClose).padding(horizontal = 14.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelLarge.forText("Close"),
+                    style = MaterialTheme.typography.labelLarge.forText(stringResource(R.string.edit_close)),
                     color = scheme.onSurfaceVariant,
                 )
             }
