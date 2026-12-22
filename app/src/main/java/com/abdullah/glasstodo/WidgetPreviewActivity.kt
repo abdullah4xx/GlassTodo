@@ -32,24 +32,34 @@ class WidgetPreviewActivity : ComponentActivity() {
             val widget = frame.apply(this, root)
             val items = TodoStore.load(this)
             val palette = paletteOf(TodoStore.theme(this))
+            // بنقيس الودجت بالمقاس اللي اللانشر بيديه لـ ٤×٢ (مش الحد الأدنى المعلن)
+            // وبنسيب القايمة تاخد اللي فاضل، فعدد الصفوف بيطلع من المساحة نفسها
+            val wPx = dp(W_DP)
+            val hPx = dp(H_DP)
+            widget.measure(
+                View.MeasureSpec.makeMeasureSpec(wPx, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(hPx, View.MeasureSpec.EXACTLY),
+            )
+            widget.layout(0, 0, wPx, hPx)
             val list = widget.findViewById<View>(R.id.list)
             val parent = list?.parent as? ViewGroup
+            var rows = 0
             if (list != null && parent != null) {
-                val column = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(0, dp(2), 0, dp(2))
-                }
-                items.take(ROWS).forEachIndexed { i, t ->
+                val avail = if (list.height > 0) list.height else hPx - dp(HEADER_DP)
+                val fit = (avail / dp(ROW_DP)).coerceAtLeast(1)
+                val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                items.take(fit).forEachIndexed { i, t ->
                     val row = widgetRow(this, t, palette, i == 0).apply(this, column)
                     column.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ROW_DP)))
                 }
+                rows = items.take(fit).size
                 val index = parent.indexOfChild(list)
                 val lp = list.layoutParams
                 parent.removeView(list)
                 parent.addView(column, index, lp)
             }
             root.addView(widget, FrameLayout.LayoutParams(dp(W_DP), dp(H_DP), Gravity.CENTER))
-            Log.i("GlassTodoWidget", "widget preview rows=" + items.take(ROWS).size + " total=" + items.size)
+            Log.i("GlassTodoWidget", "widget preview size=${W_DP}x${H_DP}dp rows=$rows total=" + items.size)
         }.onFailure { Log.e("GlassTodoWidget", "widget preview failed", it) }
         setContentView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
@@ -58,10 +68,11 @@ class WidgetPreviewActivity : ComponentActivity() {
 
     private companion object {
         const val HOST_ID = 0x6774
-        const val W_DP = 250
-        const val H_DP = 110
-        // الودجت بيعلن 250x110dp (4x2): بعد هيدر الـ32dp يفضل حوالي 64dp للقايمة
-        const val ROWS = 2
-        const val ROW_DP = 28
+        // مقاس ٤×٢ اللي اللانشر بيديه فعلاً على شاشة زي Pixel 6 (الحد الأدنى المعلن 250x110dp)
+        const val W_DP = 320
+        const val H_DP = 150
+        // ارتفاع صف واحد في تخطيط الودجت نفسه (16dp أيقونة + 2+2 حشو + سطر نص)
+        const val ROW_DP = 26
+        const val HEADER_DP = 46
     }
 }
