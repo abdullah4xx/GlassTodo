@@ -52,7 +52,14 @@ internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean): R
             }
             target > System.currentTimeMillis() -> {
                 rv.setViewVisibility(R.id.cd, View.VISIBLE)
-                rv.setChronometer(R.id.cd, target, null, true)
+                // Chronometer بيعد من base بوحدات elapsedRealtime، مش من وقت حقيقي:
+                // لو اديناه الـ epoch بيرسم رقم ضخم (499420:40:43) بدل العد التنازلي
+                rv.setChronometer(
+                    R.id.cd,
+                    android.os.SystemClock.elapsedRealtime() + (target - System.currentTimeMillis()),
+                    null,
+                    true,
+                )
                 rv.setInt(R.id.cd, "setTextColor", palette.sub.toArgb())
                 rv.setViewVisibility(R.id.tm, View.GONE)
             }

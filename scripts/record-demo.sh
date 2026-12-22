@@ -399,10 +399,14 @@ shot shot-schedule-days.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
 
-# الشاشة اسمها في الهوم "View all" (والفان المرسوم ملوش عقد إتاحة، فالنص أوثق)
-tap text "View all" || tap text "All lists" || true
+# كل القوائم من عنصر الفان: مقاس من لقطة الفان (719x1598 → 1080x2400 بمعامل 1.502)
+tap content-desc "Open menu" || true
+sleep 3
+adb shell input tap 297 1906 >/dev/null 2>&1 || true
 sleep 3
 shot shot-lists.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
 tap text "Profile" || true
 sleep 3
 shot shot-profile.png
@@ -427,8 +431,11 @@ seed ar || say "WARN: arabic seed failed"
 launch >/dev/null 2>&1 || say "WARN: relaunch in Arabic failed"
 sleep 5
 shot shot-ar-home.png
-# كل القوائم بالعربي: نفس زرار "اعرض" اللي في الهوم
-tap text "اعرض" || true
+# كل القوائم: عنصر القايمة في الفان المرسوم (ملوش عقد إتاحة، فبالإحداثيات المقاسة
+# من لقطة الفان 719x1598 × 1.502 = 1080x2400)
+tap content-desc "Open menu" || true
+sleep 3
+adb shell input tap 297 1906 >/dev/null 2>&1 || true
 sleep 3
 shot shot-ar-lists.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true

@@ -35,10 +35,13 @@ class WidgetPreviewActivity : ComponentActivity() {
             val list = widget.findViewById<View>(R.id.list)
             val parent = list?.parent as? ViewGroup
             if (list != null && parent != null) {
-                val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                val column = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(0, dp(2), 0, dp(2))
+                }
                 items.take(ROWS).forEachIndexed { i, t ->
                     val row = widgetRow(this, t, palette, i == 0).apply(this, column)
-                    column.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                    column.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ROW_DP)))
                 }
                 val index = parent.indexOfChild(list)
                 val lp = list.layoutParams
@@ -58,5 +61,6 @@ class WidgetPreviewActivity : ComponentActivity() {
         const val W_DP = 250
         const val H_DP = 110
         const val ROWS = 3
+        const val ROW_DP = 26
     }
 }
