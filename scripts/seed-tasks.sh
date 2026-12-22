@@ -36,11 +36,14 @@ items = [
 xml = '<?xml version=\'1.0\' encoding=\'utf-8\' standalone=\'yes\' ?>\n<map>\n    <string name="items">%s</string>\n</map>\n' % html.escape(json.dumps(items, ensure_ascii=False), quote=True)
 open("/tmp/todo_prefs.xml", "w", encoding="utf-8").write(xml)
 PY
-  cat > /tmp/sync_prefs.xml <<'XML'
+  # سيرفر المزامنة في الـ CI هو stub محلي (scripts/stub-sync.py) بيرد ردود سليمة،
+  # فالتطبيق بيوصل حالة "متزامن" من غير حساب حقيقي ومن غير توكن حقيقي.
+  cat > /tmp/sync_prefs.xml <<XML
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
-    <string name="url">https://glasstodo.abdullah684u.workers.dev</string>
-    <string name="token">ci-emulator-placeholder</string>
+    <string name="url">http://10.0.2.2:${STUB_PORT:-8765}</string>
+    <string name="token">stub-token</string>
+    <string name="user">demo.noor</string>
 </map>
 XML
   adb push /tmp/todo_prefs.xml /data/local/tmp/todo_prefs.xml >/dev/null

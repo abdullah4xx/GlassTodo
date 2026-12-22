@@ -227,7 +227,19 @@ object TodoRepository {
         }
     }
 
-    fun isConfigured(c: Context) = baseUrl(c).startsWith("https://") && token(c).isNotEmpty()
+    /**
+     * سيرفر محلي للقطات الـ CI بس: نسخة الـ debug هي الوحيدة اللي بتقبل http على
+     * لوب-باك الإنيميوليتور. نسخة الـ release بتفضل https لوحدها زي ما هي.
+     */
+    private fun localStubAllowed(c: Context): Boolean {
+        val debuggable = (c.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!debuggable) return false
+        val b = baseUrl(c)
+        return b.startsWith("http://10.0.2.2:") || b.startsWith("http://127.0.0.1:")
+    }
+
+    fun isConfigured(c: Context) =
+        (baseUrl(c).startsWith("https://") || localStubAllowed(c)) && token(c).isNotEmpty()
 
     /** بينضّف ويحفظ. بيرجع سبب واضح لو الرابط مرفوض، ومش بيحفظ حاجة في الحالة دي. */
     fun saveConfig(c: Context, url: String, token: String): UrlCheck {

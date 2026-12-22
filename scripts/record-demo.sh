@@ -168,6 +168,16 @@ shot shot-signin.png
 
 # --- the onboarding tip on the real home screen: seed step 2 and relaunch ---
 
+# --- سيرفر المزامنة الوهمي: التطبيق حقيقي، السيرفر بس هو اللي stub ---
+STUB_PORT=${STUB_PORT:-8765}
+export STUB_PORT
+python3 scripts/stub-sync.py >"$OUT/stub.log" 2>&1 &
+STUB_PID=$!
+sleep 1
+if kill -0 "$STUB_PID" 2>/dev/null; then say "stub sync server up on $STUB_PORT (pid $STUB_PID)"; else say "WARN: stub sync server did not start"; fi
+cleanup_stub() { kill "$STUB_PID" >/dev/null 2>&1 || true; }
+trap cleanup_stub EXIT
+
 . scripts/seed-tasks.sh
 
 # --- widget click path, checked without the launcher ---
@@ -384,7 +394,7 @@ sleep 3
 # والـ pref هو نفس اللي بيحفظه زرار البروفايل، والتطبيق بيقراه قبل ما يبني الشاشة.
 set_lang() { # $1 = ar | en
   # profile_prefs مافيهاش غير اللغة (الثيم في todo_prefs)، فبنكتب الملف من الأول
-  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && printf \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>\n<map>\n    <string name=\\\"lang\\\">$1</string>\n</map>\n\" > shared_prefs/profile_prefs.xml'" >/dev/null 2>&1 || say "lang seed failed"
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && printf \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>\n<map>\n    <string name=\\\"lang\\\">$1</string>\n    <string name=\\\"name\\\">Noor</string>\n</map>\n\" > shared_prefs/profile_prefs.xml'" >/dev/null 2>&1 || say "lang seed failed"
 }
 # إحداثيات الزرار اللي في نص الشاشة (1080x2400): بيفتح القائمة، وبعدها عناصرها
 FAB_CENTER="540 1950"   # مقاس من لقطة حقيقية 1080x2400
