@@ -441,7 +441,6 @@ sleep 3
 
 # الودجت بالإنجليزي: بيتصوّر قبل ما اللغة تتغيّر، وإلا بيطلع بمهام النسخة العربية
 widget_preview_shot shot-widget-preview-en
-en_proof_shots
 launch >/dev/null 2>&1 || true
 sleep 3
 
@@ -845,5 +844,8 @@ cat "$OUT/notes.txt"
 
 # --- the two reported bugs, with evidence ---
 bash scripts/verify-bugs.sh || echo "[verify] script exited $?"
+
+# الدالة معرّفة فوق، فالنداء هنا بعدها
+en_proof_shots || say "en proof: returned $?"
 
 update_proof || say "update: proof returned $?"
