@@ -178,7 +178,7 @@ install_live_apk() {
     if adb install -r -d "$OUT/live.apk"; then
         adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || say "relaunch failed"
         say "installed and relaunched"
-        NOTE=""
+        NOTE="installed a new build $(date -u +%H:%M:%SZ)"
     else
         say "install failed"
         NOTE="the last install failed"
