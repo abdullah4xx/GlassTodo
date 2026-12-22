@@ -156,9 +156,9 @@ apksigner_bin() {
     [ -n "$found" ] && echo "$found"
 }
 
-install_live_apk() {
-    say "a new APK is on $APK_BRANCH, fetching it"
-    if ! curl -sSL -o "$OUT/live.apk" "$RAW/$APK_BRANCH/app.apk?cb=$(date +%s)"; then
+install_live_apk() { # $1 = commit sha holding the new APK
+    say "a new APK is on $APK_BRANCH at $1, fetching it"
+    if ! curl -sSL -o "$OUT/live.apk" "$RAW/$1/app.apk"; then
         say "download failed"
         return 1
     fi
@@ -186,7 +186,10 @@ install_live_apk() {
     publish "$(state live)"
 }
 
-last_etag=""
+# The branch's newest commit sha is the change signal: raw.githubusercontent caches
+# a file for minutes, so its ETag cannot be trusted to notice a new APK, but a commit
+# sha is exact, and reading the APK at that sha is a URL nobody has cached.
+last_sha=""
 last_beat=0
 while :; do
     now=$(date +%s)
@@ -197,12 +200,12 @@ while :; do
         break
     fi
 
-    etag=$(curl -sI "$RAW/$APK_BRANCH/app.apk" | awk 'tolower($1) == "etag:" {print $2}' | tr -d '\r')
-    if [ -n "$etag" ] && [ "$etag" != "$last_etag" ]; then
-        if [ -n "$last_etag" ]; then
-            install_live_apk || true
+    new_sha=$(api "$API/commits?sha=$APK_BRANCH&per_page=1" | jq -r '.[0].sha // empty')
+    if [ -n "$new_sha" ] && [ "$new_sha" != "$last_sha" ]; then
+        if [ -n "$last_sha" ]; then
+            install_live_apk "$new_sha" || true
         fi
-        last_etag=$etag
+        last_sha=$new_sha
     fi
 
     if [ $(( now - last_beat )) -ge 60 ]; then
@@ -210,7 +213,7 @@ while :; do
         publish "$(state live)"
         last_beat=$now
     fi
-    sleep 8
+    sleep 12
 done
 
 NOTE="the session ended"
