@@ -386,17 +386,27 @@ launch >/dev/null 2>&1 || say "WARN: relaunch in Arabic failed"
 sleep 5
 shot shot-ar-home.png
 # بالإحداثيات كانت بتضيع؛ بنفتح القائمة باسمها وبعدين ندوس العنصر بنصه
-# عناصر الفان مرسومة على Canvas، فملهاش نود بنص؛ بنستخدم إحداثيات مقاسة من لقطة
-adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
-sleep 3
-adb shell input tap $FAB_PERSON >/dev/null 2>&1 || true
+# البروفايل: على مقاس تابلت فيه ريل بأسماء حقيقية، فبنوصله بنصه مش بإحداثيات فان مرسوم
+adb shell wm size 2560x1600 >/dev/null 2>&1
+adb shell wm density 240 >/dev/null 2>&1
+sleep 4
+launch >/dev/null 2>&1 || true
+sleep 5
+tap text "حسابي" || tap text "Profile" || true
 sleep 5
 shot shot-ar-profile.png
-adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
+adb shell wm size reset >/dev/null 2>&1
+adb shell wm density reset >/dev/null 2>&1
 sleep 3
-adb shell input tap $FAB_PLUS >/dev/null 2>&1 || true
+# الكومبوزر: بنطلبه من التطبيق نفسه بنفس الإجراء اللي الودجت بيبعته — مفيش دوسات
+launch >/dev/null 2>&1 || true
+sleep 4
+adb shell am start -a com.abdullah.glasstodo.COMPOSE -n $PKG/.IconGt >/dev/null 2>&1 || true
 sleep 5
 shot shot-ar-composer.png
+close_ime
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
 close_ime
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
