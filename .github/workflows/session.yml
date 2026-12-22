@@ -101,6 +101,31 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # Cloudflare's quick tunnel takes a minute or two before its hostname resolves,
+      # and that wait used to sit after the emulator was already booted and idle. Open
+      # it first so the wait overlaps the boot. Nothing is listening on 8000 yet;
+      # cloudflared retries until the session's control server comes up.
+      - name: Open the tunnel early
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/live"
+          mkdir -p "$OUT"
+          curl -sSL -o "$OUT/cloudflared" \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x "$OUT/cloudflared"
+          nohup "$OUT/cloudflared" tunnel --url http://127.0.0.1:8000 --no-autoupdate \
+            > "$OUT/tunnel.log" 2>&1 &
+          for _ in $(seq 1 90); do
+            URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$OUT/tunnel.log" | head -n 1)
+            if [ -n "$URL" ]; then
+              echo "$URL" > "$OUT/tunnel.url"
+              echo "tunnel hostname: $URL"
+              break
+            fi
+            sleep 1
+          done
+          test -s "$OUT/tunnel.url"
+
       # Plain AOSP at API 35, the same major version as his own phone, and no
       # Google APIs image: nothing in the app needs Play services, and the AOSP
       # image carries no bundled Google apps.

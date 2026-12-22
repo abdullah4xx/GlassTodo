@@ -12,6 +12,8 @@ const { execFile } = require('child_process');
 const PORT = Number(process.env.LIVE_PORT || 8000);
 const UPSTREAM = Number(process.env.STREAM_PORT || 8001);
 const PKG = process.env.LIVE_PKG || '';
+const DEFAULT_IME = process.env.LIVE_IME || '';
+const HELPER_IME = 'com.android.adbkeyboard/.AdbIME';
 
 const KEYS = {
   back: 'KEYCODE_BACK',
@@ -52,10 +54,25 @@ function handleControl(req, res, url) {
       let text = '';
       try { text = JSON.parse(body || '{}').text || ''; } catch (e) { text = ''; }
       if (!text) return json(res, 400, { ok: false, error: 'no text' });
-      // adb's input text takes spaces as %s; anything else outside ASCII will not
-      // survive the shell, so it is refused rather than half-typed.
+      // adb's text input carries ASCII only. Arabic goes through a 17 KB helper
+      // IME that takes the text over a broadcast: it has to be the active input
+      // method to receive it, so it is switched in, used, and switched straight
+      // back to the keyboard he was looking at.
       if (/[^\x20-\x7E]/.test(text)) {
-        return json(res, 400, { ok: false, error: 'non-ascii text is not supported on this path' });
+        const b64 = Buffer.from(text, 'utf8').toString('base64');
+        const restore = (err) => {
+          const answer = () => json(res, err ? 500 : 200, { ok: !err, via: 'ime' });
+          if (DEFAULT_IME) adb(['shell', 'ime', 'set', DEFAULT_IME], answer);
+          else answer();
+        };
+        adb(['shell', 'ime', 'enable', HELPER_IME], () => {
+          adb(['shell', 'ime', 'set', HELPER_IME], () => {
+            setTimeout(() => {
+              adb(['shell', 'am', 'broadcast', '-a', 'ADB_INPUT_B64', '--es', 'msg', b64], restore);
+            }, 400);
+          });
+        });
+        return true;
       }
       const escaped = text.replace(/ /g, '%s').replace(/(["'`$\\])/g, '\\$1');
       adb(['shell', 'input', 'text', escaped], (err) => json(res, err ? 500 : 200, { ok: !err }));

@@ -131,6 +131,20 @@ adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || true
 sleep 3
 say "system bars set, app relaunched"
 
+# adb cannot type non-ASCII and Android 15 blocks a background process from writing
+# the clipboard, so Arabic rides a 17 KB helper IME that takes text over a
+# broadcast. It is only switched in while a message is being sent.
+DEFAULT_IME=$(adb shell settings get secure default_input_method 2>/dev/null | tr -d '\r')
+say "keyboard in use: ${DEFAULT_IME:-unknown}"
+curl -sSL -o "$OUT/adbkeyboard.apk" \
+    https://raw.githubusercontent.com/senzhk/ADBKeyBoard/master/ADBKeyboard.apk 2>/dev/null || true
+if [ -s "$OUT/adbkeyboard.apk" ] && adb install -r "$OUT/adbkeyboard.apk" >/dev/null 2>&1; then
+    adb shell ime enable com.android.adbkeyboard/.AdbIME >/dev/null 2>&1 || true
+    say "typing helper installed"
+else
+    say "typing helper did not install; non-ASCII typing stays off"
+fi
+
 # ---------------------------------------------------------------- the streamer
 cd "$OUT" || exit 1
 if [ -f ws-scrcpy/dist/index.js ]; then
@@ -164,7 +178,7 @@ WS_SCRCPY_CONFIG="$OUT/ws-scrcpy/config.yaml" node dist/index.js >"$OUT/streamer
 STREAMER_PID=$!
 cd "$OUT"
 # The control rail's buttons land here: real adb, then passed through to the stream.
-LIVE_PKG="$PKG" LIVE_PORT=8000 STREAM_PORT=8001 node scripts-control.js >"$OUT/control.log" 2>&1 &
+LIVE_PKG="$PKG" LIVE_IME="$DEFAULT_IME" LIVE_PORT=8000 STREAM_PORT=8001 node scripts-control.js >"$OUT/control.log" 2>&1 &
 CONTROL_PID=$!
 say "streamer pid $STREAMER_PID, control pid $CONTROL_PID"
 
@@ -178,18 +192,24 @@ if ! curl -sf -o /dev/null http://127.0.0.1:8001/; then
 fi
 
 # ---------------------------------------------------------------- the tunnel
-say "opening the tunnel"
-curl -sSL -o "$OUT/cloudflared" \
-    https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
-chmod +x "$OUT/cloudflared"
-"$OUT/cloudflared" tunnel --url http://127.0.0.1:8000 --no-autoupdate >"$OUT/tunnel.log" 2>&1 &
-TUNNEL_PID=$!
+if [ -s "$OUT/tunnel.url" ]; then
+    TUNNEL_URL=$(cat "$OUT/tunnel.url")
+    TUNNEL_PID=""
+    say "reusing the tunnel the workflow opened before boot: $TUNNEL_URL"
+else
+    say "opening the tunnel"
+    curl -sSL -o "$OUT/cloudflared" \
+        https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+    chmod +x "$OUT/cloudflared"
+    "$OUT/cloudflared" tunnel --url http://127.0.0.1:8000 --no-autoupdate >"$OUT/tunnel.log" 2>&1 &
+    TUNNEL_PID=$!
 
-for _ in $(seq 1 60); do
-    TUNNEL_URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$OUT/tunnel.log" | head -n 1)
-    [ -n "$TUNNEL_URL" ] && break
-    sleep 1
-done
+    for _ in $(seq 1 60); do
+        TUNNEL_URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$OUT/tunnel.log" | head -n 1)
+        [ -n "$TUNNEL_URL" ] && break
+        sleep 1
+    done
+fi
 if [ -z "$TUNNEL_URL" ]; then
     say "no tunnel URL after 60s"
     tail -20 "$OUT/tunnel.log"
@@ -298,7 +318,8 @@ done
 NOTE="the session ended"
 REMAINING=0
 publish "$(state ended)"
-kill "$TUNNEL_PID" "$STREAMER_PID" "$CONTROL_PID" 2>/dev/null || true
+kill "$STREAMER_PID" "$CONTROL_PID" 2>/dev/null || true
+[ -n "${TUNNEL_PID:-}" ] && kill "$TUNNEL_PID" 2>/dev/null || true
 say "done"
 
 # touched 13:12:15 to exercise the live reinstall loop
