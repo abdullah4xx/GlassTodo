@@ -1,9 +1,9 @@
 {
   "status": "live",
   "udid": "emulator-5554",
-  "heartbeat": "2026-12-22T13:11:06Z",
+  "heartbeat": "2026-12-22T13:12:10Z",
   "expires_at": "2026-12-22T14:08:59Z",
-  "remaining_s": 3474,
+  "remaining_s": 3409,
   "build": "b8452eb",
   "tunnel": "https://highlight-moon-refine-stay.trycloudflare.com",
   "note": ""
