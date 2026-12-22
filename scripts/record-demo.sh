@@ -662,6 +662,12 @@ sleep 4
 launch >/dev/null 2>&1 || true
 sleep 5
 shot shot-tablet-home.png
+# الفان على نافذة واسعة: القوس لازم يفضل بعيد عن القايمة
+tap content-desc "Open menu" || true
+sleep 3
+shot shot-tablet-fan.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
 tap text "Fix widget refresh bug" || true
 sleep 4
 shot shot-tablet-detail.png
