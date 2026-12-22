@@ -104,10 +104,10 @@ fun RadialFab(
     // العناصر بتطلع من الزرار اللي في الركن، مش حواليه في دايرة كاملة.
     val actions = listOf(
         RadialAction(Icons.Outlined.Add, newTask, 0f) { onAdd() },
-        RadialAction(Icons.Outlined.Notifications, alerts, -22.5f) { onTab(2) },
-        RadialAction(Icons.AutoMirrored.Outlined.List, allLists, -45f, badge = true) { onTab(1) },
-        RadialAction(Icons.Outlined.Person, profile, -67.5f) { onTab(3) },
-        RadialAction(Icons.Outlined.Home, home, -90f) { onTab(0) },
+        RadialAction(Icons.Outlined.Notifications, alerts, 45f) { onTab(2) },
+        RadialAction(Icons.AutoMirrored.Outlined.List, allLists, 90f, badge = true) { onTab(1) },
+        RadialAction(Icons.Outlined.Person, profile, 135f) { onTab(3) },
+        RadialAction(Icons.Outlined.Home, home, 180f) { onTab(0) },
     )
     val progress = remember { List(actions.size) { Animatable(0f) } }
     LaunchedEffect(expanded) {
@@ -136,29 +136,19 @@ fun RadialFab(
     //   JellyFabConfig.kt: layerDistance = 80.dp (نصف قطر القوس).
     // مسافة القوس هنا أكبر من 80dp لأن عناصرنا حبّة أيقونة + اسم، مش دايرة 48dp،
     // والقوس بـ80dp بزوايا متساوية بيخلّي خمس حبّات عريضة تلمس بعضها.
-    val reach: Dp = 144.dp
+    val reach: Dp = 80.dp
 
-    // القوس لوحده مش كفاية: عند قمته المسافة بين عنصرين بتبقى أفقية تقريبًا،
-    // فالحبّة العريضة (أيقونة + اسم) بتلمس اللي جنبها. بنحسب القوس زي ما هو،
-    // وبعدين بنباعد اللي فوق رأسيًا لحد ما يبقى بين كل حبّتين مسافة كاملة.
+    // القوس من غير أي تعديل: نصف قطر 80dp ومسافة 45 درجة، فالفراغ بين أي عنصرين
+    // 61.2 - 48 = 13.2dp بالظبط زي المرجع. العناصر دواير 48dp من غير كلام، عشان
+    // خمس حبّات بعرض 110dp كانت هي اللي بتبعد القوس لـ316dp وتخلي الشكل مش شبه المرجع.
     val spots = remember(reach) {
         val r = reach.value
-        val pts = actions.map { a ->
+        actions.map { a ->
             val rad = Math.toRadians(a.angle.toDouble())
             Pair((sin(rad) * r).toFloat(), (-cos(rad) * r).toFloat())
-        }.toMutableList()
-        val gap = 50f
-        for (i in pts.indices.reversed().drop(1)) {
-            if (pts[i].second > pts[i + 1].second - gap) {
-                pts[i] = Pair(pts[i].first, pts[i + 1].second - gap)
-            }
         }
-        pts
     }
 
-    // الحاوية بمقاس الزرار بالظبط: العناصر والزرار كلهم متوسّطين فيها، فالمسافة من
-    // مركز الزرار لمركز أي عنصر بتبقى reach بالظبط. (المحاذاة لتحت كانت بتخلّي
-    // العنصر الأصغر أقرب بـ ٨ نقط، فالدايرة كانت بتطلع مش مستوية.)
     Box(modifier.size(72.dp), contentAlignment = Alignment.Center) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
@@ -172,13 +162,12 @@ fun RadialFab(
                         .absoluteOffset(x = dx.dp, y = dy.dp)
                         .alpha(p.coerceIn(0f, 1f)),
                 ) {
-                    Row(
+                    Box(
                         Modifier
-                            // من غير القيد ده الحبّة بتتقاس بعرض الزرار، فالكلمة بتتقص لـ "H…"
-                            .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
-                            .clip(RoundedCornerShape(50))
+                            .size(48.dp)
+                            .clip(CircleShape)
                             .background(scheme.surfaceContainerHigh)
-                            // عقدة إتاحة حقيقية: من غيرها قارئ الشاشة مش شايف العنصر
+                            // الاسم لسه موجود لقارئ الشاشة، حتى بعد ما الكلام اتشال من الشكل
                             .semantics {
                                 contentDescription = action.label
                                 role = Role.Button
@@ -191,13 +180,10 @@ fun RadialFab(
                             .tapScale {
                                 onToggle(false)
                                 action.onClick()
-                            }
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Icon(action.icon, null, Modifier.size(18.dp), tint = scheme.onSurface)
-                        TText(action.label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurface, maxLines = 1)
+                        Icon(action.icon, null, Modifier.size(22.dp), tint = scheme.onSurface)
                     }
                     if (action.badge && openCount > 0) {
                         Box(
