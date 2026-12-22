@@ -441,16 +441,6 @@ sleep 3
 
 # الودجت بالإنجليزي: بيتصوّر قبل ما اللغة تتغيّر، وإلا بيطلع بمهام النسخة العربية
 widget_preview_shot shot-widget-preview-en
-plane_preview_shot() {
-  # شكل طيّارات المزامنة بالحجم الحقيقي: في الطريق، نجحت، وفشلت
-  adb shell am start -W -a com.abdullah.glasstodo.PLANE_PREVIEW -n $PKG/.IconPlanePreview >/dev/null 2>&1 || say "plane preview: activity did not start"
-  sleep 4
-  shot shot-plane-preview.png
-  adb shell input keyevent 4 >/dev/null 2>&1 || true
-  sleep 1
-}
-
-plane_preview_shot
 launch >/dev/null 2>&1 || true
 sleep 3
 

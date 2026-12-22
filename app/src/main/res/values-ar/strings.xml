@@ -219,7 +219,6 @@
     <string name="updater_notif_title">تحديث جاهز</string>
     <string name="updater_notif_body">الإصدار %1$s نزل. افتح التطبيق وتثبّته.</string>
     <string name="updater_size_unknown">الحجم مش معروف، بنعد اللي بينزل</string>
-    <string name="sync_planes_failed">%1$d مابعتوش</string>
     <string name="profile_reminders">تنبيهات بتوصل فعلًا</string>
     <string name="health_body">أندرويد ممكن يمنع التنبيه لو واحدة من دول مقفولة. دوس على الأحمر يظبطها.</string>
     <string name="health_notif">إذن الإشعارات</string>

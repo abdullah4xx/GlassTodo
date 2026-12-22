@@ -30,12 +30,9 @@ data class SyncStatus(
     val done: Int = 0,
     val total: Int = 0,
     /** طيّارة لكل عنصر في الدفعة: بتبدأ طايرة وبتتلوّن لما السيرفر يرد. */
-    val flights: List<Flight> = emptyList(),
 ) {
     enum class Phase { Idle, Reading, Uploading, Finishing }
     /** حالة طيّارة واحدة: في الهوا، نجحت، أو فشلت. */
-    enum class Flight { Flying, Ok, Fail }
-    val failed: Int get() = flights.count { it == Flight.Fail }
     /** نسبة من ٠ لـ ١، أو null لما عدد الخطوات لسه مش معروف. */
     val fraction: Float?
         get() = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else null
@@ -309,7 +306,7 @@ object TodoRepository {
             }
             return
         }
-        main.post { status = status.copy(syncing = true, configured = true, phase = SyncStatus.Phase.Reading, done = 0, total = 0, flights = emptyList()) }
+        main.post { status = status.copy(syncing = true, configured = true, phase = SyncStatus.Phase.Reading, done = 0, total = 0) }
         io.execute {
             val res = runCatching { doSync(c) }
             val now = System.currentTimeMillis()
@@ -339,14 +336,6 @@ object TodoRepository {
     /** لو الطلب الأول (GET) فشل بنطلع استثناء قبل أي كتابة، فالمهام المحلية بتفضل زي ما هي. */
     /** تحديث الحالة من الخيط الخلفي على المين ثريد. */
     /** بتحدّث حالة طيّارة واحدة في الدفعة الحالية. */
-    private fun setFlight(index: Int, state: SyncStatus.Flight, size: Int) {
-        main.post {
-            val cur = status.flights.toMutableList()
-            while (cur.size < size) cur.add(SyncStatus.Flight.Flying)
-            if (index in cur.indices) cur[index] = state
-            status = status.copy(flights = cur)
-        }
-    }
 
     private fun progress(phase: SyncStatus.Phase, done: Int, total: Int) {
         main.post { status = status.copy(syncing = true, phase = phase, done = done, total = total) }
@@ -400,9 +389,7 @@ object TodoRepository {
         val pushTotal = 2 + toPush.size
         var pushed = 2
         if (toPush.isNotEmpty()) progress(SyncStatus.Phase.Uploading, pushed, pushTotal)
-        for ((index, t) in toPush.withIndex()) {
-            // طيّارة العنصر ده طلعت، وهتتلوّن لما الطلب يرجع
-            setFlight(index, SyncStatus.Flight.Flying, toPush.size)
+        for (t in toPush) {
             val body = JSONObject().put("id", t.id).put("text", t.text).put("done", t.done)
                 .put("deleted", t.deleted).put("updatedAt", t.updatedAt).put("createdAt", t.createdAt)
                 .put("dueDate", t.dueDate ?: JSONObject.NULL).put("tag", t.tag).put("emoji", t.emoji)
@@ -410,8 +397,8 @@ object TodoRepository {
                 .put("durationMin", t.durationMin ?: JSONObject.NULL)
                 .put("allDay", t.allDay)
                 .put("endDate", t.endDate ?: JSONObject.NULL)
+            // فشل طلب واحد مش بيوقف باقي الدفعة، والباقي بيتحفظ ويتبعت في المرة الجاية
             val ok = runCatching { request(base, tk, "POST", "/todos", body.toString()) }.isSuccess
-            setFlight(index, if (ok) SyncStatus.Flight.Ok else SyncStatus.Flight.Fail, toPush.size)
             if (ok) {
                 // السيرفر استلم التغيير، فمش محتاجين نفضل ماسكين النسخة المحلية
                 TodoStore.clearDirty(c, listOf(t.id))

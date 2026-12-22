@@ -377,20 +377,14 @@ fun SyncBar(st: SyncStatus, now: Long, onRetry: () -> Unit, onSetup: () -> Unit)
                 if (st.syncing) syncPhaseText(st) else if (st.lastOk > 0) stringResource(R.string.home_sync_ago, ago(st.lastOk, now)) else stringResource(R.string.home_sync_never),
                 style = MaterialTheme.typography.labelSmall, color = scheme.outline,
             )
-            // شريط رفيع بيتحرك بعدد الخطوات الحقيقية، مش سبينر بيلف على الفاضي
-            // طيّارة لكل عنصر في الدفعة، وبتتلوّن لما السيرفر يرد.
-            // ولو فيه فشل، الكلمة جنبها بتقول كام واحد فشل من غير ما يعدّ الطيّارات.
-            if (st.flights.isNotEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SyncPlanes(st.flights, st.failed, Modifier.weight(1f, fill = false))
-                    if (st.failed > 0) {
-                        Text(
-                            stringResource(R.string.sync_planes_failed, st.failed),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = GtColors.overdue,
-                        )
-                    }
-                }
+            // موجة بتتحرك بعدد الخطوات الحقيقية، وموجة رفيعة ماشية لما النسبة مش معروفة
+            if (st.syncing) {
+                WavyLine(
+                    progress = st.fraction,
+                    modifier = Modifier.fillMaxWidth(0.42f),
+                    color = scheme.onSurfaceVariant,
+                    track = scheme.surfaceContainerHigh,
+                )
             }
         }
     }
