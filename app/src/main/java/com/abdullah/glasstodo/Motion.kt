@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
@@ -145,8 +144,13 @@ fun RefreshBox(onRefresh: (done: () -> Unit) -> Unit, content: @Composable () ->
                     .size(36.dp).clip(CircleShape).background(scheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
-                if (refreshing) CircularProgressIndicator(Modifier.size(20.dp), color = scheme.onSurface, strokeWidth = 2.dp)
-                else CircularProgressIndicator(progress = { (pull / thr).coerceIn(0f, 1f) }, modifier = Modifier.size(20.dp), color = scheme.onSurface, strokeWidth = 2.dp)
+                // نفس الموجة بتاعة باقي التحميل: نسبة حقيقية وإنت بتسحب، وموجة ماشية وانت مستني
+                WavyRing(
+                    progress = if (refreshing) null else (pull / thr).coerceIn(0f, 1f),
+                    modifier = Modifier.size(24.dp),
+                    color = scheme.onSurface,
+                    stroke = 2.dp,
+                )
             }
         }
     }

@@ -98,7 +98,22 @@ fun ProfileTab(
         item { Text(stringResource(R.string.profile_title), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface) }
         item {
             Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Avatar(name, 96.dp, avatarVersion)
+                // الصورة وحواليها موجة وهي بترفع على السيرفر — نسبة حقيقية من البايتات
+                val up = AvatarSync.upload
+                val uploading = up != null && !up.done && up.error == null
+                Box(contentAlignment = Alignment.Center) {
+                    Avatar(name, 96.dp, avatarVersion)
+                    if (uploading) {
+                        WavyRing(
+                            progress = up?.percent?.let { it / 100f },
+                            modifier = Modifier.size(108.dp),
+                            stroke = 3.dp,
+                        )
+                    }
+                }
+                if (up?.error != null) {
+                    Text(up.error ?: "", style = MaterialTheme.typography.labelSmall, color = GtColors.overdue)
+                }
                 Spacer(Modifier.height(12.dp))
                 TText(name, style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp), color = scheme.onSurface)
                 Text("@abdullah4xx", style = MaterialTheme.typography.labelSmall, color = scheme.outline)
