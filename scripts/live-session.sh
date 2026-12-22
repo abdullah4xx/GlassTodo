@@ -176,9 +176,22 @@ install_live_apk() { # $1 = commit sha holding the new APK
         say "no apksigner on this runner; installing without the signature check"
     fi
     if adb install -r -d "$OUT/live.apk"; then
-        adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || say "relaunch failed"
-        say "installed and relaunched"
-        NOTE="installed a new build $(date -u +%H:%M:%SZ)"
+        # A fresh install makes the launcher come forward while the app is being
+        # optimised, and a single am start often loses that race on a software-GPU
+        # emulator. Start it until it is actually the focused window.
+        local i
+        for i in 1 2 3 4 5; do
+            sleep 2
+            adb shell am start -W -n "$LAUNCH" >/dev/null 2>&1 || true
+            sleep 2
+            if adb shell dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*$PKG"; then
+                say "installed and relaunched (attempt $i)"
+                NOTE="installed a new build $(date -u +%H:%M:%SZ)"
+                break
+            fi
+            say "app not focused after attempt $i, retrying"
+            NOTE="installed a new build $(date -u +%H:%M:%SZ), relaunch retried"
+        done
     else
         say "install failed"
         NOTE="the last install failed"
