@@ -293,4 +293,5 @@
     <string name="unit_hour_en">h</string>
     <string name="unit_minute_en">m</string>
     <string name="countdown_overdue">Overdue</string>
+    <string name="update_prompt_line">Version %1$s is downloaded and ready to install.</string>
 </resources>

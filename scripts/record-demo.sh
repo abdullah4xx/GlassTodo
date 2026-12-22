@@ -506,6 +506,8 @@ update_proof() {
   sleep 5
   shot shot-update-inapp.png
   # ٣) التثبيت من جوه التطبيق، وبعدين نسأل النظام عن النسخة المثبتة
+  # السماح بالتثبيت من التطبيق نفسه، وإلا أول دوسة بتفتح شاشة الإعدادات بدل المثبّت
+  adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1 || true
   tap text "Install" || tap text "تثبيت" || say "update: install button not found"
   sleep 5
   shot shot-update-installer.png
