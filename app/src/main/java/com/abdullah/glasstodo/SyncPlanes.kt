@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import kotlin.math.PI
-import kotlin.math.sin
 
 /**
  * المزامنة زي ما هو طلبها: طيّارات ورق فوق الشاشة، واحدة لكل عنصر في الدفعة.
@@ -51,8 +50,8 @@ fun SyncPlanes(
         val s = 4.2f.dp.toPx()
         shown.forEachIndexed { i, st ->
             val flying = st == SyncStatus.Flight.Flying
-            val x = gap * (i + 1) + if (flying) 2.4f.dp.toPx() * sin(drift * 2f * PI.toFloat() + i) else 0f
-            val y = size.height / 2f + 2.2f.dp.toPx() * sin(i * 1.7f + drift * 2f * PI.toFloat() * (if (flying) 1f else 0f))
+            val x = gap * (i + 1) + if (flying) 2.4f.dp.toPx() * sinf(drift * 2f * PI.toFloat() + i) else 0f
+            val y = size.height / 2f + 2.2f.dp.toPx() * sinf(i * 1.7f + drift * 2f * PI.toFloat() * (if (flying) 1f else 0f))
             val color = when (st) {
                 SyncStatus.Flight.Ok -> ok
                 SyncStatus.Flight.Fail -> bad

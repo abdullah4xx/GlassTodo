@@ -9,9 +9,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -21,8 +21,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * مؤشر التحميل بتاع التطبيق: موجة، مش شريط.
@@ -60,7 +58,7 @@ fun WavyLine(
             path.moveTo(from, mid)
             var x = from
             while (x <= to) {
-                val y = mid + amp * sin(((x - from) / wavelen) * 2f * PI.toFloat() + phase * 2f * PI.toFloat())
+                val y = mid + amp * sinf(((x - from) / wavelen) * 2f * PI.toFloat() + phase * 2f * PI.toFloat())
                 path.lineTo(x, y)
                 x += 2f
             }
@@ -111,9 +109,9 @@ fun WavyRing(
                 while (i <= steps) {
                     val t = from + (to - from) * (i.toFloat() / steps)
                     val a = t * 2f * PI.toFloat() - PI.toFloat() / 2f
-                    val rr = r + amp * sin(t * 14f * PI.toFloat() + phase * 2f * PI.toFloat())
-                    val x = center.x + rr * cos(a)
-                    val y = center.y + rr * sin(a)
+                    val rr = r + amp * sinf(t * 14f * PI.toFloat() + phase * 2f * PI.toFloat())
+                    val x = center.x + rr * cosf(a)
+                    val y = center.y + rr * sinf(a)
                     if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
                     i++
                 }
@@ -133,3 +131,7 @@ fun WavyRing(
         label?.invoke()
     }
 }
+
+/** sin/cos بنسخة Float عشان حسابات الرسم تفضل Float من غير تحويلات. */
+internal fun sinf(v: Float): Float = kotlin.math.sin(v.toDouble()).toFloat()
+internal fun cosf(v: Float): Float = kotlin.math.cos(v.toDouble()).toFloat()
