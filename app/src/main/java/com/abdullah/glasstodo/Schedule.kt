@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
@@ -411,7 +412,7 @@ fun ScheduleChips(s: Schedule, on: (Schedule) -> Unit) {
         IconChip(Icons.Outlined.CalendarMonth, dateChipLabel(s.date, today)) { pickDate = true }
         IconChip(
             Icons.Outlined.DateRange,
-            if (span) "→ " + s.endDate!!.pretty() else "One day",
+            if (span) "→ " + s.endDate!!.pretty() else stringResource(R.string.sched_one_day),
         ) { pickRange = true }
         IconChip(Icons.Outlined.Schedule, s.time ?: stringResource(R.string.sched_time)) { pickTime = true }
         IconChip(
@@ -422,7 +423,7 @@ fun ScheduleChips(s: Schedule, on: (Schedule) -> Unit) {
                 else -> stringResource(R.string.sched_duration)
             },
         ) { pickDuration = true }
-        if (!span) IconChip(Icons.Outlined.Repeat, Repeat.label(s.repeat)) { pickRepeat = true }
+        if (!span) IconChip(Icons.Outlined.Repeat, Repeat.label(LocalContext.current, s.repeat)) { pickRepeat = true }
     }
     if (pickDate) DayPickerDialog(s.date, { pickDate = false }) { d ->
         on(s.copy(date = d, endDate = s.endDate?.takeIf { it.isAfter(d) }))

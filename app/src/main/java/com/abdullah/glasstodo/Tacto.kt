@@ -306,7 +306,7 @@ fun TaskCard(
                         t.spanEnd()?.let { add("→ " + it.pretty()) }
                         t.time?.let { add(it) }
                         t.durationText()?.let { add(it) }
-                        if (!t.repeat.isNullOrBlank()) add(Repeat.label(t.repeat))
+                        if (!t.repeat.isNullOrBlank()) add(Repeat.label(LocalContext.current, t.repeat))
                     }.joinToString("  ·  ")
                     TText(meta, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = scheme.outline, maxLines = 1)
                     val target = t.dueMillis()

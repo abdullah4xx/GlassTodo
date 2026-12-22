@@ -398,11 +398,12 @@ private fun syncPhaseText(st: SyncStatus): String = when (st.phase) {
     SyncStatus.Phase.Idle -> stringResource(R.string.home_sync_syncing)
 }
 
+@Composable
 fun ago(t: Long, now: Long): String {
     val m = ((now - t) / 60_000).coerceAtLeast(0)
     return when {
-        m < 1 -> "just now"
-        m < 60 -> "$m min ago"
+        m < 1 -> stringResource(R.string.sync_ago_now)
+        m < 60 -> stringResource(R.string.sync_ago_min, m)
         else -> Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
     }
 }

@@ -7,8 +7,8 @@
 # reach the home screen without putting his real password anywhere near the repo.
 #
 # Call seed after the app has created its prefs dir at least once, with $PKG and $OUT set.
-seed() {
-  local TODAY DEV_HHMM NOW_MS SOON LATE
+seed() { # $1 = en | ar : لغة نصوص المهام في اللقطات
+  local TODAY DEV_HHMM NOW_MS SOON LATE SEED_LANG=${1:-en}
   TODAY=$(adb shell date +%F | tr -d '\r')
   DEV_HHMM=$(adb shell date +%H:%M | tr -d '\r')
   NOW_MS=$(($(date +%s) * 1000))
@@ -18,19 +18,28 @@ seed() {
   SOON=$(python3 -c "import datetime,sys; print((datetime.datetime.strptime(sys.argv[1],'%H:%M')+datetime.timedelta(minutes=9)).strftime('%H:%M'))" "$DEV_HHMM")
   LATE=$(python3 -c "import datetime,sys; print((datetime.datetime.strptime(sys.argv[1],'%H:%M')-datetime.timedelta(minutes=12)).strftime('%H:%M'))" "$DEV_HHMM")
   say "device time $DEV_HHMM -> soon=$SOON late=$LATE"
-  python3 - "$TODAY" "$NOW_MS" "$SOON" "$LATE" <<'PY'
+  python3 - "$TODAY" "$NOW_MS" "$SOON" "$LATE" "$SEED_LANG" <<'PY'
 import json, sys, html
-today, now, soon, late = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
+today, now, soon, late, lang = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
+EN = {
+ "d1": "Fix widget refresh bug", "d2": "Buy milk and bread",
+ "d3": "Push the GlassTodo release", "d4": "Read the Compose docs", "d5": "Review the sync errors",
+}
+AR = {
+ "d1": "اصلّح مشكلة تحديث الودجت", "d2": "اشتري لبن وعيش",
+ "d3": "انشر إصدار GlassTodo", "d4": "اقرا دوكيومنتيشن Compose", "d5": "راجع أخطاء المزامنة",
+}
+T = AR if lang == "ar" else EN
 items = [
- dict(id="d1", text="Fix widget refresh bug", done=False, updatedAt=now-5000, deleted=False,
+ dict(id="d1", text=T["d1"], done=False, updatedAt=now-5000, deleted=False,
       createdAt=now-5000, dueDate=today, tag="work", emoji="\U0001F6E0", time=soon, durationMin=45, repeat=None),
- dict(id="d2", text="اشتري لبن وعيش", done=False, updatedAt=now-4000, deleted=False,
+ dict(id="d2", text=T["d2"], done=False, updatedAt=now-4000, deleted=False,
       createdAt=now-4000, dueDate=today, tag="groceries", emoji="\U0001F95B", time=None, durationMin=None, repeat=None),
- dict(id="d3", text="Push the GlassTodo release", done=False, updatedAt=now-3000, deleted=False,
+ dict(id="d3", text=T["d3"], done=False, updatedAt=now-3000, deleted=False,
       createdAt=now-3000, dueDate=today, tag="work", emoji="\U0001F4E6", time=soon, durationMin=30, repeat=None),
- dict(id="d4", text="Read the Compose docs", done=False, updatedAt=now-2000, deleted=False,
+ dict(id="d4", text=T["d4"], done=False, updatedAt=now-2000, deleted=False,
       createdAt=now-2000, dueDate=today, tag="personal", emoji="\U0001F4DA", time=None, durationMin=None, repeat="dow:1,3,5"),
- dict(id="d5", text="Review the sync errors", done=True, updatedAt=now-1000, deleted=False,
+ dict(id="d5", text=T["d5"], done=True, updatedAt=now-1000, deleted=False,
       createdAt=now-1000, dueDate=today, tag="work", emoji="\u2705", time=None, durationMin=None, repeat=None),
 ]
 xml = '<?xml version=\'1.0\' encoding=\'utf-8\' standalone=\'yes\' ?>\n<map>\n    <string name="items">%s</string>\n</map>\n' % html.escape(json.dumps(items, ensure_ascii=False), quote=True)

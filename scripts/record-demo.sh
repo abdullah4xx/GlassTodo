@@ -402,6 +402,8 @@ FAB_PLUS="540 1710"
 FAB_PERSON="380 2240"
 
 set_lang ar
+# المهام بنصوص عربية للقطات العربية، وبنعيد الكتابة قبل التشغيل
+seed ar || say "WARN: arabic seed failed"
 launch >/dev/null 2>&1 || say "WARN: relaunch in Arabic failed"
 sleep 5
 shot shot-ar-home.png
@@ -421,9 +423,15 @@ sleep 3
 # الكومبوزر: بنطلبه من التطبيق نفسه بنفس الإجراء اللي الودجت بيبعته — مفيش دوسات
 launch >/dev/null 2>&1 || true
 sleep 4
+# الكيبورد بيغطي نص الشاشة في اللقطة، فبنقفل الـ IMEs حوالين التصوير وبعدها نرجّعها
+ime_list=$(adb shell ime list -s -a 2>/dev/null | tr -d '\r')
+for id in $ime_list; do adb shell ime disable "$id" >/dev/null 2>&1 || true; done
 adb shell am start -a com.abdullah.glasstodo.COMPOSE -n $PKG/.IconGt >/dev/null 2>&1 || true
 sleep 5
+close_ime
+sleep 1
 shot shot-ar-composer.png
+for id in $ime_list; do adb shell ime enable "$id" >/dev/null 2>&1 || true; done
 close_ime
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2

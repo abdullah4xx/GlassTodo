@@ -200,4 +200,8 @@
     <string name="greet_evening">مساء الخير</string>
     <string name="greet_sub">خلّينا نرتّب يومك</string>
     <string name="composer_add_task">ضيف مهمة</string>
+    <string name="sync_ago_now">دلوقتي</string>
+    <string name="sync_ago_min">من %1$d دقيقة</string>
+    <string name="repeat_every_day">كل يوم</string>
+    <string name="repeat_days">%1$d أيام</string>
 </resources>
