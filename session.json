@@ -1,14 +1,14 @@
 {
-  "status": "ended",
+  "status": "starting",
   "app_name": "GlassTodo",
   "app_package": "com.abdullah.glasstodo",
   "udid": "emulator-5554",
-  "started_at": "",
-  "heartbeat": "2026-12-22T13:53:04Z",
-  "expires_at": "2026-12-22T13:53:04Z",
-  "remaining_s": 0,
-  "build": "",
+  "started_at": "2026-12-22T13:56:21Z",
+  "heartbeat": "2026-12-22T13:56:21Z",
+  "expires_at": "2026-12-22T14:56:21Z",
+  "remaining_s": 3600,
+  "build": "48443f8",
   "tunnel": "",
-  "note": "the run finished",
+  "note": "",
   "start_url": "https://github.com/abdullah4xx/GlassTodo/actions/workflows/session.yml"
 }
