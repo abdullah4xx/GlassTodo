@@ -173,6 +173,15 @@ shot shot-signin.png
 # --- widget click path, checked without the launcher ---
 # الودجت نفسه لسه مش بيتحط على اللانشر في الـ CI، بس الطريق اللي الزرار بيمشيه
 # نقدر نختبره: نفس الـ activity اللي الـ PendingIntent بيفتحها، وبنشوف اللوج.
+# الودجت كامل: التطبيق بيستضيف ودجته هو، فالصورة بتطلع من غير لانشر ومن غير قص
+widget_preview_shot() {
+  adb shell am start -W -a com.abdullah.glasstodo.WIDGET_PREVIEW -n $PKG/.IconWidgetPreview >/dev/null 2>&1 || say "widget preview: activity did not start"
+  sleep 5
+  shot shot-widget-preview.png
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 2
+}
+
 widget_click_path() {
   # ١) الطريق القديم اللي بيبني عليه ١.٩.٢: AddTodoActivity شفافة. الباب المصدَّر
   #    (.IconComposeDebug) بيفتح نفس الـ activity عشان نقدر نقرا الكراش من الشل.
@@ -298,6 +307,7 @@ if [ -f scripts/verify-only ]; then
   seed
   launch || { echo "app did not start after seeding"; exit 1; }
   sleep 6
+  widget_preview_shot
   widget_click_path
   place_widget
   bash scripts/verify-bugs.sh || say "verify exited $?"
