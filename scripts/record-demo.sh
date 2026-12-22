@@ -377,19 +377,21 @@ adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1
 sleep 3
 
 # ---------------- the fan, as a clip: a still cannot show a spring ----------------
-# بنسجّل ٨ ثواني: فتح القائمة، سكتة، وقفلها. ده الملف اللي بيتحكم على الأنيميشن.
-adb shell screenrecord --time-limit 9 --bit-rate 6000000 /sdcard/fan.mp4 >/dev/null 2>&1 &
-REC_PID=$!
-sleep 1
+# بنسجّل، وبعدين بنقفل الريكوردر بـ SIGINT عشان يكتب الـ moov atom ويطلع ملف سليم.
+adb shell rm -f /sdcard/fan.mp4 >/dev/null 2>&1 || true
+adb shell "screenrecord --time-limit 30 --bit-rate 6000000 /sdcard/fan.mp4" >/dev/null 2>&1 &
+sleep 2
 adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
 sleep 3
 adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
-sleep 5
-wait $REC_PID 2>/dev/null || true
 sleep 2
+adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
+sleep 3
+adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+sleep 4
 adb pull /sdcard/fan.mp4 "$OUT/fan.mp4" >/dev/null 2>&1 || say "fan clip: pull failed"
 adb shell rm -f /sdcard/fan.mp4 >/dev/null 2>&1 || true
-[ -s "$OUT/fan.mp4" ] && say "fan clip: $OUT/fan.mp4" || say "fan clip: missing"
+[ -s "$OUT/fan.mp4" ] && say "fan clip: $OUT/fan.mp4 ($(wc -c < "$OUT/fan.mp4") bytes)" || say "fan clip: missing"
 
 # ---------------- tablet: a real wide window, not a phone turned sideways ----------------
 # 2560x1600 بكثافة 240 = حوالي 1706x1066 dp، يعني نافذة Expanded حقيقية بالريل والكانفاس.
