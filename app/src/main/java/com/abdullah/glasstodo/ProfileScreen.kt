@@ -245,34 +245,41 @@ fun UpdateSettings() {
             style = MaterialTheme.typography.labelMedium,
             color = scheme.onSurface,
         )
-        // شريط التحميل الحقيقي: بيتحرك بعدد البايتات اللي نزلت فعلًا.
+        // التحميل هو موضوع الشاشة هنا، فالحلقة هي الشكل: النسبة جوه نصها،
+        // والموجة بتتحرك بعدد البايتات اللي نزلت فعلًا
         if (state is Updater.State.Downloading) {
             val d = state as Updater.State.Downloading
             val frac = d.percent
-            if (frac != null) {
-                LinearProgressIndicator(
-                    progress = { frac / 100f },
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
-                    color = scheme.primary,
-                    trackColor = scheme.surfaceContainerHigh,
-                )
-                Text(
-                    stringResource(R.string.updater_bytes, mb(d.doneBytes), mb(d.totalBytes)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.onSurfaceVariant,
-                )
-            } else {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
-                    color = scheme.primary,
-                    trackColor = scheme.surfaceContainerHigh,
-                )
-                Text(
-                    mb(d.doneBytes),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.onSurfaceVariant,
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                WavyRing(
+                    progress = frac?.let { it / 100f },
+                    modifier = Modifier.size(54.dp),
+                    color = scheme.onSurface,
+                    track = scheme.surfaceContainerHigh,
+                    stroke = 3.dp,
+                ) {
+                    Text(
+                        if (frac != null) "$frac%" else "…",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurface,
+                    )
+                }
+                Column {
+                    Text(
+                        if (frac != null) stringResource(R.string.updater_bytes, mb(d.doneBytes), mb(d.totalBytes)) else mb(d.doneBytes),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    if (frac == null) {
+                        Text(
+                            stringResource(R.string.updater_size_unknown),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.outline,
+                        )
+                    }
+                }
             }
+
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(

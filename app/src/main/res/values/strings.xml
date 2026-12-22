@@ -235,4 +235,5 @@
     <string name="updater_channel">App updates</string>
     <string name="updater_notif_title">Update ready</string>
     <string name="updater_notif_body">Version %1$s is downloaded. Open the app to install it.</string>
+    <string name="updater_size_unknown">Size unknown, counting what arrives</string>
 </resources>

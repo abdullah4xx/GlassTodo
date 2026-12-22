@@ -223,10 +223,13 @@ fun SignInScreen(onSignedIn: () -> Unit) {
             shape = MaterialTheme.shapes.large,
         ) {
             if (busy) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
+                // مفيش تقدم نعدّه هنا (طلب واحد)، فالموجة بتبقى رفيعة وماشية
+                WavyRing(
+                    progress = null,
+                    modifier = Modifier.size(20.dp),
                     color = scheme.onPrimary,
+                    track = scheme.onPrimary.copy(alpha = 0.25f),
+                    stroke = 2.dp,
                 )
             } else {
                 Text(stringResource(R.string.sign_in_action))

@@ -218,4 +218,5 @@
     <string name="updater_channel">تحديثات التطبيق</string>
     <string name="updater_notif_title">تحديث جاهز</string>
     <string name="updater_notif_body">الإصدار %1$s نزل. افتح التطبيق وتثبّته.</string>
+    <string name="updater_size_unknown">الحجم مش معروف، بنعد اللي بينزل</string>
 </resources>

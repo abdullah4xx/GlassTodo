@@ -378,13 +378,13 @@ fun SyncBar(st: SyncStatus, now: Long, onRetry: () -> Unit, onSetup: () -> Unit)
                 style = MaterialTheme.typography.labelSmall, color = scheme.outline,
             )
             // شريط رفيع بيتحرك بعدد الخطوات الحقيقية، مش سبينر بيلف على الفاضي
-            val frac = st.fraction
-            if (st.syncing && frac != null) {
-                LinearProgressIndicator(
-                    progress = { frac },
-                    modifier = Modifier.fillMaxWidth(0.4f).height(3.dp).clip(RoundedCornerShape(50)),
-                    color = scheme.outline,
-                    trackColor = scheme.surfaceContainerHigh,
+            // موجة بتتحرك بعدد الخطوات الحقيقية، وموجة رفيعة ماشية لما النسبة مش معروفة
+            if (st.syncing) {
+                WavyLine(
+                    progress = st.fraction,
+                    modifier = Modifier.fillMaxWidth(0.42f),
+                    color = scheme.onSurfaceVariant,
+                    track = scheme.surfaceContainerHigh,
                 )
             }
         }
