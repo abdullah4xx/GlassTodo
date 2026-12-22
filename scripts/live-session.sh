@@ -184,7 +184,9 @@ install_live_apk() { # $1 = commit sha holding the new APK
             sleep 2
             adb shell am start -W -n "$LAUNCH" >/dev/null 2>&1 || true
             sleep 2
-            if adb shell dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*$PKG"; then
+            # The app's own permission dialog can hold focus, so "is it focused" is
+            # the wrong question; "is its process alive" is the right one.
+            if [ -n "$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')" ]; then
                 say "installed and relaunched (attempt $i)"
                 NOTE="installed a new build $(date -u +%H:%M:%SZ)"
                 break
