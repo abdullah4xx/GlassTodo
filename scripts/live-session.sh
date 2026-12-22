@@ -234,3 +234,5 @@ REMAINING=0
 publish "$(state ended)"
 kill "$TUNNEL_PID" "$STREAMER_PID" 2>/dev/null || true
 say "done"
+
+# touched 13:12:15 to exercise the live reinstall loop
