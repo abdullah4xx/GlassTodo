@@ -556,6 +556,29 @@ avatar_test() {
   menu_tap "Profile" "Open menu" "Close menu"
   sleep 4
   shot shot-avatar-2-profile.png
+  # وضع القراءة: بنتأكد إن اللي على السيرفر وصل للتطبيق، من غير ما نرفع حاجة
+  # (الرفع هنا كان هيمسح الصورة اللي الويب حطها، والاختبار بيبقى بلا معنى)
+  if [ "$(cat scripts/avatar-mode 2>/dev/null | tr -d '[:space:]')" = "read" ]; then
+    say "avatar: read mode — not uploading"
+    # بنستنى لحد ما الشاشة تهدى: بنصوّر مرتين ونقارن البايتات، ولو اختلفوا نعيد
+    local prev="" cur="" tries=0 settled="no"
+    while [ $tries -lt 8 ]; do
+      sleep 3
+      shot avatar-settle-$tries.png >/dev/null 2>&1 || true
+      cur=$(md5sum "$OUT/avatar-settle-$tries.png" 2>/dev/null | cut -d' ' -f1)
+      if [ -n "$prev" ] && [ "$cur" = "$prev" ]; then settled="yes at try $tries"; break; fi
+      prev="$cur"; tries=$((tries+1))
+    done
+    say "avatar: screen settled = $settled"
+    shot shot-avatar-read.png
+    local code bytes stamp
+    code=$(curl -s -D /tmp/gt-avatar-h.txt -o /tmp/gt-avatar-check.bin -w '%{http_code}' -H "Authorization: Bearer $GT_DEMO_TOKEN" "$BASE/profile/avatar")
+    bytes=$(stat -c%s /tmp/gt-avatar-check.bin 2>/dev/null || echo 0)
+    stamp=$(grep -i '^x-gt-avatar-updated' /tmp/gt-avatar-h.txt | tr -d '\r' | awk '{print $2}')
+    say "avatar: server GET /profile/avatar -> $code, $bytes bytes, updated=$stamp"
+    say "avatar: ==== done ===="
+    return 0
+  fi
   tap text "Add photo" || tap text "Change photo" || say "avatar: no photo button"
   sleep 5
   # أول صورة في الـ picker: بنلاقيها بالوصف، ولو مش موجودة بناخد أول خانة في الشبكة
