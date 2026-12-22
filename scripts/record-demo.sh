@@ -377,15 +377,16 @@ set_lang ar
 launch >/dev/null 2>&1 || say "WARN: relaunch in Arabic failed"
 sleep 5
 shot shot-ar-home.png
-adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
+# بالإحداثيات كانت بتضيع؛ بنفتح القائمة باسمها وبعدين ندوس العنصر بنصه
+tap content-desc "افتح القائمة" || tap content-desc "Open menu" || true
 sleep 3
-adb shell input tap $FAB_PERSON >/dev/null 2>&1 || true
-sleep 4
+tap text "حسابي" || true
+sleep 5
 shot shot-ar-profile.png
-adb shell input tap $FAB_CENTER >/dev/null 2>&1 || true
+tap content-desc "افتح القائمة" || tap content-desc "Open menu" || true
 sleep 3
-adb shell input tap $FAB_PLUS >/dev/null 2>&1 || true
-sleep 4
+tap text "مهمة جديدة" || true
+sleep 5
 shot shot-ar-composer.png
 close_ime
 adb shell input keyevent 4 >/dev/null 2>&1 || true
