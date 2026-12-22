@@ -55,6 +55,13 @@ PY
     <string name="user">demo.noor</string>
 </map>
 XML
+  # الاسم في التحية: مش اسمه في اللقطات، ولغة الواجهة من نفس الوسيط
+  local NAME
+  if [ "$SEED_LANG" = "ar" ]; then NAME="نور"; else NAME="Noor"; fi
+  printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n    <string name="lang">%s</string>\n    <string name="name">%s</string>\n</map>\n' "$SEED_LANG" "$NAME" > /tmp/profile_prefs.xml
+  adb push /tmp/profile_prefs.xml /data/local/tmp/profile_prefs.xml >/dev/null 2>&1
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/profile_prefs.xml shared_prefs/profile_prefs.xml'" >/dev/null 2>&1 \
+    || say "WARN: seeding the display name failed"
   adb push /tmp/todo_prefs.xml /data/local/tmp/todo_prefs.xml >/dev/null
   adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/todo_prefs.xml shared_prefs/todo_prefs.xml'" \
     || say "WARN: seeding the task list failed"

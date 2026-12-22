@@ -30,10 +30,13 @@ class WidgetPreviewActivity : ComponentActivity() {
             val mgr = AppWidgetManager.getInstance(this)
             val h = AppWidgetHost(this, HOST_ID)
             host = h
+            // من غير startListening الـ RemoteViewsAdapter بتاع القايمة ما بيربطش
+            runCatching { h.startListening() }
             val id = h.allocateAppWidgetId()
             val info = mgr.installedProviders.firstOrNull { it.provider.packageName == packageName }
             val view: AppWidgetHostView = if (info != null) h.createView(this, id, info) else AppWidgetHostView(this)
             view.updateAppWidget(TodoWidgetProvider.build(this))
+            Log.i("GlassTodoWidget", "widget preview providers=" + mgr.installedProviders.size)
             root.addView(view, FrameLayout.LayoutParams(dp(W_DP), dp(H_DP), Gravity.CENTER))
             Log.i("GlassTodoWidget", "widget preview bind=host view info=" + (info != null) + " id=" + id)
         }.onFailure { Log.e("GlassTodoWidget", "widget preview failed", it) }

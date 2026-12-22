@@ -185,9 +185,12 @@ trap cleanup_stub EXIT
 # نقدر نختبره: نفس الـ activity اللي الـ PendingIntent بيفتحها، وبنشوف اللوج.
 # الودجت كامل: التطبيق بيستضيف ودجته هو، فالصورة بتطلع من غير لانشر ومن غير قص
 widget_preview_shot() {
+  adb logcat -c >/dev/null 2>&1 || true
   adb shell am start -W -a com.abdullah.glasstodo.WIDGET_PREVIEW -n $PKG/.IconWidgetPreview >/dev/null 2>&1 || say "widget preview: activity did not start"
-  sleep 5
+  sleep 8
   shot shot-widget-preview.png
+  # السطر اللي التطبيق نفسه بيكتبه: بيقول استضاف الودجت ولا لأ وليه
+  adb logcat -d -s GlassTodoWidget:* 2>/dev/null | tr -d '\r' | tail -12 | while read -r line; do say "  widget-log: $line"; done
   adb shell input keyevent 4 >/dev/null 2>&1 || true
   sleep 2
 }
@@ -380,7 +383,8 @@ shot shot-schedule-days.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
 
-tap text "All lists" || true
+# الشاشة اسمها في الهوم "View all" (والفان المرسوم ملوش عقد إتاحة، فالنص أوثق)
+tap text "View all" || tap text "All lists" || true
 sleep 3
 shot shot-lists.png
 tap text "Profile" || true
@@ -407,6 +411,12 @@ seed ar || say "WARN: arabic seed failed"
 launch >/dev/null 2>&1 || say "WARN: relaunch in Arabic failed"
 sleep 5
 shot shot-ar-home.png
+# كل القوائم بالعربي: نفس زرار "اعرض" اللي في الهوم
+tap text "اعرض" || true
+sleep 3
+shot shot-ar-lists.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
 # بالإحداثيات كانت بتضيع؛ بنفتح القائمة باسمها وبعدين ندوس العنصر بنصه
 # البروفايل: على مقاس تابلت فيه ريل بأسماء حقيقية، فبنوصله بنصه مش بإحداثيات فان مرسوم
 adb shell wm size 2560x1600 >/dev/null 2>&1
