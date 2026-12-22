@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +48,13 @@ fun TodoComposerSheet(
 
     fun save() { if (text.isNotBlank()) onSave(text.trim(), "", tag, date.toString(), time) }
 
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    // الكراش اللي كان بيقفل التطبيق لما يتفتح من الودجت:
+    // الشيت بيتبني بأنيميشن، والـ FocusRequester مش متوصّل بأول فريم،
+    // فطلب الفوكس فورًا بيرمي IllegalStateException. بنستنى فريم ونحمي الطلب.
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { focus.requestFocus() }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
