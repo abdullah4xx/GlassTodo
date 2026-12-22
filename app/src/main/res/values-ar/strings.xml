@@ -18,7 +18,7 @@
     <string name="home_show">اعرض</string>
     <string name="home_hide">اخفي</string>
     <string name="home_search">دوّر على مهمة</string>
-    <string name="home_due_now">معادها جه</string>
+    <string name="home_due_now">وقتها جِه</string>
     <string name="home_done_action">تم</string>
     <string name="home_dismiss">إخفاء</string>
     <string name="home_sync_failed">المزامنة فشلت</string>

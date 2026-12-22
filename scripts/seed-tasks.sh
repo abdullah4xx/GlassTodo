@@ -27,7 +27,7 @@ items = [
  dict(id="d2", text="اشتري لبن وعيش", done=False, updatedAt=now-4000, deleted=False,
       createdAt=now-4000, dueDate=today, tag="groceries", emoji="\U0001F95B", time=None, durationMin=None, repeat=None),
  dict(id="d3", text="Push the GlassTodo release", done=False, updatedAt=now-3000, deleted=False,
-      createdAt=now-3000, dueDate=today, tag="work", emoji="\U0001F4E6", time=late, durationMin=30, repeat=None),
+      createdAt=now-3000, dueDate=today, tag="work", emoji="\U0001F4E6", time=soon, durationMin=30, repeat=None),
  dict(id="d4", text="Read the Compose docs", done=False, updatedAt=now-2000, deleted=False,
       createdAt=now-2000, dueDate=today, tag="personal", emoji="\U0001F4DA", time=None, durationMin=None, repeat="dow:1,3,5"),
  dict(id="d5", text="Review the sync errors", done=True, updatedAt=now-1000, deleted=False,
