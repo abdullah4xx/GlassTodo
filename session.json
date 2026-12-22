@@ -1,10 +1,10 @@
 {
-  "status": "ended",
+  "status": "starting",
   "udid": "emulator-5554",
-  "heartbeat": "2026-12-22T12:55:54Z",
-  "expires_at": "2026-12-22T12:55:54Z",
-  "remaining_s": 0,
-  "build": "",
+  "heartbeat": "2026-12-22T13:00:53Z",
+  "expires_at": "2026-12-22T14:00:53Z",
+  "remaining_s": 3600,
+  "build": "9509724",
   "tunnel": "",
-  "note": "the run finished"
+  "note": ""
 }
