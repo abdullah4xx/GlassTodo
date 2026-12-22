@@ -467,18 +467,19 @@ fingerprint_test() {
   # 2) تسجيل بصمة على الإموليتور
   say "fp: step 2 — enrolling a fingerprint"
   adb emu help 2>&1 | tr -d '\r' | grep -i finger | while read -r l; do say "  emu: $l"; done
-  adb shell locksettings set-pin 1111 >/dev/null 2>&1 || say "fp: set-pin failed"
-  adb shell am start -a android.settings.SECURITY_SETTINGS >/dev/null 2>&1 || true
-  sleep 5
-  tap text "Device unlock" || tap text "Device unlock & security" || true
-  sleep 3
-  tap text "Fingerprint" || tap text "Fingerprint Unlock" || true
-  sleep 4
+  # قفل شاشة الأول: من غيره مفيش بصمة أصلاً. cmd lock_settings هو الأمر الحالي
+  say "fp: set-pin -> $(adb shell cmd lock_settings set-pin 1111 2>&1 | tr -d '\r')"
+  sleep 2
+  say "fp: secure = $(adb shell cmd lock_settings verify --old 1111 2>&1 | tr -d '\r')"
+  adb shell am start -a android.settings.FINGERPRINT_ENROLL >/dev/null 2>&1 || say "fp: enroll intent failed"
+  sleep 6
+  shot shot-fp-2a-enroll.png
+  # ممكن يطلب تأكيد الـ PIN قبل الإضافة
   adb shell input text "1111" >/dev/null 2>&1 || true
   sleep 1
   tap text "Continue" || tap text "Next" || tap text "OK" || true
   sleep 3
-  tap text "I agree" || tap text "Agree" || true
+  tap text "Add fingerprint" || tap text "Add" || true
   sleep 3
   local i
   for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
@@ -486,10 +487,11 @@ fingerprint_test() {
     sleep 2
   done
   say "fp: fingerprints now = $(adb shell dumpsys fingerprint 2>/dev/null | grep -ci 'enrolled' || echo 0)"
-  shot shot-fp-2-enrolled.png
+  shot shot-fp-2b-enrolled.png
   tap text "Done" || tap text "I'm done" || true
   sleep 2
   adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 1
 
   # 3) القفل: لازم بصمة
   say "fp: step 3 — seal with a fingerprint"
