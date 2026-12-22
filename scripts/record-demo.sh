@@ -620,6 +620,12 @@ seed ar || say "WARN: arabic seed failed"
 launch >/dev/null 2>&1 || say "WARN: relaunch in Arabic failed"
 sleep 5
 shot shot-ar-home.png
+# الفان العربي كامل الشاشة، من نفس الشاشة اللي فوق: بيستخدمه في صفحة الموقع
+tap content-desc "افتح القائمة" || tap content-desc "Open menu" || say "ar fan: menu did not open"
+sleep 6
+shot shot-ar-fan.png
+tap content-desc "اقفل القائمة" || tap content-desc "Close menu" || true
+sleep 3
 # كل القوائم: عنصر القايمة في الفان المرسوم (ملوش عقد إتاحة، فبالإحداثيات المقاسة
 # من لقطة الفان 719x1598 × 1.502 = 1080x2400)
 menu_tap "كل القوايم" "افتح القائمة" "اقفل القائمة"
