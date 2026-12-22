@@ -103,6 +103,9 @@ say "installing $APK"
 adb install -r -d "$APK" || say "install of the initial APK failed; the app may already be on the device"
 adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || say "launch failed"
 adb shell settings put global stay_on_while_plugged_in 3 >/dev/null 2>&1 || true
+# Grant what the app asks for at first run, so a system dialog never sits over the
+# screen he is trying to use.
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 
 # ---------------------------------------------------------------- the streamer
 say "fetching the streamer"
@@ -182,8 +185,9 @@ install_live_apk() { # $1 = commit sha holding the new APK
         local i
         for i in 1 2 3 4 5; do
             sleep 2
+            adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
             adb shell am start -W -n "$LAUNCH" >/dev/null 2>&1 || true
-            sleep 2
+            sleep 4
             # The app's own permission dialog can hold focus, so "is it focused" is
             # the wrong question; "is its process alive" is the right one.
             if [ -n "$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')" ]; then
