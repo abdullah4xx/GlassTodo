@@ -1,0 +1,87 @@
+name: Live session
+
+# Boots one Android emulator on demand, streams it to the web page, and keeps it
+# alive until the session time is up or the run is cancelled. Nothing runs between
+# sessions. Started by hand from the Actions tab, which is what the page's
+# "Start a session" button opens.
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: How long the session may run, in minutes (max 330)
+        required: false
+        default: "60"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-session
+  cancel-in-progress: false
+
+jobs:
+  session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GLASSTODO_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/glasstodo-release.jks"
+          if [ ! -s "$RUNNER_TEMP/glasstodo-release.jks" ]; then
+            echo "::error::GLASSTODO_KEYSTORE_BASE64 is empty or did not decode; refusing to run a session without the release key"
+            exit 1
+          fi
+
+      # The live APK must carry the release signature: a reinstall with the same key
+      # upgrades in place, so his tasks and settings survive every rebuild. A debug
+      # build would force an uninstall and wipe the app between changes.
+      - name: Build the live APK (release signed)
+        env:
+          GLASSTODO_KEYSTORE: ${{ runner.temp }}/glasstodo-release.jks
+          GLASSTODO_KEYSTORE_PASSWORD: ${{ secrets.GLASSTODO_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ./gradlew assembleRelease --no-daemon
+          APK=$(find app/build/outputs/apk/release -name '*.apk' -type f | head -n 1)
+          cp "$APK" "$RUNNER_TEMP/GlassTodo-live.apk"
+          ls -l "$RUNNER_TEMP/GlassTodo-live.apk"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the live session
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SESSION_MINUTES: ${{ inputs.minutes }}
+          LIVE_APK: ${{ runner.temp }}/GlassTodo-live.apk
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/live-session.sh
+
+      - name: Mark the session ended
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/live-session.sh --mark-ended
