@@ -28,6 +28,22 @@ cp "$(dirname "$0")/live-control.js" "$OUT/scripts-control.js" 2>/dev/null || tr
 T0=$(date +%s)
 say() { echo "[live +$(( $(date +%s) - T0 ))s] $*"; }
 
+# The AOSP launcher (Quickstep) ANRs on this image under a software GPU and puts
+# its "isn't responding" dialog straight over the app. Nothing in a session needs
+# it while the app is up, so it is stopped; the rail's home button starts it again
+# if he asks for it. A background-ANR dialog is suppressed as well, so the one case
+# that could still surface cannot.
+quiet_launcher() {
+    local home
+    home=$(adb shell cmd package resolve-activity --brief \
+        -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null \
+        | tail -n 1 | cut -d/ -f1 | tr -d '\r')
+    adb shell settings put global anr_show_background 0 >/dev/null 2>&1 || true
+    [ -n "$home" ] || return 0
+    adb shell am force-stop "$home" >/dev/null 2>&1 || true
+    say "launcher $home stopped"
+}
+
 api() {
     curl -sS -H "Authorization: Bearer ${GH_TOKEN:-}" \
         -H "Accept: application/vnd.github+json" "$@"
@@ -130,6 +146,7 @@ adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || true
 sleep 3
 say "system bars set, app relaunched"
+quiet_launcher
 
 # adb cannot type non-ASCII and Android 15 blocks a background process from writing
 # the clipboard, so Arabic rides a 17 KB helper IME that takes text over a
@@ -271,6 +288,7 @@ install_live_apk() { # $1 = commit sha holding the new APK
             # The app's own permission dialog can hold focus, so "is it focused" is
             # the wrong question; "is its process alive" is the right one.
             if [ -n "$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')" ]; then
+                quiet_launcher
                 say "installed and relaunched (attempt $i)"
                 NOTE="installed a new build $(date -u +%H:%M:%SZ)"
                 break
