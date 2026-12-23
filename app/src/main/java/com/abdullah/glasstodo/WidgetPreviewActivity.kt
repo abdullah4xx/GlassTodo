@@ -44,7 +44,11 @@ class WidgetPreviewActivity : ComponentActivity() {
         runCatching {
             val frame = TodoWidgetProvider.build(this, wDp)
             val widget = frame.apply(this, root)
-            val items = TodoStore.load(this)
+            val grace = WidgetDone.recent(this)
+            val open = TodoStore.load(this).filter { !it.done || grace.contains(it.id) }
+            val todayStr = java.time.LocalDate.now().toString()
+            val (dueToday, rest) = open.partition { it.dueDate == todayStr }
+            val items = dueToday + rest
             val palette = paletteOf(TodoStore.theme(this))
             // بنقيس الودجت بالمقاس اللي اللانشر بيديه لـ ٤×٢ (مش الحد الأدنى المعلن)
             // وبنسيب القايمة تاخد اللي فاضل، فعدد الصفوف بيطلع من المساحة نفسها
@@ -63,7 +67,7 @@ class WidgetPreviewActivity : ComponentActivity() {
                 val fit = (avail / dp(ROW_DP)).coerceAtLeast(1)
                 val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                 items.take(fit).forEachIndexed { i, t ->
-                    val row = widgetRow(this, t, palette, i == 0, compact = small).apply(this, column)
+                    val row = widgetRow(this, t, palette, i == 0, compact = small, today = t.dueDate == todayStr).apply(this, column)
                     column.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ROW_DP)))
                 }
                 rows = items.take(fit).size

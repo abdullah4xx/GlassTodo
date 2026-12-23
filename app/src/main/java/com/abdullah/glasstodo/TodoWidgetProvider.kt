@@ -56,7 +56,12 @@ class TodoWidgetProvider : AppWidgetProvider() {
             // المهام المفتوحة، ومعاها اللي اتعلّمت خلصت من الودجت في الدقيقتين الأخيرتين
             // (عشان العلامة تبان)، وبعد الدقيقتين بتختفي من هنا وبتفضل خلصت في التطبيق
             val grace = WidgetDone.recent(c)
-            val items = TodoStore.load(c).filter { !it.done || grace.contains(it.id) }
+            val open = TodoStore.load(c).filter { !it.done || grace.contains(it.id) }
+            // مهام النهاردة فوق الأول، والباقي بترتيبه العادي. اللي مش خلص واللي خلص
+            // من الودجت في الدقيقتين بيتعاملوا بنفس القاعدة.
+            val today = java.time.LocalDate.now().toString()
+            val (dueToday, rest) = open.partition { it.dueDate == today }
+            val items = dueToday + rest
             val p = paletteOf(TodoStore.theme(c))
             val rv = RemoteViews(c.packageName, R.layout.widget_todo)
 
