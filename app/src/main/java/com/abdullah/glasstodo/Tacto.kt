@@ -152,12 +152,12 @@ fun GtMark(s: Dp, modifier: Modifier = Modifier) {
             drawPath(path, color)
         }
         // نفس هندسة ic_gt_fg.xml بالظبط، فالشعار واحد في الاثنين
-        poly(Color(0xFFECECEC), 24.02f to 29.49f, 56.84f to 29.49f, 56.84f to 40.23f, 46.09f to 40.23f,
-            46.09f to 71.88f, 34.96f to 71.88f, 34.96f to 40.23f, 24.02f to 40.23f)
-        poly(Color(0xFFA8A8A8), 59.38f to 29.49f, 75.98f to 29.49f, 75.98f to 46.09f, 67.58f to 46.09f,
-            67.58f to 40.63f, 59.38f to 40.63f)
-        poly(Color(0xFF5F5F5F), 67.58f to 52.54f, 75.98f to 52.54f, 75.98f to 71.88f, 59.38f to 71.88f,
-            59.38f to 62.11f, 67.58f to 62.11f)
+        poly(Color(0xFFECECEC), 27.17f to 31.90f, 56.02f to 31.90f, 56.02f to 41.35f, 46.52f to 41.35f,
+            46.52f to 69.22f, 36.71f to 69.22f, 36.71f to 41.35f, 27.17f to 41.35f)
+        poly(Color(0xFFA8A8A8), 58.25f to 31.90f, 72.86f to 31.90f, 72.86f to 46.52f, 65.66f to 46.52f,
+            65.66f to 41.69f, 58.25f to 41.69f)
+        poly(Color(0xFF5F5F5F), 65.66f to 52.23f, 72.86f to 52.23f, 72.86f to 69.22f, 58.25f to 69.22f,
+            58.25f to 60.65f, 65.66f to 60.65f)
     }
 }
 

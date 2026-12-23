@@ -2,14 +2,15 @@
 <!--
   شعار Tend: نفس هندسة الشعار القديم (شرائط مستطيلة، نفس التدرج الرمادي)
   بس متعاد ترتيبها على شكل T — زي ما صاحب التطبيق رسمها بنفسه.
-  الإحداثيات على شبكة 100، والعلامة جوّه المنطقة الآمنة للأيقونة التكيفية.
+  الإحداثيات على شبكة 100، والعلامة متصغّرة 12% حوالين المركز علشان
+  الماسك الدائري في اللانشر ما يقصّش طرف البلوكات.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
-    <path android:fillColor="#ECECEC" android:pathData="M24.02,29.49 H56.84 V40.23 H46.09 V71.88 H34.96 V40.23 H24.02 Z" />
-    <path android:fillColor="#A8A8A8" android:pathData="M59.38,29.49 H75.98 V46.09 H67.58 V40.63 H59.38 Z" />
-    <path android:fillColor="#5F5F5F" android:pathData="M67.58,52.54 H75.98 V71.88 H59.38 V62.11 H67.58 Z" />
+    <path android:fillColor="#ECECEC" android:pathData="M27.17,31.90 H56.02 V41.35 H46.52 V69.22 H36.71 V41.35 H27.17 Z" />
+    <path android:fillColor="#A8A8A8" android:pathData="M58.25,31.90 H72.86 V46.52 H65.66 V41.69 H58.25 Z" />
+    <path android:fillColor="#5F5F5F" android:pathData="M65.66,52.23 H72.86 V69.22 H58.25 V60.65 H65.66 Z" />
 </vector>

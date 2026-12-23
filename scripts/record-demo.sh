@@ -546,12 +546,15 @@ brand_proof() {
   shot shot-brand-drawer.png
   tap text "Tend" || say "brand: Tend not found in the drawer"
   sleep 1
-  # شاشة البداية: بنصوّر بعد نص ثانية من الفتح
+  # شاشة البداية: الشعار بيطلع بأنيميشن في أول ثانية، فبناخد كذا لقطة ورا بعض
+  # ونحتفظ بكل اللقطات؛ واحدة منهم لازم تكون واخدة الشعار
   adb shell am force-stop $PKG >/dev/null 2>&1 || true
   sleep 1
   adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || true
-  sleep 1
-  shot shot-brand-splash.png
+  for i in 1 2 3; do
+    sleep 0.7
+    shot shot-brand-splash-$i.png
+  done
   sleep 4
 }
 
