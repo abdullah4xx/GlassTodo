@@ -80,6 +80,9 @@ object TodoRepository {
     const val DEFAULT_BASE = "https://glasstodo.abdullah684u.workers.dev"
 
     private const val SYNC_PREFS = "sync_prefs"
+    // نفس مهل التحديث: 30 للاتصال و45 للقراءة
+    private const val CONNECT_TIMEOUT_MS = 30_000
+    private const val READ_TIMEOUT_MS = 45_000
     var status by mutableStateOf(SyncStatus())
         private set
 
@@ -458,13 +461,37 @@ object TodoRepository {
         endDate = r.endDate ?: l.endDate,
     )
 
+    /**
+     * نداء واحد للسيرفر، بمهلة أطول ومحاولة تانية.
+     *
+     * 10 ثواني كانت قليلة: نفس المهلة اللي خلت فحص التحديث يقع على شبكته،
+     * والمزامنة بتمشي على نفس الشبكة. 30 للاتصال و45 للقراءة، ومحاولة تانية
+     * لو اللي فشل كان مهلة مش رفض من السيرفر.
+     */
     private fun request(base: String, tk: String, method: String, path: String, body: String?): Resp {
+        var last: Throwable? = null
+        for (attempt in 1..2) {
+            try {
+                return requestOnce(base, tk, method, path, body)
+            } catch (e: Throwable) {
+                last = e
+                val retriable = e is java.net.SocketTimeoutException ||
+                    e is java.net.ConnectException ||
+                    e is java.net.UnknownHostException
+                if (!retriable || attempt == 2) throw e
+                runCatching { Thread.sleep(1_000L) }
+            }
+        }
+        throw last ?: java.io.IOException("request failed")
+    }
+
+    private fun requestOnce(base: String, tk: String, method: String, path: String, body: String?): Resp {
         val url = base.trimEnd('/') + path
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = method
-            conn.connectTimeout = 10_000
-            conn.readTimeout = 10_000
+            conn.connectTimeout = CONNECT_TIMEOUT_MS
+            conn.readTimeout = READ_TIMEOUT_MS
             conn.setRequestProperty("Authorization", "Bearer " + tk)
             conn.setRequestProperty("Accept", "application/json")
             if (body != null) {

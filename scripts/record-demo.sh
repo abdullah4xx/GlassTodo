@@ -18,7 +18,7 @@ PKG=com.abdullah.glasstodo
 LAUNCH=$PKG/.IconGt
 APK=${APK:-app/build/outputs/apk/debug/GlassTodo-debug.apk}
 # النسخة المنشورة اللي إثبات التحديث بيبدأ منها (اللي قبل الجديدة)
-UPDATE_FROM_URL=${UPDATE_FROM_URL:-https://github.com/abdullah4xx/GlassTodo/releases/download/v1.9.13/GlassTodo-v1.9.13.apk}
+UPDATE_FROM_URL=${UPDATE_FROM_URL:-https://github.com/abdullah4xx/GlassTodo/releases/download/v1.9.14/GlassTodo-v1.9.14.apk}
 OUT=${OUT:-demo-out}
 mkdir -p "$OUT"
 [ -f "$APK" ] || APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
