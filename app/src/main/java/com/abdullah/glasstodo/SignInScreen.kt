@@ -250,25 +250,8 @@ fun SignInScreen(onSignedIn: () -> Unit) {
 
         // التحديث مش محتاج حساب: لو فيه نسخة نزلت ومستنية، بنقولها هنا فوق شاشة الدخول.
         // من غير ما نمنع الدخول ولا نغطي الزرار - اللي عايز يدخل الأول يدخل عادي.
-        val readyUpdate = remember { Updater.downloadedVersion(ctx) }
-        if (readyUpdate != null) {
-            Spacer(Modifier.height(20.dp))
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerHigh).padding(14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    stringResource(R.string.update_prompt_line, readyUpdate),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(8.dp))
-                Button(onClick = { Updater.install(ctx, readyUpdate) }) {
-                    Text(stringResource(R.string.update_install))
-                }
-            }
-        }
+        Spacer(Modifier.height(20.dp))
+        UpdatePromptOnGate()
 
         Spacer(Modifier.height(28.dp))
         TextButton(

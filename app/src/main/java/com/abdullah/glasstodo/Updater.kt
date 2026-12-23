@@ -10,6 +10,24 @@ import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import java.io.File
 import java.net.HttpURLConnection
@@ -370,6 +388,35 @@ object Updater {
         runCatching {
             nm.notify(NOTIFY_ID, n)
             p.edit().putString("notified", version).apply()
+        }
+    }
+}
+
+
+/**
+ * تنبيه التحديث على شاشات ما قبل الدخول (الترحيب والدخول).
+ * بيقرا الحالة اللي التطبيق نفسه بيتابعها، مش ملف على القرص مرة واحدة،
+ * علشان لو التحميل خلص والتطبيق مفتوح على شاشة الدخول التنبيه يظهر لوحده.
+ */
+@Composable
+fun UpdatePromptOnGate() {
+    val ctx = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    val ready = (Updater.state as? Updater.State.Ready)?.version ?: return
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(scheme.surfaceContainerHigh).padding(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            stringResource(R.string.update_prompt_line, ready),
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = { Updater.install(ctx.applicationContext, ready) }) {
+            Text(stringResource(R.string.update_install))
         }
     }
 }

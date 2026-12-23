@@ -556,9 +556,12 @@ update_proof() {
   shot shot-update-from-notification.png
   adb shell cmd statusbar collapse >/dev/null 2>&1 || true
   sleep 2
-  # ٣) التطبيق مفتوح والملف نازل وعنده زرار التثبيت
+  # ٣) التطبيق مفتوح: شاشة الترحيب الأولى مفيهاش زرار تثبيت في 1.9.9،
+  # فبنعدي منها لشاشة الدخول اللي عليها تنبيه التحديث، وبنسيب الشغل نفسه يتصوّر
   launch >/dev/null 2>&1 || true
   sleep 5
+  tap text "Sign in" || tap text "تسجيل الدخول" || say "update: welcome sign-in not found"
+  sleep 4
   shot shot-update-inapp.png
   # ٤) التثبيت من جوه التطبيق، وبعدين نسأل النظام عن النسخة المثبتة
   # السماح بالتثبيت من التطبيق نفسه، وإلا أول دوسة بتفتح شاشة الإعدادات بدل المثبّت

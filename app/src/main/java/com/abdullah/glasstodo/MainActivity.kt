@@ -221,6 +221,8 @@ class MainActivity : ComponentActivity() {
                     syncNow()
                     // الفحص نفسه بيتظبط من جوه (مرة كل 6 ساعات)، فالحلقة بتناديه وخلاص
                     Updater.maybeCheck(ctx.applicationContext)
+                    // لو الـ worker نزّل ملف بعد ما الشاشة اتفتحت، بنلمّ الحالة هنا
+                    Updater.adoptDownloaded(ctx.applicationContext)
                     delay(30_000)
                 }
             }
