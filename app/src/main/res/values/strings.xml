@@ -203,7 +203,7 @@
     <string name="signin_fp_unavailable">Fingerprint is busy or locked. Try again in a moment.</string>
     <string name="signin_fp_lockout">Too many attempts. Use the eye to show the password.</string>
     <string name="signin_fp_failed">Fingerprint did not match.</string>
-    <string name="sync_err_auth">Sign in again to sync</string>
+    <string name="sync_err_auth">Your sign-in expired, so sync is paused</string>
     <string name="sync_signin_again">Sign in again</string>
     <string name="sync_err_offline">No internet, so nothing synced.</string>
     <string name="sync_err_timeout">The server did not answer in time.</string>

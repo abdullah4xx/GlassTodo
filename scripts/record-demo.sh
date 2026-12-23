@@ -763,6 +763,37 @@ avatar_test() {
 # ---------------- Arabic: switch the language, then photograph ----------------
 # التبديل من الـ pref مباشرة: نقرات القائمة الدائرية مش مضمونة في الـ CI،
 # والـ pref هو نفس اللي بيحفظه زرار البروفايل، والتطبيق بيقراه قبل ما يبني الشاشة.
+# ---------------- سبب المزامنة والفعل ----------------
+# توكن بايت عمداً: السيرفر بيرد 401، والتطبيق بيصنّفها auth ويعرض السبب وفعل "ادخل تاني".
+sync_cause_proof() {
+  say "sync-cause: ==== start ===="
+  printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" \
+    '<map>' \
+    "    <string name=\"url\">https://glasstodo.abdullah684u.workers.dev</string>" \
+    "    <string name=\"token\">demo-not-a-real-token</string>" \
+    "    <string name=\"user\">demo-noor</string>" \
+    '</map>' > /tmp/sync_bad.xml
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  adb push /tmp/sync_bad.xml /data/local/tmp/sync_bad.xml >/dev/null 2>&1
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/sync_bad.xml shared_prefs/sync_prefs.xml'" >/dev/null 2>&1 \
+    || say "sync-cause: seeding the bad token failed"
+  say "sync-cause: seeded a bad token on purpose (expects 401)"
+  launch >/dev/null 2>&1 || say "sync-cause: the app did not start"
+  sleep 12
+  tap text "Retry" || tap text "جرب تاني" || say "sync-cause: no retry button (sync may already have failed)"
+  sleep 14
+  shot shot-sync-auth.png
+  if dump_ui ui-sync-auth.xml; then
+    grep -o 'text="[^"]*"' "$OUT/ui-sync-auth.xml" | sort -u | head -30 | while read -r l; do say "sync-cause: $l"; done
+    grep -q "Sign in again\|ادخل تاني" "$OUT/ui-sync-auth.xml" \
+      && say "sync-cause: the action is on screen" || say "sync-cause: the action is NOT on screen"
+  fi
+  tap text "Sign in again" || tap text "ادخل تاني" || say "sync-cause: the action did not take a tap"
+  sleep 8
+  shot shot-sync-auth-signin.png
+  say "sync-cause: ==== done ===="
+}
+
 set_lang() { # $1 = ar | en, $2 = الاسم اللي بيتكتب في البروفايل
   # بنكتب الملف هنا ونرفعه، بدل printf جوه run-as: الاقتباس المتداخل كان بيكتب
   # XML بايظ في بعض المرات، والاسم كان بيفضل قديم في لقطة والاسم الجديد في لقطة تانية.
@@ -960,3 +991,5 @@ quickadd_probe || say "quickadd: probe returned $?"
 
 brand_proof || say "brand: proof returned $?"
 update_proof || say "update: proof returned $?"
+
+sync_cause_proof || say "sync cause: proof returned $?"
