@@ -109,6 +109,7 @@ fun TodayCanvas(
         }
         TText(stringResource(R.string.canvas_pick), style = MaterialTheme.typography.labelMedium, color = scheme.outline)
     }
+    }
 }
 
 @Composable
