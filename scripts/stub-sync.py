@@ -10,6 +10,7 @@
 import json
 import os
 import sys
+import time
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -48,6 +49,17 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         p = self.path.split("?")[0].rstrip("/") or "/"
+        if p == "/admin/invites":
+            # بيانات وهمية للقطات بس: كود متستخدمش وكود اتستخدم
+            now = int(time.time() * 1000)
+            return self._json(200, {"invites": [
+                {"id": "inv_demo_1", "hint": "TD-7K3Q-****", "note": "", "maxUses": 1, "uses": 0,
+                 "usedBy": None, "usedAt": None, "createdAt": now - 3600000,
+                 "expiresAt": now + 30 * 86400000, "revokedAt": None},
+                {"id": "inv_demo_2", "hint": "TD-9WXD-****", "note": "", "maxUses": 1, "uses": 1,
+                 "usedBy": "u_demo", "usedAt": now - 7200000, "createdAt": now - 86400000,
+                 "expiresAt": now + 20 * 86400000, "revokedAt": None},
+            ], "count": 2})
         if p == "/health":
             return self._json(200, {"ok": True})
         if p == "/todos":
@@ -94,6 +106,11 @@ class H(BaseHTTPRequestHandler):
                     cur.update(t)
                     TASKS[t["id"]] = cur
             return self._json(200, {"ok": True})
+        if p == "/admin/invites":
+            now = int(time.time() * 1000)
+            return self._json(201, {"invites": [
+                {"id": "inv_demo_3", "code": "TD-HPC3-0N4E", "note": "", "expiresAt": now + 30 * 86400000}
+            ]})
         if p == "/auth/login":
             try:
                 b = json.loads(raw.decode("utf-8")) if raw else {}
@@ -115,6 +132,8 @@ class H(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         p = self.path.split("?")[0].rstrip("/") or "/"
+        if p.startswith("/admin/invites/"):
+            return self._json(200, {"ok": True})
         if p == "/profile/avatar":
             return self._send(204, b"")
         return self._json(200, {"ok": True})

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -209,6 +210,12 @@ fun ProfileTab(
                 Icon(Icons.Outlined.OpenInNew, null, tint = scheme.outline)
             }
         }
+        // الدعوات لصاحب الحساب بس، وده حكم السيرفر كمان مش إخفاء هنا وبس
+        item {
+            if (Invites.isOwner(ctx)) {
+                Panel(5, Icons.Outlined.ConfirmationNumber, stringResource(R.string.profile_invites)) { InvitesPanel() }
+            }
+        }
         item { Panel(3, Icons.Outlined.SystemUpdate, stringResource(R.string.profile_updates)) { UpdateSettings() } }
         item { Panel(4, Icons.Outlined.Notifications, stringResource(R.string.profile_reminders)) { ReminderHealthPanel() } }
         item {
@@ -262,6 +269,112 @@ fun CrashRow() {
             Text(stringResource(R.string.crash_dismiss), style = MaterialTheme.typography.labelMedium)
         }
     }
+}
+
+/** قسم الدعوات: كود جديد، وقائمة بالأكواد وشكلها وحالتها. */
+@Composable
+private fun InvitesPanel() {
+    val ctx = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    var rows by remember { mutableStateOf<List<Invites.Row>>(emptyList()) }
+    var fresh by remember { mutableStateOf<List<Invites.Fresh>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+
+    fun reload() {
+        Invites.list(ctx) { list, err ->
+            if (err != null) failed = true else { failed = false; rows = list ?: emptyList() }
+        }
+    }
+    LaunchedEffect(Unit) { reload() }
+
+    fun share(text: String) {
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, text)
+        }
+        runCatching {
+            ctx.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+    fun copy(text: String) {
+        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Tend invite", text))
+    }
+
+    Text(stringResource(R.string.invites_hint), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+
+    // الكود الجديد بيتعرض مرة واحدة بس، فالكارت ده عايش في الذاكرة ومش بيتحفظ
+    fresh.forEach { f ->
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(scheme.surfaceContainerHigh).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(R.string.invites_once), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            Text(f.code, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.invites_copy),
+                    Modifier.clip(RoundedCornerShape(50)).background(scheme.secondaryContainer).tapScale { copy(f.code) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer,
+                )
+                Text(
+                    stringResource(R.string.invites_share),
+                    Modifier.clip(RoundedCornerShape(50)).border(1.dp, scheme.outline, RoundedCornerShape(50))
+                        .tapScale { share(Invites.joinUrl(ctx, f.code)) }.padding(horizontal = 14.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+
+    Text(
+        if (busy) stringResource(R.string.invites_working) else stringResource(R.string.invites_new),
+        Modifier.clip(RoundedCornerShape(50)).background(scheme.surfaceContainerHigh)
+            .tapScale {
+                if (!busy) {
+                    busy = true
+                    Invites.create(ctx) { list, err ->
+                        busy = false
+                        if (err == null && list != null) { fresh = list; reload() } else failed = true
+                    }
+                }
+            }.padding(horizontal = 16.dp, vertical = 9.dp),
+        style = MaterialTheme.typography.labelLarge, color = scheme.onSurface,
+    )
+
+    if (failed) {
+        Text(stringResource(R.string.invites_failed), style = MaterialTheme.typography.labelSmall, color = GtColors.overdue)
+    } else if (rows.isEmpty()) {
+        Text(stringResource(R.string.invites_empty), style = MaterialTheme.typography.labelSmall, color = scheme.outline)
+    } else {
+        rows.forEach { r ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(r.hint, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
+                    Text(inviteState(r), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                }
+                if (r.open) {
+                    Text(
+                        stringResource(R.string.invites_revoke),
+                        Modifier.clip(RoundedCornerShape(50)).tapScale {
+                            Invites.revoke(ctx, r.id) { ok -> if (ok) reload() else failed = true }
+                        }.padding(horizontal = 10.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium, color = scheme.outline,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun inviteState(r: Invites.Row): String = when {
+    r.revokedAt != null -> stringResource(R.string.invites_revoked)
+    r.uses >= r.maxUses -> stringResource(R.string.invites_used)
+    r.expiresAt != null && r.expiresAt <= System.currentTimeMillis() -> stringResource(R.string.invites_expired)
+    else -> stringResource(R.string.invites_unused)
 }
 
 /** لوحة التحديث: الإصدار الحالي، آخر فحص، وزرار تثبيت لما يبقى فيه إصدار جديد جاهز. */

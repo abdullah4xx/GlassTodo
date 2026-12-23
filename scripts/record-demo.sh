@@ -771,6 +771,41 @@ avatar_test() {
 # ---------------- سطر الموقع في الإعدادات ----------------
 # بيفتح الموقع في المتصفح من نفس رابط المزامنة المحفوظ. بنصوّر السطر، وبندوس عليه
 # وبنشوف مين بقى في المقدمة: المتصفح ولا التطبيق.
+# ---------------- قسم الدعوات ----------------
+# الستب بيرد بأكواد وهمية، والتطبيق هو التطبيق الحقيقي: بنفتح القسم، وبنشوف
+# كود جديد بيتعرض مرة واحدة، وقائمة الأكواد اللي فاتت.
+invites_proof() {
+  say "invites: ==== start ===="
+  local base="http://10.0.2.2:$STUB_PORT"
+  printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" \
+    '<map>' \
+    "    <string name=\"url\">$base</string>" \
+    "    <string name=\"token\">gt_cccccccccccccccccccccccccccccccccccccccccccccccc</string>" \
+    "    <string name=\"user\">abdullah</string>" \
+    '</map>' > /tmp/sync_inv.xml
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  adb push /tmp/sync_inv.xml /data/local/tmp/sync_inv.xml >/dev/null 2>&1
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/sync_inv.xml shared_prefs/sync_prefs.xml'" >/dev/null 2>&1 \
+    || say "invites: seeding failed"
+  launch >/dev/null 2>&1 || say "invites: the app did not start"
+  sleep 8
+  menu_tap "Profile" "Open menu" "Close menu" || say "invites: the menu did not open"
+  sleep 4
+  tap text "Invite codes" || tap text "أكواد الدعوة" || say "invites: the panel row was not found"
+  sleep 4
+  shot shot-invites-list.png
+  if dump_ui ui-invites.xml; then
+    grep -o 'text="[^"]*"' "$OUT/ui-invites.xml" | sort -u | head -30 | while read -r l; do say "invites: $l"; done
+  fi
+  tap text "New code" || tap text "كود جديد" || say "invites: the new-code button was not found"
+  sleep 5
+  shot shot-invites-new.png
+  if dump_ui ui-invites-new.xml; then
+    grep -q "TD-" "$OUT/ui-invites-new.xml" && say "invites: a fresh code is on screen" || say "invites: no fresh code on screen"
+  fi
+  say "invites: ==== done ===="
+}
+
 site_row_proof() {
   say "site-row: ==== start ===="
   adb shell am force-stop $PKG >/dev/null 2>&1
@@ -1044,6 +1079,8 @@ quickadd_probe || say "quickadd: probe returned $?"
 
 brand_proof || say "brand: proof returned $?"
 update_proof || say "update: proof returned $?"
+
+invites_proof || say "invites: proof returned $?"
 
 site_row_proof || say "site row: proof returned $?"
 
