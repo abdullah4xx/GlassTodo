@@ -1078,7 +1078,6 @@ share_proof || say "share: proof returned $?"
 quickadd_probe || say "quickadd: probe returned $?"
 
 brand_proof || say "brand: proof returned $?"
-update_proof || say "update: proof returned $?"
 
 invites_proof || say "invites: proof returned $?"
 
@@ -1087,3 +1086,6 @@ site_row_proof || say "site row: proof returned $?"
 exchange_proof || say "exchange: proof returned $?"
 
 sync_cause_proof || say "sync cause: proof returned $?"
+
+# التحديث آخر حاجة: بيثبّت نسخة release مش debuggable، وبعدها run-as بيقف
+update_proof || say "update: proof returned $?"
