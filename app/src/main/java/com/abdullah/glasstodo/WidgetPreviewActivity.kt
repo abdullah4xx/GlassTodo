@@ -29,6 +29,16 @@ class WidgetPreviewActivity : ComponentActivity() {
         val root = FrameLayout(this).apply { setBackgroundColor(0xFF0A0A0B.toInt()) }
         // ٢×٢ بيتطلب من الـ intent: --ez small true، وإلا ٤×٢ زي الأول
         val small = intent?.getBooleanExtra("small", false) ?: false
+        // محاكاة دوسة على صف في اللانشر: نفس الـbroadcast اللي اللانشر بيبعته
+        // (fill-in intent + القالب). الـCI مش بيسيب الودجت يتحط على اللانشر،
+        // فالطريق ده هو أقرب حاجة للدوسة الحقيقية.
+        intent?.getStringExtra("tapId")?.let { id ->
+            sendBroadcast(
+                android.content.Intent(this, TaskActionReceiver::class.java)
+                    .setAction(TodoWidgetProvider.ACTION_TOGGLE)
+                    .putExtra("id", id)
+            )
+        }
         val wDp = if (small) W2_DP else W_DP
         val hDp = if (small) H2_DP else H_DP
         runCatching {

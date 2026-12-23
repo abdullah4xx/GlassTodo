@@ -528,6 +528,67 @@ quickadd_probe() {
   adb logcat -d -s GT_QUICKADD:* 2>/dev/null | tr -d '\r' | grep "GT_QUICKADD" | while read -r l; do say "  qa: $l"; done
 }
 
+# ---------------- الودجت: دوسة على مهمة، وزرار + ----------------
+# الدوسة بتتبعت بنفس الـbroadcast اللي اللانشر بيبعته (fill-in + القالب)، والـ+
+# بيتداس عليه بجد جوّه الودجت اللي التطبيق بيرسمه. الدقيقتين بنستناها بجد.
+widget_tap_proof() {
+  say "widget-tap: ==== start ===="
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  seed >/dev/null 2>&1 || say "widget-tap: seed failed"
+  local ID
+  ID=$(adb shell "run-as $PKG cat shared_prefs/todos.xml" 2>/dev/null | sed 's/&quot;/"/g' | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+  say "widget-tap: task id = ${ID:-NONE}"
+  [ -z "$ID" ] && { say "widget-tap: no task id, stopping"; return 0; }
+
+  adb shell am start -W -a com.abdullah.glasstodo.WIDGET_PREVIEW -n $PKG/.IconWidgetPreview >/dev/null 2>&1
+  sleep 7
+  shot shot-widget-before.png
+  adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+
+  # الدوسة على الصف
+  adb shell am start -W -a com.abdullah.glasstodo.WIDGET_PREVIEW -n $PKG/.IconWidgetPreview --es tapId "$ID" >/dev/null 2>&1
+  sleep 7
+  shot shot-widget-tick.png
+  local grace
+  grace=$(adb shell "run-as $PKG cat shared_prefs/widget_done.xml" 2>/dev/null | grep -c "$ID")
+  say "widget-tap: in the two-minute window = $grace"
+  if dump_ui ui-widget-tick.xml; then
+    grep -o 'text="[^"]*"' "$OUT/ui-widget-tick.xml" | sort -u | head -12 | while read -r l; do say "widget-tap: $l"; done
+  fi
+
+  # زرار + : بنلاقي مكانه من الـdump وبنضغط عليه
+  local xy
+  xy=$(grep -o 'text="+"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' "$OUT/ui-widget-tick.xml" 2>/dev/null | head -1 | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1 \2 \3 \4/')
+  if [ -n "$xy" ]; then
+    set -- $xy
+    say "widget-tap: tapping + at $(( ($1+$3)/2 )) $(( ($2+$4)/2 ))"
+    adb logcat -c >/dev/null 2>&1 || true
+    adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) >/dev/null 2>&1
+    sleep 7
+    shot shot-widget-plus.png
+    if adb logcat -d -s GlassTodoWidget:I 2>/dev/null | grep -q "compose requested from the widget"; then
+      say "widget-tap: the + opened the composer"
+    else
+      say "widget-tap: the + did NOT open the composer"
+    fi
+    adb shell input keyevent 4 >/dev/null 2>&1 || true
+  else
+    say "widget-tap: the + button was not found in the dump"
+  fi
+
+  # الدقيقتين: بنستنى بجد وبعدها الصف لازم يختفي من الودجت
+  say "widget-tap: waiting out the two minutes"
+  sleep 132
+  adb shell am start -W -a com.abdullah.glasstodo.WIDGET_PREVIEW -n $PKG/.IconWidgetPreview >/dev/null 2>&1
+  sleep 7
+  shot shot-widget-after.png
+  local left
+  left=$(adb shell "run-as $PKG cat shared_prefs/widget_done.xml" 2>/dev/null | grep -c "$ID")
+  say "widget-tap: still in the window after two minutes = $left"
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  say "widget-tap: ==== done ===="
+}
+
 brand_proof() {
   # الشعار الجديد زي ما هو على الجهاز: أيقونة في شاشة معلومات التطبيق، وأيقونة في الدرج، وشاشة البداية
   set_lang ar "نور"
@@ -1078,6 +1139,8 @@ share_proof || say "share: proof returned $?"
 quickadd_probe || say "quickadd: probe returned $?"
 
 brand_proof || say "brand: proof returned $?"
+
+widget_tap_proof || say "widget tap: proof returned $?"
 
 invites_proof || say "invites: proof returned $?"
 

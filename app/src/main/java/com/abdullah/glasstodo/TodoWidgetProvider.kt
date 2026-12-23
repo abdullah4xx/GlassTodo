@@ -53,7 +53,10 @@ class TodoWidgetProvider : AppWidgetProvider() {
         }
 
         fun build(c: Context, widthDp: Int = 250): RemoteViews {
-            val items = TodoStore.load(c)
+            // المهام المفتوحة، ومعاها اللي اتعلّمت خلصت من الودجت في الدقيقتين الأخيرتين
+            // (عشان العلامة تبان)، وبعد الدقيقتين بتختفي من هنا وبتفضل خلصت في التطبيق
+            val grace = WidgetDone.recent(c)
+            val items = TodoStore.load(c).filter { !it.done || grace.contains(it.id) }
             val p = paletteOf(TodoStore.theme(c))
             val rv = RemoteViews(c.packageName, R.layout.widget_todo)
 
@@ -84,13 +87,15 @@ class TodoWidgetProvider : AppWidgetProvider() {
             // بيفتح التطبيق نفسه وبيطلب منه يفتح الكومبوزر، مش activity شفافة لوحدها:
             // الشفافة من ودجت بتتقفل على بعض الأجهزة (ColorOS بالذات) وده اللي كان بيخلي
             // الزرار "يقف". الباب واحد، والنافذة نافذة التطبيق.
-            val composer = Intent(c, MainActivity::class.java)
-                .setAction(MainActivity.ACTION_COMPOSE)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            // الزرار بيدخل على التطبيق نفسه الأول (broadcast) والتطبيق هو اللي بيفتح
+            // الكومبوزر. الاتنين بيروحوا لنفس المكان، بس الـbroadcast بيمشي على كل اللانشرات:
+            // getActivity من ودجت كان بيقف على بعضها، ولما التطبيق بيبقى شغال في الخلفية
+            // كان بيرجع لنفس الشاشة من غير ما يفتح حاجة.
             rv.setOnClickPendingIntent(
                 R.id.plus,
-                PendingIntent.getActivity(
-                    c, 42, composer,
+                PendingIntent.getBroadcast(
+                    c, 42,
+                    Intent(c, TaskActionReceiver::class.java).setAction(TaskActionReceiver.ACTION_ADD),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
