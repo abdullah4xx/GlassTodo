@@ -187,6 +187,7 @@
     <string name="signin_fp_lockout">محاولات كتير. استخدم العين لإظهار كلمة السر.</string>
     <string name="signin_fp_failed">البصمة مش مطابقة.</string>
     <string name="sync_err_auth">ادخل تاني عشان المزامنة تشتغل</string>
+    <string name="sync_signin_again">ادخل تاني</string>
     <string name="sync_err_offline">مفيش إنترنت، فمفيش مزامنة.</string>
     <string name="sync_err_timeout">السيرفر ماردّش في الوقت.</string>
     <string name="sync_err_server">السيرفر فيه مشكلة.</string>

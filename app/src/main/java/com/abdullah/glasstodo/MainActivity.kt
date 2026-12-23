@@ -332,6 +332,7 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onRetry = { syncNow() },
                                     onSetup = { profileOpen = 1; tab = 3 },
+                                    onSignInAgain = { signedIn = false },
                                     onRefresh = ::refresh,
                                     onToggle = ::toggle,
                                     onDelete = ::delete,

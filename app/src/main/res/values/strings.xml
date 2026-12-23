@@ -204,6 +204,7 @@
     <string name="signin_fp_lockout">Too many attempts. Use the eye to show the password.</string>
     <string name="signin_fp_failed">Fingerprint did not match.</string>
     <string name="sync_err_auth">Sign in again to sync</string>
+    <string name="sync_signin_again">Sign in again</string>
     <string name="sync_err_offline">No internet, so nothing synced.</string>
     <string name="sync_err_timeout">The server did not answer in time.</string>
     <string name="sync_err_server">The server had a problem.</string>

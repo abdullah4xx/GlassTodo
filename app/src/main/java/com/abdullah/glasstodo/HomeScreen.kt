@@ -61,6 +61,7 @@ fun HomeTab(
     onCreate: (text: String, emoji: String, tag: String, schedule: Schedule) -> Unit,
     onRetry: () -> Unit,
     onSetup: () -> Unit,
+    onSignInAgain: () -> Unit = {},
     onRefresh: (done: () -> Unit) -> Unit,
     onToggle: (Todo) -> Unit,
     onDelete: (Todo) -> Unit,
@@ -133,7 +134,7 @@ fun HomeTab(
                 )
             }
         }
-        item { SyncBar(sync, now, onRetry, onSetup) }
+        item { SyncBar(sync, now, onRetry, onSetup, onSignInAgain) }
         if (searching) {
             item {
                 OutlinedTextField(
@@ -339,7 +340,7 @@ fun Avatar(name: String, size: androidx.compose.ui.unit.Dp, version: Int = 0) {
 
 
 @Composable
-fun SyncBar(st: SyncStatus, now: Long, onRetry: () -> Unit, onSetup: () -> Unit) {
+fun SyncBar(st: SyncStatus, now: Long, onRetry: () -> Unit, onSetup: () -> Unit, onSignInAgain: () -> Unit = {}) {
     val scheme = MaterialTheme.colorScheme
     val warn = GtColors.overdue
     when {
@@ -362,6 +363,14 @@ fun SyncBar(st: SyncStatus, now: Long, onRetry: () -> Unit, onSetup: () -> Unit)
                 style = MaterialTheme.typography.labelMedium,
                 color = scheme.onSurfaceVariant,
             )
+            // بنعرض الفعل بس: هو اللي يدوس، إحنا مش بنمسح جلسته ولا بنعمله خروج من نفسنا
+            Text(
+                stringResource(R.string.sync_signin_again),
+                Modifier.clip(RoundedCornerShape(50)).background(scheme.secondaryContainer)
+                    .tapScale(onSignInAgain).padding(horizontal = 14.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.onSecondaryContainer,
+            )
         }
         st.error != null -> Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 10.dp),
@@ -369,7 +378,13 @@ fun SyncBar(st: SyncStatus, now: Long, onRetry: () -> Unit, onSetup: () -> Unit)
         ) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.home_sync_failed), style = MaterialTheme.typography.titleSmall, color = warn)
-                Text(syncErrorText(st) + if (st.lastOk > 0) "  ·  " + stringResource(R.string.home_last_synced, ago(st.lastOk, now)) else "", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                // السبب نفسه على سطر لوحده، وبعده آخر نجاح لو فيه
+                Text(syncErrorText(st), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                if (st.lastOk > 0) Text(
+                    stringResource(R.string.home_last_synced, ago(st.lastOk, now)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.outline,
+                )
             }
             Text(stringResource(R.string.home_sync_retry), Modifier.clip(RoundedCornerShape(50)).background(scheme.secondaryContainer).tapScale(onRetry).padding(horizontal = 14.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer)
