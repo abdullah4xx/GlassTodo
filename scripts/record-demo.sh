@@ -528,6 +528,33 @@ quickadd_probe() {
   adb logcat -d -s GT_QUICKADD:* 2>/dev/null | tr -d '\r' | grep "GT_QUICKADD" | while read -r l; do say "  qa: $l"; done
 }
 
+brand_proof() {
+  # الشعار الجديد زي ما هو على الجهاز: أيقونة في شاشة معلومات التطبيق، وأيقونة في الدرج، وشاشة البداية
+  set_lang ar "نور"
+  launch >/dev/null 2>&1 || true
+  sleep 3
+  adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$PKG >/dev/null 2>&1 || say "brand: app info did not open"
+  sleep 4
+  shot shot-brand-icon.png
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 2
+  # درج التطبيقات: سحبة من تحت لفوق على الشاشة الرئيسية
+  adb shell input keyevent 3 >/dev/null 2>&1 || true
+  sleep 2
+  adb shell input swipe 540 2100 540 500 320 >/dev/null 2>&1 || true
+  sleep 3
+  shot shot-brand-drawer.png
+  tap text "Tend" || say "brand: Tend not found in the drawer"
+  sleep 1
+  # شاشة البداية: بنصوّر بعد نص ثانية من الفتح
+  adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  sleep 1
+  adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || true
+  sleep 1
+  shot shot-brand-splash.png
+  sleep 4
+}
+
 update_proof() {
   # إثبات سلسلة التحديث من غير أي حساب: بنثبّت النسخة المنشورة اللي قبل الجديدة،
   # ونسيب الشغل نفسه (الفحص، التنزيل، التحقق من التوقيع، الإشعار) يعمل زي ما هو،
@@ -928,4 +955,5 @@ share_proof || say "share: proof returned $?"
 
 quickadd_probe || say "quickadd: probe returned $?"
 
+brand_proof || say "brand: proof returned $?"
 update_proof || say "update: proof returned $?"

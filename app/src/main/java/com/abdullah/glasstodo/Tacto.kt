@@ -151,9 +151,13 @@ fun GtMark(s: Dp, modifier: Modifier = Modifier) {
             path.close()
             drawPath(path, color)
         }
-        poly(Color(0xFFE0E0E0), 14f to 50f, 40f to 8f, 56f to 8f, 30f to 50f, 56f to 92f, 40f to 92f)
-        poly(Color(0xFFA0A0A0), 62f to 8f, 86f to 8f, 86f to 36f, 74f to 36f, 74f to 22f, 62f to 22f)
-        poly(Color(0xFF5F5F5F), 46f to 52f, 86f to 52f, 86f to 92f, 70f to 92f, 70f to 66f, 46f to 66f)
+        // نفس هندسة ic_gt_fg.xml بالظبط، فالشعار واحد في الاثنين
+        poly(Color(0xFFECECEC), 24.02f to 29.49f, 56.84f to 29.49f, 56.84f to 40.23f, 46.09f to 40.23f,
+            46.09f to 71.88f, 34.96f to 71.88f, 34.96f to 40.23f, 24.02f to 40.23f)
+        poly(Color(0xFFA8A8A8), 59.38f to 29.49f, 75.98f to 29.49f, 75.98f to 46.09f, 67.58f to 46.09f,
+            67.58f to 40.63f, 59.38f to 40.63f)
+        poly(Color(0xFF5F5F5F), 67.58f to 52.54f, 75.98f to 52.54f, 75.98f to 71.88f, 59.38f to 71.88f,
+            59.38f to 62.11f, 67.58f to 62.11f)
     }
 }
 
