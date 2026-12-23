@@ -1,0 +1,8 @@
+name = "tend"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+# مفيش D1 ولا أسرار هنا: الوركر الأصلي هو اللي بيملك البيانات والحسابات
+[[services]]
+binding = "APP"
+service = "glasstodo"

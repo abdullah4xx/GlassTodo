@@ -12,8 +12,13 @@ android {
         applicationId = "com.abdullah.glasstodo"
         minSdk = 26
         targetSdk = 34
+<<<<<<< Updated upstream
         versionCode = 29
         versionName = "1.9.17"
+=======
+        versionCode = 25
+        versionName = "1.9.13"
+>>>>>>> Stashed changes
     }
     signingConfigs {
         create("release") {

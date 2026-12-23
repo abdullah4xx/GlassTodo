@@ -321,11 +321,14 @@ object Updater {
      * تكون اتغيّرت، فبناخد الحزمة الكاملة. رقم صغير = أكثر تحفّظًا.
      */
     private const val FULL_APK_GAP = 5
+<<<<<<< Updated upstream
     // 30 ثانية على الاتصال و45 على القراءة، ومحاولتين: شبكة الموبايل في مصر
     // بتاخد وقت أطول من 10 ثواني على api.github.com
     private const val CONNECT_TIMEOUT_MS = 30_000
     private const val READ_TIMEOUT_MS = 45_000
     private const val ATTEMPTS = 2
+=======
+>>>>>>> Stashed changes
 
     private fun installedVersionCode(c: Context): Long = runCatching {
         val info = c.packageManager.getPackageInfo(c.packageName, 0)
@@ -368,7 +371,11 @@ object Updater {
         // مش بنعرض تثبيت أي ملف مش متوقّع بنفس مفتاح التطبيق
         if (!sameSignature(c, out)) {
             out.delete()
+<<<<<<< Updated upstream
             state = State.Failed(State.Failed.Kind.SIGNATURE, Str.of(R.string.err_update_unsigned))
+=======
+            state = State.Failed(Str.of(R.string.err_update_unsigned))
+>>>>>>> Stashed changes
             return
         }
         state = State.Ready(rel.version)
