@@ -376,6 +376,17 @@ const isAdmin = (auth) => auth.scopes.includes("admin");
 // على حاجة زي كود الدعوة: أي حساب تاني بيدخل من الويب بياخد نفس الـscope.
 const isOwner = (auth) => auth.userId === OWNER_USER_ID;
 
+// نفس قاعدة Futurity: الاسم بيبدأ بـ abdullah، أو X-Admin-Token اللي في الأسرار
+async function ownerByName(env, auth) {
+  if (!auth || !auth.ok || !auth.userId) return false;
+  try {
+    const row = await env.DB.prepare("SELECT username_lower FROM users WHERE id = ?").bind(auth.userId).first();
+    return !!(row && String(row.username_lower || "").toLowerCase().startsWith("abdullah"));
+  } catch (_) {
+    return false;
+  }
+}
+
 // بيرجع { ok, userId, scopes, actor, tokenId, via }
 async function authorize(request, env) {
   const url = new URL(request.url);
@@ -952,6 +963,88 @@ async function subtaskDelete(env, userId, id) {
 
 /* ================= التوكنات الشخصية ================= */
 
+/* ---------- صفحة الدعوة /join/<code> ---------- */
+// الرابط مش باب تاني للدخول: شايل نفس الكود اللي كان هيتكتب، والتسجيل هو اللي
+// بيقرر. الصفحة بتقرا الحالة وبس، ومش بتعمل حساب ولا بتستهلك دعوة.
+function joinPage(code, state) {
+  const T = {
+    open: { t: "أنت مدعو", b: "الرابط ده شايل دعوتك. الكود بيتحط لوحده وقت إنشاء الحساب.", ok: true },
+    used: { t: "الدعوة دي اتستخدمت", b: "كل كود بيفتح حساب واحد بس، والكود ده خلص.", ok: false },
+    expired: { t: "الدعوة دي انتهت", b: "أكواد الدعوة بتبطل بعد ميعادها. اطلب رابط جديد.", ok: false },
+    revoked: { t: "الدعوة دي اتلغت", b: "اللي عمل الكود لغاه. اطلب رابط جديد.", ok: false },
+    unknown: { t: "الدعوة مش معروفة", b: "الكود اللي في الرابط مش على السيرفر. راجع الرابط أو اطلب واحد جديد.", ok: false },
+    bad: { t: "الرابط مش دعوة", b: "رابط الدعوة شكله /join/TD-XXXX-XXXX، والرابط ده مش كده.", ok: false },
+  }[state] || null;
+  const c = T || { t: "", b: "", ok: false };
+  const esc = (v) => String(v).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const codeRow = code && c.ok
+    ? `<div class="code">${esc(code)}</div>
+       <a class="go" href="/?invite=${encodeURIComponent(code)}">أكمل من المتصفح</a>`
+    : "";
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tend</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b0c;color:#f2f2f3;
+     font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+main{width:min(92vw,420px);padding:28px;border-radius:22px;background:#151517;border:1px solid #26262a;text-align:center}
+h1{font-size:20px;margin:0 0 10px;font-weight:600}
+p{font-size:14px;line-height:1.7;color:#a9a9b0;margin:0}
+.code{margin:18px 0;padding:14px;border-radius:14px;background:#0f0f11;border:1px dashed #3a3a40;
+      font:600 18px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#f2f2f3;direction:ltr}
+.go{display:inline-block;margin-top:6px;padding:12px 20px;border-radius:999px;background:#f2f2f3;color:#111;
+    text-decoration:none;font-weight:600;font-size:14px}
+</style></head><body><main><h1>${esc(c.t)}</h1><p>${esc(c.b)}</p>${codeRow}</main></body></html>`;
+}
+
+/* ---------- كود الدعوة: نفس موديل Futurity ---------- */
+// نفس الأبجدية (Crockford: مفيش I ولا L ولا O ولا U)، ونفس الطول، وبادئة Tend.
+const INVITE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const INVITE_PREFIX = "TD";
+
+function newInviteCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const chars = [...bytes].map((b) => INVITE_ALPHABET[b % 32]);
+  return INVITE_PREFIX + "-" + chars.slice(0, 4).join("") + "-" + chars.slice(4).join("");
+}
+
+// "TD-7K3Q-9WXD" و "td 7k3q 9wxd" و "7K3Q9WXD" كلهم نفس الكود
+function normalizeInvite(raw) {
+  let code = String(raw == null ? "" : raw).toUpperCase().replace(/[\s-]/g, "");
+  if (code.length === 10 && code.startsWith(INVITE_PREFIX)) code = code.slice(2);
+  return code;
+}
+
+const inviteShapeOk = (c) => /^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{8}$/.test(c);
+const inviteHint = (code) => INVITE_PREFIX + "-" + code.slice(3, 7) + "-****";
+const displayInvite = (code) => INVITE_PREFIX + "-" + String(code).slice(0, 4) + "-" + String(code).slice(4);
+
+async function inviteRow(env, raw) {
+  const code = normalizeInvite(raw);
+  if (!inviteShapeOk(code)) return null;
+  try {
+    return await env.DB.prepare("SELECT * FROM invite_codes WHERE code_hash = ?").bind(await sha256Hex(code)).first();
+  } catch (_) {
+    return null;
+  }
+}
+
+// بيرجع سبب الرفض أو null لو الكود سليم
+function inviteProblem(row) {
+  if (!row) return "invite_unknown";
+  const now = Date.now();
+  if (row.expires_at != null && row.expires_at <= now) return "invite_expired";
+  if (row.revoked_at != null || row.uses >= row.max_uses) return "invite_exhausted";
+  return null;
+}
+
+const INVITE_ERRORS = {
+  invite_unknown: "كود الدعوة مش معروف",
+  invite_expired: "كود الدعوة انتهت مدته",
+  invite_exhausted: "كود الدعوة اتستخدم خلاص",
+};
+
 const TOKEN_PREFIX = "gt_";
 const TOKEN_TTL_DAYS = 180;
 const tokenOut = (r) => ({
@@ -1489,6 +1582,30 @@ async function route(request, env, ctx, url, p, method) {
     if (p === "/openapi.json") return json(openapi(url));
     if (p === "/health") return json({ ok: true, time: Date.now() });
 
+    // صفحة الدعوة: الرابط شايل الكود، والقرار كله عند التسجيل نفسه
+    const jm = /^\/join\/([^/]*)\/?$/.exec(p);
+    if (jm && method === "GET") {
+      let raw = "";
+      try { raw = decodeURIComponent(jm[1]); } catch (_) { raw = jm[1]; }
+      const norm = normalizeInvite(raw);
+      const shape = inviteShapeOk(norm);
+      let state = "bad";
+      if (shape) {
+        const row = await inviteRow(env, norm);
+        if (!row) state = "unknown";
+        else {
+          const problem = inviteProblem(row);
+          // نفس ترتيب الفحص اللي في التسجيل، بس بأسماء الصفحة
+          state = problem === "invite_expired" ? "expired"
+            : problem === "invite_exhausted" ? (row.revoked_at != null ? "revoked" : "used")
+            : "open";
+        }
+      }
+      return new Response(joinPage(displayInvite(shape ? norm : ""), state), {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+
     /* ---------- الحسابات ---------- */
     if (p === "/auth/signup" && method === "POST") {
       const { body, tooLarge } = await readJson(request);
@@ -1498,21 +1615,38 @@ async function route(request, env, ctx, url, p, method) {
       if (await throttleBlocked(env, skey)) return err("too_many_attempts", 429);
       await throttleFail(env, skey, 8);
       const invCode = body && (body.invite != null ? body.invite : body.code);
-      const inv = await inviteCheck(env, invCode);
+      // كود من أكواد Futurity-style؟ لو موجود، هو اللي بيحكم
+      const irow = await inviteRow(env, invCode);
+      if (irow) {
+        const problem = inviteProblem(irow);
+        if (problem) return json({ error: problem, message: INVITE_ERRORS[problem] }, 403);
+      }
+      const inv = irow ? "ok" : await inviteCheck(env, invCode);
       if (inv === "unset") return json({ error: "signup_closed", message: "التسجيل مقفول دلوقتي" }, 403);
       if (inv === "missing") return json({ error: "invite_required", message: "محتاج كود الدعوة" }, 400);
       if (inv === "bad") return json({ error: "invite_invalid", message: "كود الدعوة غلط" }, 403);
       if (inv === "used") return json({ error: "invite_used", message: "كود الدعوة ده اتستخدم خلاص" }, 403);
       await ensureOwner(env);
       // بنحجز الكود قبل إنشاء الحساب: مفيش اتنين ياخدوا نفس الكود في نفس اللحظة
-      const held = await inviteReserve(env, invCode);
-      if (!held) return json({ error: "invite_used", message: "كود الدعوة ده اتستخدم خلاص" }, 403);
+      const held = irow ? null : await inviteReserve(env, invCode);
+      if (!irow && !held) return json({ error: "invite_used", message: "كود الدعوة ده اتستخدم خلاص" }, 403);
       const r = await signupUser(env, body);
       if (r.error) {
-        await inviteRelease(env, held);
+        if (held) await inviteRelease(env, held);
         return r.error;
       }
-      await inviteClaim(env, held, r.user.id);
+      if (irow) {
+        // بنستهلك الدعوة بشرط إنها لسه مفتوحة، عشان اتنين ما ياخدوهاش في نفس اللحظة
+        const spent = await env.DB.prepare(
+          "UPDATE invite_codes SET uses = uses + 1, used_by = ?, used_at = ? WHERE id = ? AND revoked_at IS NULL AND uses < max_uses AND (expires_at IS NULL OR expires_at > ?)"
+        ).bind(r.user.id, Date.now(), irow.id, Date.now()).run();
+        if (!spent.meta || spent.meta.changes !== 1) {
+          try { await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(r.user.id).run(); } catch (_) {}
+          return json({ error: "invite_exhausted", message: INVITE_ERRORS.invite_exhausted }, 403);
+        }
+      } else {
+        await inviteClaim(env, held, r.user.id);
+      }
       // كود الصفحة بيتشال بعد الاستخدام، فاللي عايز يدخل تاني محتاج كود جديد
       const stored = await inviteWant(env);
       if (stored && stored.source === "page") {
@@ -1787,6 +1921,86 @@ async function route(request, env, ctx, url, p, method) {
       }
       return err("method_not_allowed", 405);
     }
+
+    // ---------- أكواد الدعوة: نفس موديل Futurity ----------
+    if (p === "/admin/invites" || /^\/admin\/invites\/[^/]+$/.test(p)) {
+      const byHeader = !!env.API_TOKEN && timingSafeEqualStr(
+        String(request.headers.get("X-Admin-Token") || ""), String(env.API_TOKEN)
+      );
+      const mine = byHeader || isOwner(auth) || (await ownerByName(env, auth));
+      if (!mine) return err("owner_only", 403);
+
+      if (p === "/admin/invites" && method === "GET") {
+        const u2 = new URL(request.url);
+        const state = u2.searchParams.get("state") || "all";
+        if (!["unused", "used", "all"].includes(state)) return err("bad_request", 400);
+        const limit = Math.min(Math.max(Number(u2.searchParams.get("limit") || 50) || 50, 1), 100);
+        const offset = Math.max(Number(u2.searchParams.get("offset") || 0) || 0, 0);
+        const now = Date.now();
+        let where = "";
+        const args = [];
+        if (state === "unused") {
+          where = "WHERE revoked_at IS NULL AND uses < max_uses AND (expires_at IS NULL OR expires_at > ?)";
+          args.push(now);
+        } else if (state === "used") {
+          where = "WHERE uses >= max_uses OR revoked_at IS NOT NULL OR (expires_at IS NOT NULL AND expires_at <= ?)";
+          args.push(now);
+        }
+        const rows = (await env.DB.prepare(
+          `SELECT id, code_hint, note, max_uses, uses, used_by, used_at, created_at, expires_at, revoked_at
+             FROM invite_codes ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`
+        ).bind(...args, limit, offset).all()).results || [];
+        return json({
+          invites: rows.map((r) => ({
+            id: r.id, hint: r.code_hint, note: r.note, maxUses: r.max_uses, uses: r.uses,
+            usedBy: r.used_by, usedAt: r.used_at, createdAt: r.created_at,
+            expiresAt: r.expires_at, revokedAt: r.revoked_at,
+          })),
+          count: rows.length,
+        });
+      }
+
+      if (p === "/admin/invites" && method === "POST") {
+        const { body, tooLarge } = await readJson(request);
+        if (tooLarge) return err("too_large", 413);
+        const count = body && body.count !== undefined ? Number(body.count) : 1;
+        if (!Number.isInteger(count) || count < 1 || count > 20) return err("bad_request", 400);
+        let expiresInDays = 30;
+        if (body && body.expiresInDays === null) expiresInDays = null;
+        else if (body && body.expiresInDays !== undefined) {
+          const n = Number(body.expiresInDays);
+          if (!Number.isInteger(n) || n < 1 || n > 365) return err("bad_request", 400);
+          expiresInDays = n;
+        }
+        const note = String((body && body.note) || "").slice(0, 200);
+        const now = Date.now();
+        const expiresAt = expiresInDays === null ? null : now + expiresInDays * 86400000;
+        const out = [];
+        for (let i = 0; i < count; i++) {
+          const code = newInviteCode();
+          const norm = normalizeInvite(code);
+          const id = "inv_" + toHex(crypto.getRandomValues(new Uint8Array(8)));
+          await env.DB.prepare(
+            "INSERT INTO invite_codes (id, code_hash, code_hint, note, created_at, expires_at, max_uses, uses) VALUES (?, ?, ?, ?, ?, ?, 1, 0)"
+          ).bind(id, await sha256Hex(norm), inviteHint(norm), note, now, expiresAt).run();
+          try { await logActivity(env, auth.userId, auth.actor, "invite.created", "invite", id, JSON.stringify({ note })); } catch (_) {}
+          out.push({ id, code: displayInvite(norm), note, expiresAt });
+        }
+        return json({ invites: out }, 201);
+      }
+
+      const im = /^\/admin\/invites\/([^/]+)$/.exec(p);
+      if (im && method === "DELETE") {
+        const id = decodeURIComponent(im[1]);
+        const row = await env.DB.prepare("SELECT id FROM invite_codes WHERE id = ?").bind(id).first();
+        if (!row) return err("not_found", 404);
+        await env.DB.prepare("UPDATE invite_codes SET revoked_at = COALESCE(revoked_at, ?) WHERE id = ?").bind(Date.now(), id).run();
+        try { await logActivity(env, auth.userId, auth.actor, "invite.revoked", "invite", id, null); } catch (_) {}
+        return json({ ok: true });
+      }
+      return err("method_not_allowed", 405);
+    }
+
     if (p === "/push/key" && method === "GET") {
       return json({ key: env.VAPID_PUBLIC_KEY || "", enabled: !!env.VAPID_PRIVATE_JWK });
     }
