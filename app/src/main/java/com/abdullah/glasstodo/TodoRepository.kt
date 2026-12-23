@@ -277,7 +277,7 @@ object TodoRepository {
         }
         io.execute {
             val res = try {
-                val resp = request(base, tk, "GET", "/todos", null)
+                val resp = request(base, exchangePasswordForToken(c, base, tk), "GET", "/todos", null)
                 parseList(resp.body) // لو الرد HTML مش JSON بيرمي JSONException
                 ConnectionResult.Ok(resp.code)
             } catch (e: Throwable) {
@@ -346,7 +346,8 @@ object TodoRepository {
 
     private fun doSync(c: Context) {
         val base = baseUrl(c)
-        val tk = token(c)
+        // لو الخانة فيها باسورد مش توكن، بنجيبه مرة واحدة هنا قبل أي طلب
+        val tk = exchangePasswordForToken(c, base, token(c))
         // خطوتين معروفين من الأول: قراءة المهام وقراءة التصنيفات، والرفع بيتضاف بعد القراءة
         progress(SyncStatus.Phase.Reading, 0, 2)
         val parsed = parseList(request(base, tk, "GET", "/todos", null).body)
@@ -460,6 +461,49 @@ object TodoRepository {
         allDay = r.allDay || l.allDay,
         endDate = r.endDate ?: l.endDate,
     )
+
+
+    /**
+     * الخانة اللي اسمها "باسورد / توكن" ممكن يكون فيها باسورد الحساب مش توكن.
+     * الباسورد مش بيشتغل كتوكن، فالسيرفر بيرفضه بـ401 ويفضل محفوظ كأنه شغال.
+     * هنا بنبدله بتوكن حقيقي مرة واحدة (دخول بنفس الباسورد) وبنحفظ التوكن.
+     * لو مش باسورد صح، بيفضل زي ما هو والسيرفر بيرفضه، والسبب بيظهر في الشريط.
+     */
+    private fun looksLikeToken(t: String) = t.startsWith("gt_")
+
+    private fun exchangePasswordForToken(c: Context, base: String, raw: String): String {
+        if (raw.isEmpty() || looksLikeToken(raw)) return raw
+        val user = savedUser(c).trim().lowercase()
+        if (user.isEmpty()) return raw
+        var opened: HttpURLConnection? = null
+        return try {
+            val body = JSONObject().put("username", user).put("password", raw).put("token", true).toString()
+            val conn = (URL(base.trimEnd('/') + "/auth/login").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+            }
+            opened = conn
+            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            if (conn.responseCode !in 200..299) {
+                raw
+            } else {
+                val txt = conn.inputStream.bufferedReader().use { it.readText() }
+                val fresh = runCatching { JSONObject(txt).optString("token", "") }.getOrDefault("")
+                if (looksLikeToken(fresh)) {
+                    SecurePrefs.write(c, "token", fresh)
+                    fresh
+                } else raw
+            }
+        } catch (e: Throwable) {
+            raw
+        } finally {
+            runCatching { opened?.disconnect() }
+        }
+    }
 
     /**
      * نداء واحد للسيرفر، بمهلة أطول ومحاولة تانية.

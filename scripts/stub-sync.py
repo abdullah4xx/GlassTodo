@@ -15,6 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get("STUB_PORT", "8765"))
 TASKS = {}
+# الباسورد اللي الستب بيقبله في /auth/login؛ التطبيق بيحوله لتوكن ويحفظه
+DEMO_PASSWORD = "demo-password"
 LOCK = threading.Lock()
 
 
@@ -49,6 +51,11 @@ class H(BaseHTTPRequestHandler):
         if p == "/health":
             return self._json(200, {"ok": True})
         if p == "/todos":
+            # بنسجّل شكل الهيدر بس (أول 3 حروف وطوله)، عشان اللوج يثبت إن اللي راح
+            # للسيرفر توكن حقيقي مش باسورد، من غير ما يتكتب التوكن نفسه
+            auth = self.headers.get("Authorization") or ""
+            sys.stderr.write("[stub] GET /todos auth=%s len=%d\n" % (auth[:10], len(auth)))
+            sys.stderr.flush()
             with LOCK:
                 return self._json(200, list(TASKS.values()))
         if p == "/categories":
@@ -88,7 +95,18 @@ class H(BaseHTTPRequestHandler):
                     TASKS[t["id"]] = cur
             return self._json(200, {"ok": True})
         if p == "/auth/login":
-            return self._json(200, {"token": "stub-token", "user": {"username": "demo.noor"}})
+            try:
+                b = json.loads(raw.decode("utf-8")) if raw else {}
+            except Exception:
+                b = {}
+            user = str((b or {}).get("username") or "")
+            pw = str((b or {}).get("password") or "")
+            sys.stderr.write("[stub] POST /auth/login user=%s password_len=%d\n" % (user, len(pw)))
+            sys.stderr.flush()
+            # باسورد الـ demo معروف للستب بس؛ أي باسورد تاني بيترفض زي السيرفر الحقيقي
+            if user and pw == DEMO_PASSWORD:
+                return self._json(200, {"user": {"username": user}, "token": "gt_" + "c" * 48})
+            return self._json(401, {"error": "invalid_credentials"})
         return self._json(200, {})
 
     def do_PUT(self):

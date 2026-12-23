@@ -765,6 +765,36 @@ avatar_test() {
 # والـ pref هو نفس اللي بيحفظه زرار البروفايل، والتطبيق بيقراه قبل ما يبني الشاشة.
 # ---------------- سبب المزامنة والفعل ----------------
 # توكن بايت عمداً: السيرفر بيرد 401، والتطبيق بيصنّفها auth ويعرض السبب وفعل "ادخل تاني".
+# ---------------- تحويل الباسورد لتوكن ----------------
+# بنحط باسورد في خانة "باسورد / توكن" (مش توكن)، ونتأكد إن التطبيق بيدخل بيه،
+# بياخد توكن gt_، بيحفظه، وبيكمّل المزامنة من غيره تدخّل.
+exchange_proof() {
+  say "exchange: ==== start ===="
+  local base="http://10.0.2.2:$STUB_PORT"
+  printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" \
+    '<map>' \
+    "    <string name=\"url\">$base</string>" \
+    "    <string name=\"token\">demo-password</string>" \
+    "    <string name=\"user\">demo-noor</string>" \
+    '</map>' > /tmp/sync_pw.xml
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  adb push /tmp/sync_pw.xml /data/local/tmp/sync_pw.xml >/dev/null 2>&1
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/sync_pw.xml shared_prefs/sync_prefs.xml'" >/dev/null 2>&1 \
+    || say "exchange: seeding the password failed"
+  say "exchange: the field holds a password, not a token"
+  launch >/dev/null 2>&1 || say "exchange: the app did not start"
+  sleep 14
+  shot shot-sync-exchange.png
+  # الدليل من لوج الستب: دخول، وبعده طلبات بتوكن gt_
+  if [ -f "$OUT/stub.log" ]; then
+    grep -E "auth/login|auth=" "$OUT/stub.log" | tail -6 | while read -r l; do say "exchange: $l"; done
+    if grep -q "auth=Bearer g" "$OUT/stub.log"; then say "exchange: the requests carried a gt_ token"; else say "exchange: NO gt_ token in the log"; fi
+  else
+    say "exchange: no stub log"
+  fi
+  say "exchange: ==== done ===="
+}
+
 sync_cause_proof() {
   say "sync-cause: ==== start ===="
   printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" \
@@ -991,5 +1021,7 @@ quickadd_probe || say "quickadd: probe returned $?"
 
 brand_proof || say "brand: proof returned $?"
 update_proof || say "update: proof returned $?"
+
+exchange_proof || say "exchange: proof returned $?"
 
 sync_cause_proof || say "sync cause: proof returned $?"
