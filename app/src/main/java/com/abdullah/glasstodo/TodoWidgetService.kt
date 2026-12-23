@@ -26,7 +26,7 @@ private fun tagColor(c: Context, tag: String): Int? {
  * صف واحد في الودجت. القايمة (RemoteViewsService) وشاشة المعاينة بيرسموا بنفس
  * الدالة دي، فالصورة اللي بتطلع من غير لانشر هي نفس الصف بالظبط.
  */
-internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean): RemoteViews {
+internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean, compact: Boolean = false): RemoteViews {
         val rv = RemoteViews(c.packageName, R.layout.widget_item)
         val done = t.done
         // دايرة رفيعة، والعلامة بتدخل بأنيميشن (ViewFlipper)
@@ -39,7 +39,16 @@ internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean): R
         rv.setCharSequence(R.id.t, "setText", s)
         rv.setTextColor(R.id.t, (if (done) palette.sub else palette.text).toArgb())
         // أول مهمة أقوى شوية من الباقي (first جاي من اللي بينده)
-        rv.setTextViewTextSize(R.id.t, TypedValue.COMPLEX_UNIT_SP, if (first) 15.5f else 13.5f)
+        // ٢×٢: العنوان هو اللي بيفرق، فبنكبّره نسبةً للمساحة اللي فاضلة وبنسيب باقي التفاصيل
+        rv.setTextViewTextSize(
+            R.id.t,
+            TypedValue.COMPLEX_UNIT_SP,
+            when {
+                compact -> 12.5f
+                first -> 15.5f
+                else -> 13.5f
+            },
+        )
 
         // نقطة لون التصنيف: بتختفي لو المهمة من غير تصنيف
         val dot = tagColor(c, t.tag)
@@ -52,7 +61,7 @@ internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean): R
 
         // العد التنازلي جوه الودجت: Chronometer بيعد لوحده جوه اللانشر (مش محتاج تحديث كل ثانية)،
         // وبعد ما الوقت يعدي بنبدله بـ"متأخر" أحمر في أول تحديث للودجت.
-        val target = t.dueMillis()
+        val target = if (compact) null else t.dueMillis()
         when {
             target == null -> {
                 rv.setViewVisibility(R.id.cd, View.GONE)
@@ -84,9 +93,10 @@ internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean): R
 }
 
 class TodoWidgetService : RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        Factory(applicationContext, intent.getBooleanExtra("compact", false))
 
-    private class Factory(private val c: Context) : RemoteViewsFactory {
+    private class Factory(private val c: Context, private val compact: Boolean) : RemoteViewsFactory {
         private var items: List<Todo> = emptyList()
         private var palette = paletteOf(ThemeType.TACTO)
 
@@ -100,7 +110,7 @@ class TodoWidgetService : RemoteViewsService() {
         override fun onDestroy() {}
         override fun getCount() = items.size
         override fun getViewAt(position: Int): RemoteViews =
-            widgetRow(c, items[position], palette, position == 0)
+            widgetRow(c, items[position], palette, position == 0, compact)
 
         override fun getLoadingView(): RemoteViews? = null
         override fun getViewTypeCount() = 1

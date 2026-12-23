@@ -97,6 +97,8 @@ class TodoWidgetProvider : AppWidgetProvider() {
 
             // قائمة قابلة للسكرول
             val svc = Intent(c, TodoWidgetService::class.java)
+            // الودجت الصغير بيقول للقايمة إنها ترسم صفوف مختصرة
+            svc.putExtra("compact", widthDp < 200)
             svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
             rv.setRemoteAdapter(R.id.list, svc)
 
