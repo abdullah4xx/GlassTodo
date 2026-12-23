@@ -17,6 +17,8 @@ PKG=com.abdullah.glasstodo
 # activity-alias .IconGt, so adb must start that component, not .MainActivity.
 LAUNCH=$PKG/.IconGt
 APK=${APK:-app/build/outputs/apk/debug/GlassTodo-debug.apk}
+# النسخة المنشورة اللي إثبات التحديث بيبدأ منها (اللي قبل الجديدة)
+UPDATE_FROM_URL=${UPDATE_FROM_URL:-https://github.com/abdullah4xx/GlassTodo/releases/download/v1.9.9/GlassTodo-v1.9.9.apk}
 OUT=${OUT:-demo-out}
 mkdir -p "$OUT"
 [ -f "$APK" ] || APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
@@ -527,15 +529,15 @@ quickadd_probe() {
 }
 
 update_proof() {
-  # إثبات سلسلة التحديث من غير أي حساب: بنثبّت 1.9.7 المنشور، ونسيب الشغل نفسه
-  # (التنزيل، التحقق من التوقيع، الإشعار) يعمل زي ما هو، وبنسرّع التوقيت بس
-  # بمُستقبِل الـ debug اللي بيطلب نفس الـ Worker فورًا.
+  # إثبات سلسلة التحديث من غير أي حساب: بنثبّت النسخة المنشورة اللي قبل الجديدة،
+  # ونسيب الشغل نفسه (الفحص، التنزيل، التحقق من التوقيع، الإشعار) يعمل زي ما هو،
+  # وبنسرّع التوقيت بس بمُستقبِل الـ debug اللي بيطلب نفس الـ Worker فورًا.
   say "update: ==== start ===="
-  local apk=/tmp/gt-1.9.7.apk
-  curl -sL -o "$apk" "https://github.com/abdullah4xx/GlassTodo/releases/download/v1.9.7/GlassTodo-v1.9.7.apk" || say "update: download of 1.9.7 failed"
-  say "update: 1.9.7 apk bytes=$(stat -c%s "$apk" 2>/dev/null || echo 0)"
+  local apk=/tmp/gt-prev.apk
+  curl -sL -o "$apk" "$UPDATE_FROM_URL" || say "update: download of the previous release failed"
+  say "update: previous apk bytes=$(stat -c%s "$apk" 2>/dev/null || echo 0) from $UPDATE_FROM_URL"
   adb uninstall $PKG >/dev/null 2>&1 || true
-  adb install -r "$apk" >/dev/null 2>&1 || say "update: install of 1.9.7 failed"
+  adb install -r "$apk" >/dev/null 2>&1 || say "update: install of the previous release failed"
   say "update: installed=$(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 versionName | tr -d '\r')"
   # مفيش حساب ومفيش مزامنة في التشغيل ده خالص
   launch >/dev/null 2>&1 || say "update: app did not start"
@@ -543,25 +545,31 @@ update_proof() {
   adb shell am broadcast -a com.abdullah.glasstodo.UPDATE_CHECK -n $PKG/.UpdateProbeReceiver >/dev/null 2>&1 || say "update: probe broadcast failed"
   say "update: worker asked to run now; waiting for the download"
   sleep 45
+  say "update: update-channel notifications=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -c app_updates || echo 0)"
   # ١) الإشعار في شريط الإشعارات
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
   sleep 3
   shot shot-update-notification.png
+  # ٢) الدوس على الإشعار: لازم يفتح شاشة التحديثات، مش التطبيق وبس
+  tap text "Update ready" || tap text "تحديث جاهز" || say "update: notification row not found to tap"
+  sleep 5
+  shot shot-update-from-notification.png
   adb shell cmd statusbar collapse >/dev/null 2>&1 || true
   sleep 2
-  # ٢) التطبيق مفتوح والملف نازل وعنده زرار التثبيت
+  # ٣) التطبيق مفتوح والملف نازل وعنده زرار التثبيت
   launch >/dev/null 2>&1 || true
   sleep 5
   shot shot-update-inapp.png
-  # ٣) التثبيت من جوه التطبيق، وبعدين نسأل النظام عن النسخة المثبتة
+  # ٤) التثبيت من جوه التطبيق، وبعدين نسأل النظام عن النسخة المثبتة
   # السماح بالتثبيت من التطبيق نفسه، وإلا أول دوسة بتفتح شاشة الإعدادات بدل المثبّت
   adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1 || true
   tap text "Install" || tap text "تثبيت" || say "update: install button not found"
   sleep 5
   shot shot-update-installer.png
   tap text "Update" || tap text "Install" || tap text "تحديث" || tap text "تثبيت" || say "update: installer button not found"
-  sleep 10
+  sleep 12
   say "update: version after install=$(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 versionName | tr -d '\r')"
+  say "update: apk files left=$(adb shell ls /sdcard/Android/data/$PKG/files/updates 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
   shot shot-update-after.png
   say "update: ==== done ===="
 }

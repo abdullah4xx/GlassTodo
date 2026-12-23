@@ -12,8 +12,8 @@ android {
         applicationId = "com.abdullah.glasstodo"
         minSdk = 26
         targetSdk = 34
-        versionCode = 21
-        versionName = "1.9.9"
+        versionCode = 22
+        versionName = "1.9.10"
     }
     signingConfigs {
         create("release") {

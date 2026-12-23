@@ -301,6 +301,28 @@ fun UpdateSettings() {
             }
 
         }
+        // لو الإشعارات مقفولة، مفيش إشعار تحديث هيوصل — بنقولها هنا بدل ما يفضل يستنى
+        if (Updater.notificationsBlocked(ctx.applicationContext)) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(scheme.errorContainer.copy(alpha = 0.35f))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(R.string.updater_notif_blocked),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurface,
+                )
+                Text(
+                    stringResource(R.string.updater_notif_fix),
+                    Modifier.clip(RoundedCornerShape(50)).tapScale { Updater.openNotificationSettings(ctx.applicationContext) }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.error,
+                )
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = { Updater.checkNow(ctx.applicationContext) },

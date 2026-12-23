@@ -45,6 +45,9 @@ class MainActivity : ComponentActivity() {
     /** آخر طلب كومبوزر جاي من الودجت، والتودج بيقراه ويصفّره. */
     private val composeRequest = androidx.compose.runtime.mutableStateOf(false)
 
+    /** طلب فتح شاشة معيّنة جاي من إشعار (شاشة التحديثات حاليًا). */
+    private val openRequest = androidx.compose.runtime.mutableStateOf<String?>(null)
+
     /** نص جاي من تطبيق تاني عن طريق المشاركة، بيتحط في الكومبوزر زي ما هو. */
     private val sharedText = androidx.compose.runtime.mutableStateOf<String?>(null)
 
@@ -63,6 +66,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.action == ACTION_COMPOSE) composeRequest.value = true
+        intent.getStringExtra(Updater.EXTRA_OPEN)?.let { openRequest.value = it }
         takeShare(intent)
     }
 
@@ -85,6 +89,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         takeShare(intent)
+        intent?.getStringExtra(Updater.EXTRA_OPEN)?.let { openRequest.value = it }
         if (intent?.action == ACTION_COMPOSE) {
             composeRequest.value = true
             android.util.Log.i("GlassTodoWidget", "compose requested from the widget")
@@ -121,6 +126,14 @@ class MainActivity : ComponentActivity() {
         }
         var detail by remember { mutableStateOf<String?>(null) }
         var profileOpen by remember { mutableIntStateOf(-1) }
+        // الدوس على إشعار التحديث بيفتح لوحة التحديثات على طول (لوحة 3 في البروفايل)
+        LaunchedEffect(openRequest.value) {
+            if (openRequest.value == Updater.OPEN_UPDATES) {
+                tab = 3
+                profileOpen = 3
+                openRequest.value = null
+            }
+        }
         var splash by rememberSaveable { mutableStateOf(true) }
         // 0 = لسه ما بدأش، 1..4 = خطوات أول تشغيل، 5 = خلص
         var onboard by remember { mutableIntStateOf(Onboarding.step(ctx)) }
@@ -206,6 +219,8 @@ class MainActivity : ComponentActivity() {
                     today = LocalDate.now()
                     now = System.currentTimeMillis()
                     syncNow()
+                    // الفحص نفسه بيتظبط من جوه (مرة كل 6 ساعات)، فالحلقة بتناديه وخلاص
+                    Updater.maybeCheck(ctx.applicationContext)
                     delay(30_000)
                 }
             }

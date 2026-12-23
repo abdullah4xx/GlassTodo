@@ -218,6 +218,8 @@
     <string name="empty_body">ضيف مهمة وهتظهر هنا وعلى الودجت.</string>
     <string name="empty_filter_title">مفيش حاجة مطابقة</string>
     <string name="empty_filter_body">جرّب تصنيف تاني، أو امسح البحث.</string>
+    <string name="updater_notif_blocked">إشعارات التطبيق مقفولة، فإشعار التحديث مش هيوصلك.</string>
+    <string name="updater_notif_fix">افتح إعدادات الإشعارات</string>
     <string name="updater_channel">تحديثات التطبيق</string>
     <string name="updater_notif_title">تحديث جاهز</string>
     <string name="updater_notif_body">الإصدار %1$s نزل. افتح التطبيق وتثبّته.</string>

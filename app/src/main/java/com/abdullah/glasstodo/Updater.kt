@@ -33,7 +33,14 @@ object Updater {
     private const val PREFS = "updater_prefs"
     private const val CHANNEL_UPDATE = "app_updates"
     private const val NOTIFY_ID = 4211
-    private const val CHECK_EVERY_MS = 24 * 3600 * 1000L
+    /** اللي بيتفتح لما يتدوس على إشعار التحديث. */
+    const val EXTRA_OPEN = "open"
+    const val OPEN_UPDATES = "updates"
+    /**
+     * كل قد إيه بنسأل لو التطبيق فتح. كانت 24 ساعة، وده كان معناها إنه لو ما فتحش
+     * التطبيق في الميعاد اللي الـ worker بيشتغل فيه، مفيش إشعار خالص.
+     */
+    private const val CHECK_EVERY_MS = 6 * 3600 * 1000L
     private val io = Executors.newSingleThreadExecutor()
 
     sealed class State {
@@ -176,6 +183,8 @@ object Updater {
             return
         }
         state = State.Ready(rel.version)
+        // الإشعار مبقى مش مربوط بالـ worker بس: أي فحص لاقى إصدار جديد بيبلّغ
+        notifyReady(c.applicationContext, rel.version)
     }
 
     private fun sameSignature(c: Context, apk: File): Boolean = runCatching {
@@ -246,8 +255,44 @@ object Updater {
 
     /** أول ما التطبيق يفتح: لو فيه تحديث نازل خلاص، الحالة تبقى جاهزة على طول. */
     fun adoptDownloaded(c: Context) {
+        cleanupInstalled(c)
         if (state is State.Ready || state is State.Downloading || state is State.Checking) return
         downloadedVersion(c)?.let { state = State.Ready(it) }
+    }
+
+    /**
+     * بعد التثبيت بنمسح ملف الـ APK. الشرط إن الإصدار المثبّت بقى مساوي أو أحدث
+     * من الملف نفسه، علشان لو التثبيت اتلغى الملف يفضل موجود ويعيد المحاولة.
+     */
+    fun cleanupInstalled(c: Context) {
+        runCatching {
+            val installed = installedVersion(c)
+            File(c.getExternalFilesDir(null), "updates").listFiles().orEmpty().forEach { f ->
+                val v = Regex("GlassTodo-(.+)\\.apk").find(f.name)?.groupValues?.get(1) ?: return@forEach
+                if (!AppVersion.isNewer(v, installed)) f.delete()
+            }
+        }
+    }
+
+    /** الإشعارات مقفولة للتطبيق؟ ده أشهر سبب إن مفيش إشعار بيوصل. */
+    fun notificationsBlocked(c: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return true
+        val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return false
+        return !nm.areNotificationsEnabled()
+    }
+
+    /** بياخد المستخدم لإعدادات إشعارات التطبيق نفسه. */
+    fun openNotificationSettings(c: Context) {
+        val i = if (Build.VERSION.SDK_INT >= 26) {
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, c.packageName)
+        } else {
+            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName))
+        }
+        runCatching { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
     /**
@@ -307,7 +352,10 @@ object Updater {
                 )
             )
         }
-        val open = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // الدوس على الإشعار بيفتح شاشة التحديثات على طول، مش التطبيق وبس
+        val open = Intent(c, MainActivity::class.java)
+            .putExtra(EXTRA_OPEN, OPEN_UPDATES)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val pi = android.app.PendingIntent.getActivity(
             c, 9, open,
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
