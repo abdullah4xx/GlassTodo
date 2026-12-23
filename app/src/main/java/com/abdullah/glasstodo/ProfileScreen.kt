@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -78,7 +79,6 @@ fun ProfileTab(
         if (uri != null) { AvatarSync.set(ctx, uri); avatarVersion++ }
     }
 
-    @Composable
     // بيفتح موقع المزامنة نفسه في المتصفح، من نفس الرابط المحفوظ في الإعدادات
     fun openSite() {
         val url = TodoRepository.baseUrl(ctx)
@@ -90,6 +90,7 @@ fun ProfileTab(
         }
     }
 
+    @Composable
     fun Panel(idx: Int, icon: ImageVector, title: String, body: @Composable ColumnScope.() -> Unit) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow)) {
             Row(
