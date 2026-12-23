@@ -133,7 +133,16 @@ object Updater {
         }
     }
 
-    private class Release(val version: String, val apkUrl: String)
+    /**
+     * ملفات الإصدار: بعض الإصدارات بتنزل ملفين، واحد صغير للتحديث (ABI واحد)
+     * وواحد كامل. القرار بينهم بيتاخد وقت التنزيل، مش هنا.
+     */
+    private class Release(
+        val version: String,
+        val updateUrl: String?,   // الملف الصغير لو موجود
+        val fullUrl: String,      // النسخة الكاملة
+        val requiresFull: Boolean,
+    )
 
     /**
      * نتيجة الفحص. الفرق بين "مفيش جديد" و"معرفتش أسأل" هو الفرق بين تطبيق ساكت
@@ -178,21 +187,31 @@ object Updater {
             if (tag.isEmpty()) return Lookup.Failed("no tag")
             if (!AppVersion.isNewer(tag, installedVersion(c))) return Lookup.None
             val assets = o.optJSONArray("assets") ?: return Lookup.None
-            var apk: String? = null
+            var updateUrl: String? = null
+            var fullUrl: String? = null
             for (i in 0 until assets.length()) {
                 val a = assets.getJSONObject(i)
                 val name = a.optString("name", "")
                 val url = a.optString("browser_download_url", "")
                 // بس من إصدارات نفس الريبو (بالاسمين)، وبس ملف APK
-                if (name.endsWith(".apk", true) &&
-                    REPOS.any { url.startsWith("https://github.com/$it/releases/download/") }
-                ) {
-                    apk = url
-                    break
+                if (!name.endsWith(".apk", true)) continue
+                if (!REPOS.any { url.startsWith("https://github.com/$it/releases/download/") }) continue
+                if (isUpdateAsset(name)) {
+                    if (updateUrl == null) updateUrl = url
+                } else if (fullUrl == null) {
+                    fullUrl = url
                 }
             }
-            val url = apk ?: return Lookup.None
-            return Lookup.Found(Release(tag.removePrefix("v"), url))
+            val full = fullUrl ?: updateUrl ?: return Lookup.None
+            val notes = o.optString("body", "")
+            return Lookup.Found(
+                Release(
+                    tag.removePrefix("v"),
+                    updateUrl = updateUrl ?: full,
+                    fullUrl = full,
+                    requiresFull = needsFullApk(notes),
+                )
+            )
         } finally {
             conn.disconnect()
         }
@@ -226,24 +245,96 @@ object Updater {
             } finally {
                 frag.disconnect()
             }
-<<<<<<< HEAD
-            val apk = Regex("/" + REPO + "/releases/download/[^\"]+?\\.apk").find(assetsHtml)?.value
-=======
-            val apk = Regex("/" + repo + "/releases/download/[^\"]+?\.apk").find(assetsHtml)?.value
->>>>>>> 5281e32 (updater: follow the repo to its new name Tend, and keep the old one as a fallback)
+            val apk = Regex("/" + repo + "/releases/download/[^\"]+?\\.apk").find(assetsHtml)?.value
                 ?: return Lookup.None
-            return Lookup.Found(Release(v, "https://github.com" + apk))
+            val url = "https://github.com" + apk
+            val name = apk.substringAfterLast('/')
+            return Lookup.Found(
+                Release(
+                    v,
+                    updateUrl = url,
+                    fullUrl = url,
+                    requiresFull = false,
+                )
+            )
         } finally {
             conn.disconnect()
         }
     }
+
+    /** ملف التحديث الصغير بيبان من اسمه: -update أو update-. */
+    private fun isUpdateAsset(name: String): Boolean {
+        val n = name.lowercase()
+        return n.contains("-update") || n.contains("update-") || n.contains("update.apk")
+    }
+
+    /**
+     * علامة في كلام الإصدار: لو الإصدار فيه ترحيل بيانات، النسخة الكاملة مطلوبة
+     * مهما كان الفارق بين الإصدارين. بتتكتب في وصف الإصدار على جت هب.
+     */
+    private fun needsFullApk(notes: String): Boolean =
+        notes.contains("FULL-APK-REQUIRED", ignoreCase = true)
+
+    /**
+     * فارق الإصدارات اللي بعده بناخد النسخة الكاملة. التطبيق بيزود versionCode
+     * واحد كل إصدار، وبياناته SharedPreferences وملف JSON واحد بيتكتب كامل،
+     * ومفيش سلسلة ترحيل مرقّمة. فوق 5 إصدارات فايتة، الأخطر إن حاجة في النص
+     * تكون اتغيّرت، فبناخد الحزمة الكاملة. رقم صغير = أكثر تحفّظًا.
+     */
+    private const val FULL_APK_GAP = 5
+
+    private fun installedVersionCode(c: Context): Long = runCatching {
+        val info = c.packageManager.getPackageInfo(c.packageName, 0)
+        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+    }.getOrDefault(0L)
+
+    private fun apkVersionCode(c: Context, apk: File): Long = runCatching {
+        @Suppress("DEPRECATION")
+        val info = c.packageManager.getPackageArchiveInfo(apk.absolutePath, 0) ?: return@runCatching 0L
+        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+    }.getOrDefault(0L)
+
+    /** الفارق بين الإصدار المتاح واللي على الجهاز. */
+    private fun gapTo(c: Context, rel: Release, apk: File): Long {
+        val installed = installedVersionCode(c)
+        val offered = apkVersionCode(c, apk)
+        return if (offered > 0 && installed > 0) offered - installed else 0L
+    }
+
+    /** الملف اللي المفروض ننزّله: الكامل لو الفارق كبير أو الإصدار بيطلب كده. */
+    private fun chooseUrl(rel: Release): String =
+        if (rel.requiresFull) rel.fullUrl else (rel.updateUrl ?: rel.fullUrl)
 
     private fun download(c: Context, rel: Release) {
         state = State.Downloading(rel.version)
         val dir = File(c.getExternalFilesDir(null), "updates").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val out = File(dir, "GlassTodo-${rel.version}.apk")
-        val conn = URL(rel.apkUrl).openConnection() as HttpURLConnection
+        val firstUrl = chooseUrl(rel)
+        fetch(c, rel, firstUrl, out)
+        if (out.length() <= 0L) return
+        // لو نزّلنا الملف الصغير والفارق بين الإصدارين كبير، بناخد النسخة الكاملة بدل
+        // ما نعدّي إصدارات في النص. القرار من versionCode اللي جوه الملف نفسه.
+        val usedUpdate = firstUrl != rel.fullUrl
+        if (usedUpdate && !rel.requiresFull && gapTo(c, rel, out) >= FULL_APK_GAP) {
+            out.delete()
+            fetch(c, rel, rel.fullUrl, out)
+        }
+        if (out.length() <= 0L) return
+        // مش بنعرض تثبيت أي ملف مش متوقّع بنفس مفتاح التطبيق
+        if (!sameSignature(c, out)) {
+            out.delete()
+            state = State.Failed(Str.of(R.string.err_update_unsigned))
+            return
+        }
+        state = State.Ready(rel.version)
+        // الإشعار مبقى مش مربوط بالـ worker بس: أي فحص لاقى إصدار جديد بيبلّغ
+        notifyReady(c.applicationContext, rel.version)
+    }
+
+    /** تنزيل ملف واحد للحالة اللي في الواجهة، مع النسبة. */
+    private fun fetch(c: Context, rel: Release, url: String, out: File) {
+        val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 15_000
             conn.readTimeout = 30_000
@@ -277,15 +368,6 @@ object Updater {
         } finally {
             conn.disconnect()
         }
-        // مش بنعرض تثبيت أي ملف مش متوقّع بنفس مفتاح التطبيق
-        if (out.length() <= 0 || !sameSignature(c, out)) {
-            out.delete()
-            state = State.Failed(Str.of(R.string.err_update_unsigned))
-            return
-        }
-        state = State.Ready(rel.version)
-        // الإشعار مبقى مش مربوط بالـ worker بس: أي فحص لاقى إصدار جديد بيبلّغ
-        notifyReady(c.applicationContext, rel.version)
     }
 
     private fun sameSignature(c: Context, apk: File): Boolean = runCatching {
@@ -422,7 +504,19 @@ object Updater {
 
     /** تنزيل للملف من غير ما يلمس حالة الواجهة. */
     private fun downloadTo(c: Context, rel: Release, out: File): Boolean {
-        val conn = URL(rel.apkUrl).openConnection() as HttpURLConnection
+        if (!grab(c, chooseUrl(rel), out)) return false
+        // نفس قاعدة الواجهة: الملف الصغير مرفوض لو الفارق كبير
+        val usedUpdate = chooseUrl(rel) != rel.fullUrl
+        if (usedUpdate && !rel.requiresFull && gapTo(c, rel, out) >= FULL_APK_GAP) {
+            out.delete()
+            if (!grab(c, rel.fullUrl, out)) return false
+        }
+        return true
+    }
+
+    /** تنزيل خام لملف واحد. */
+    private fun grab(c: Context, url: String, out: File): Boolean {
+        val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 15_000
             conn.readTimeout = 30_000
