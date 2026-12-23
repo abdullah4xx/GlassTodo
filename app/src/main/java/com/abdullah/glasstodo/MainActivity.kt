@@ -45,10 +45,24 @@ class MainActivity : ComponentActivity() {
     /** آخر طلب كومبوزر جاي من الودجت، والتودج بيقراه ويصفّره. */
     private val composeRequest = androidx.compose.runtime.mutableStateOf(false)
 
+    /** نص جاي من تطبيق تاني عن طريق المشاركة، بيتحط في الكومبوزر زي ما هو. */
+    private val sharedText = androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    private fun takeShare(i: android.content.Intent?) {
+        if (i?.action != android.content.Intent.ACTION_SEND) return
+        if (i.type?.startsWith("text/") != true) return
+        val t = i.getStringExtra(android.content.Intent.EXTRA_TEXT)?.trim().orEmpty()
+        if (t.isNotEmpty()) {
+            sharedText.value = t
+            composeRequest.value = true
+        }
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.action == ACTION_COMPOSE) composeRequest.value = true
+        takeShare(intent)
     }
 
     /**
@@ -69,6 +83,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        takeShare(intent)
         if (intent?.action == ACTION_COMPOSE) {
             composeRequest.value = true
             android.util.Log.i("GlassTodoWidget", "compose requested from the widget")
@@ -268,6 +283,7 @@ class MainActivity : ComponentActivity() {
                             when (tab) {
                                 0 -> HomeTab(
                                     items, name, today, sync, now,
+                                    prefill = sharedText.value,
                                     composing = composer,
                                     onComposingClose = { composer = false },
                                     onCreate = { text, emoji, tag, sched ->

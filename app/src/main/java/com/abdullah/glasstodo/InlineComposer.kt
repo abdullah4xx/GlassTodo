@@ -60,13 +60,15 @@ fun InlineAddField(
     visible: Boolean,
     initialDate: LocalDate,
     initialTag: String = "",
+    initialText: String = "",
     onClose: () -> Unit,
     onCreate: (text: String, emoji: String, tag: String, schedule: Schedule) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    var text by remember { mutableStateOf("") }
+    // نص جاي من المشاركة بيتحط هنا زي ما هو، من غير أي فهم أو تعديل
+    var text by remember { mutableStateOf(initialText) }
     var tag by remember { mutableStateOf(initialTag) }
     var schedule by remember { mutableStateOf(Schedule(date = initialDate)) }
 

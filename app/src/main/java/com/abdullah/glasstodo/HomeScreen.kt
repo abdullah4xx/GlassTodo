@@ -56,6 +56,7 @@ fun HomeTab(
     sync: SyncStatus,
     now: Long,
     composing: Boolean,
+    prefill: String? = null,
     onComposingClose: () -> Unit,
     onCreate: (text: String, emoji: String, tag: String, schedule: Schedule) -> Unit,
     onRetry: () -> Unit,
@@ -126,6 +127,7 @@ fun HomeTab(
                     visible = composing,
                     initialDate = selected,
                     initialTag = tag,
+                    initialText = prefill.orEmpty(),
                     onClose = onComposingClose,
                     onCreate = onCreate,
                 )

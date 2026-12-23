@@ -484,6 +484,20 @@ en_proof_shots() {
   sleep 1
 }
 
+share_proof() {
+  # مشاركة نص من تطبيق تاني: نفس الـ intent اللي أندرويد بيبعته، والنص بيقعد في الكومبوزر زي ما هو
+  set_lang ar "نور"
+  launch >/dev/null 2>&1 || true
+  sleep 3
+  adb shell am start -a android.intent.action.SEND -t text/plain \
+    --es android.intent.extra.TEXT "اشتري جبنة وحلاوة من السوبر ماركت" \
+    -n $PKG/.MainActivity >/dev/null 2>&1 || say "share: intent did not start"
+  sleep 5
+  shot shot-share-ar.png
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 2
+}
+
 quickadd_probe() {
   # جدول الفهم من التطبيق نفسه: العبارة، العنوان، التاريخ، الوقت، التكرار
   adb shell am broadcast -a com.abdullah.glasstodo.QUICKADD_PROBE -n $PKG/.QuickAddProbeReceiver >/dev/null 2>&1 || say "quickadd: broadcast failed"
@@ -868,6 +882,8 @@ bash scripts/verify-bugs.sh || echo "[verify] script exited $?"
 
 # الدالة معرّفة فوق، فالنداء هنا بعدها
 en_proof_shots || say "en proof: returned $?"
+
+share_proof || say "share: proof returned $?"
 
 quickadd_probe || say "quickadd: probe returned $?"
 
