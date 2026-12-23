@@ -49,6 +49,7 @@
       account: "الحساب", changePassword: "غيّر كلمة السر", currentPass: "كلمة السر الحالية", newPass: "كلمة السر الجديدة",
       passHint: "تغيير كلمة السر بيلغي كل التوكنات، والتطبيق هيسألك تدخل تاني.",
       passChanged: "اتغيرت", passWrong: "كلمة السر الحالية غلط", passShort: "كلمة السر الجديدة لازم ٨ حروف",
+      inviteNone: "مفيش كود دعوة دلوقتي. أي حد بيعمل حساب جديد محتاج كود، وبتحدده من هنا.",
       inviteSection: "كود الدعوة", inviteHint: "أي حد بيعمل حساب جديد لازم يكتب الكود ده. غيّره وقت ما تحب، والقديم بيبطل على طول.",
       newCode: "كود جديد", changeCode: "غيّر الكود", codeShort: "الكود ٦ حروف أو أكتر", codeChanged: "اتغير",
       notifications: "الإشعارات", pushHint: "إشعارات الويب بتوصل وأنت مش فاتح الصفحة. على الآيفون لازم تضيف الصفحة للشاشة الرئيسية الأول.",
@@ -116,6 +117,7 @@
       account: "Account", changePassword: "Change password", currentPass: "Current password", newPass: "New password",
       passHint: "Changing your password signs out other sessions and revokes every token. The app will ask you to sign in again.",
       passChanged: "Changed", passWrong: "Current password is wrong", passShort: "New password must be at least 8 characters",
+      inviteNone: "No invite code is set right now. Anyone creating an account needs one; set it here.",
       inviteSection: "Invite code", inviteHint: "Anyone creating an account needs this code. Change it whenever you like; the old one stops working immediately.",
       newCode: "New code", changeCode: "Change code", codeShort: "Use at least 6 characters", codeChanged: "Changed",
       notifications: "Notifications", pushHint: "Web notifications arrive while the page is closed. On iPhone, add the page to your home screen first.",
@@ -1153,6 +1155,7 @@
     $("tokHint").textContent = t("tokHint");
     pushState();
     loadTokens();
+    loadInvite();
     drawCats();
     drawCatEditor();
     loadBackup();
@@ -1379,6 +1382,20 @@
   };
 
   $("signOut").onclick = () => logout(false);
+
+  // قسم كود الدعوة لصاحب الحساب بس: بنسأل السيرفر، ولو رفض بنشيل القسم كله
+  async function loadInvite() {
+    const lbl = $("lblInvite"), card = $("inviteCard");
+    try {
+      const r = await api("GET", "/admin/invite", null, { quiet: true });
+      lbl.classList.remove("hidden");
+      card.classList.remove("hidden");
+      $("inviteHint").textContent = r && r.has_code ? t("inviteHint") : t("inviteNone");
+    } catch (e) {
+      lbl.classList.add("hidden");
+      card.classList.add("hidden");
+    }
+  }
 
   async function loadTokens() {
     const box = $("tokenList");

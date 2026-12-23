@@ -322,19 +322,59 @@ async function inviteWant(env) {
 }
 
 // ok / missing / bad / unset
+// الكود بيتحجز باسم بصمته: أول حساب بيدخله بيفوز، وأي حد بعده بيترفض.
+// شغال على كود الصفحة وعلى الكود اللي في الأسرار، والاتنين استخدام واحد.
+const usedKey = (h) => "invite_used:" + h;
+
+async function inviteReserve(env, given) {
+  const g = String(given == null ? "" : given).trim();
+  if (!g) return null;
+  try {
+    const h = await sha256Hex(g);
+    const r = await env.DB.prepare(
+      "INSERT INTO app_settings (key, value, updated_at) VALUES (?, 'reserved', ?) ON CONFLICT(key) DO NOTHING"
+    ).bind(usedKey(h), Date.now()).run();
+    return r && r.meta && r.meta.changes > 0 ? h : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function inviteRelease(env, h) {
+  if (!h) return;
+  try {
+    await env.DB.prepare("DELETE FROM app_settings WHERE key = ? AND value = 'reserved'").bind(usedKey(h)).run();
+  } catch (_) {}
+}
+
+async function inviteClaim(env, h, userId) {
+  if (!h) return;
+  try {
+    await env.DB.prepare("UPDATE app_settings SET value = ?, updated_at = ? WHERE key = ?").bind(userId, Date.now(), usedKey(h)).run();
+  } catch (_) {}
+}
+
 async function inviteCheck(env, given) {
   const want = await inviteWant(env);
   if (!want) return "unset";
   const g = String(given == null ? "" : given).trim();
   if (!g) return "missing";
   const h = await sha256Hex(g);
-  return timingSafeEqualStr(h, want.hash) ? "ok" : "bad";
+  if (!timingSafeEqualStr(h, want.hash)) return "bad";
+  try {
+    const used = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(usedKey(h)).first();
+    if (used && used.value) return "used";
+  } catch (_) {}
+  return "ok";
 }
 
 /* ---------- المصادقة ---------- */
 
 const needsWrite = (method) => method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
 const isAdmin = (auth) => auth.scopes.includes("admin");
+// صاحب الحساب وحده. الـadmin scope بيتبعت للجلسات، فمينفعش يبقى هو الحارس
+// على حاجة زي كود الدعوة: أي حساب تاني بيدخل من الويب بياخد نفس الـscope.
+const isOwner = (auth) => auth.userId === OWNER_USER_ID;
 
 // بيرجع { ok, userId, scopes, actor, tokenId, via }
 async function authorize(request, env) {
@@ -1457,13 +1497,27 @@ async function route(request, env, ctx, url, p, method) {
       const skey = "signup|" + sip;
       if (await throttleBlocked(env, skey)) return err("too_many_attempts", 429);
       await throttleFail(env, skey, 8);
-      const inv = await inviteCheck(env, body && (body.invite != null ? body.invite : body.code));
+      const invCode = body && (body.invite != null ? body.invite : body.code);
+      const inv = await inviteCheck(env, invCode);
       if (inv === "unset") return json({ error: "signup_closed", message: "التسجيل مقفول دلوقتي" }, 403);
       if (inv === "missing") return json({ error: "invite_required", message: "محتاج كود الدعوة" }, 400);
       if (inv === "bad") return json({ error: "invite_invalid", message: "كود الدعوة غلط" }, 403);
+      if (inv === "used") return json({ error: "invite_used", message: "كود الدعوة ده اتستخدم خلاص" }, 403);
       await ensureOwner(env);
+      // بنحجز الكود قبل إنشاء الحساب: مفيش اتنين ياخدوا نفس الكود في نفس اللحظة
+      const held = await inviteReserve(env, invCode);
+      if (!held) return json({ error: "invite_used", message: "كود الدعوة ده اتستخدم خلاص" }, 403);
       const r = await signupUser(env, body);
-      if (r.error) return r.error;
+      if (r.error) {
+        await inviteRelease(env, held);
+        return r.error;
+      }
+      await inviteClaim(env, held, r.user.id);
+      // كود الصفحة بيتشال بعد الاستخدام، فاللي عايز يدخل تاني محتاج كود جديد
+      const stored = await inviteWant(env);
+      if (stored && stored.source === "page") {
+        try { await env.DB.prepare("DELETE FROM app_settings WHERE key = 'invite_hash'").bind().run(); } catch (_) {}
+      }
       const raw = await createSession(env, r.user.id, request.headers.get("User-Agent"));
       const outBody = { user: userOut(r.user) };
       if (body && body.token) outBody.token = (await mintToken(env, r.user.id, "App sign-in", ["read", "write"])).token;
@@ -1702,7 +1756,8 @@ async function route(request, env, ctx, url, p, method) {
     }
 
     if (p === "/admin/invite") {
-      if (!isAdmin(auth)) return err("admin_only", 403);
+      // كود الدعوة بتاعه هو: أي حساب تاني بياخد 403 على القراءة والكتابة والإلغاء
+      if (!isOwner(auth)) return err("owner_only", 403);
       if (method === "GET") {
         const want = await inviteWant(env);
         let rotatedAt = null;
@@ -1710,7 +1765,14 @@ async function route(request, env, ctx, url, p, method) {
           const r = await env.DB.prepare("SELECT updated_at FROM app_settings WHERE key = 'invite_hash'").bind().first();
           rotatedAt = r ? r.updated_at : null;
         } catch (_) {}
-        return json({ has_code: !!want, source: want ? want.source : null, rotated_at: rotatedAt });
+        let usedBy = null;
+        if (want) {
+          try {
+            const u = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(usedKey(want.hash)).first();
+            usedBy = u && u.value && u.value !== "reserved" ? u.value : null;
+          } catch (_) {}
+        }
+        return json({ has_code: !!want, source: want ? want.source : null, rotated_at: rotatedAt, used_by: usedBy });
       }
       if (method === "POST") {
         const { body, tooLarge } = await readJson(request);
