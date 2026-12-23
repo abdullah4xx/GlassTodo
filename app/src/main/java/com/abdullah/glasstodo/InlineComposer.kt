@@ -83,25 +83,27 @@ fun InlineAddField(
     var parsing by remember { mutableStateOf(true) }
     var beforeParse by remember { mutableStateOf<Schedule?>(null) }
 
-    // كل ما النص يتغيّر بنعيد الفهم من الأول. لو المستخدم رجّع الفهم بإيده، بنبطّل لحد ما يكتب تاني.
-    LaunchedEffect(text) {
-        if (!parsing) return@LaunchedEffect
+    // الفهم بيتحسب في مكان واحد، وبيتنادى من مكانين: لما النص يتغيّر، ولما الكومبوزر يتفتح
+    // (لأن الفتح بيعيد ضبط الشيبس، وكان بيرجعها لليوم ويمسح اللي فهمناه).
+    fun applyParse() {
         val p = QuickAdd.parse(text)
         understood = p.understood
         parsedTitle = p.title
-        if (p.understood.isEmpty()) {
-            parsedDate = null; parsedTime = null; beforeParse = null
-            return@LaunchedEffect
-        }
-        if (beforeParse == null) beforeParse = schedule
         val t = p.time?.let { "%02d:%02d".format(it.hour, it.minute) }
         parsedDate = p.date
         parsedTime = t
+        if (p.understood.isEmpty()) { beforeParse = null; return }
+        if (beforeParse == null) beforeParse = schedule
         schedule = schedule.copy(
             date = p.date ?: schedule.date,
             time = t ?: schedule.time,
             repeat = p.repeat ?: schedule.repeat,
         )
+    }
+
+    // كل ما النص يتغيّر بنعيد الفهم من الأول. لو المستخدم رجّع الفهم بإيده، بنبطّل لحد ما يكتب تاني.
+    LaunchedEffect(text) {
+        if (parsing) applyParse()
     }
 
     fun undoParse() {
@@ -116,13 +118,20 @@ fun InlineAddField(
 
     LaunchedEffect(visible) {
         if (visible) {
+            parsing = true
+            beforeParse = null
             schedule = Schedule(date = initialDate)
+            understood = emptyList(); parsedDate = null; parsedTime = null; parsedTitle = ""
+            if (text.isNotBlank()) applyParse()
             delay(160)
             runCatching { focus.requestFocus() }
             keyboard?.show()
         } else {
             keyboard?.hide()
             text = ""
+            parsing = true
+            beforeParse = null
+            understood = emptyList(); parsedDate = null; parsedTime = null; parsedTitle = ""
         }
     }
 
