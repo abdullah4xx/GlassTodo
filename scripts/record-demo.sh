@@ -441,6 +441,12 @@ sleep 3
 
 # الودجت بالإنجليزي: بيتصوّر قبل ما اللغة تتغيّر، وإلا بيطلع بمهام النسخة العربية
 widget_preview_shot shot-widget-preview-en
+# ٢×٢: نفس المعاينة بمقاس الخلية الصغيرة
+adb shell am start -W -a com.abdullah.glasstodo.WIDGET_PREVIEW -n $PKG/.IconWidgetPreview --ez small true >/dev/null 2>&1 || say "widget 2x2: activity did not start"
+sleep 6
+shot shot-widget-preview-2x2.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
 launch >/dev/null 2>&1 || true
 sleep 3
 

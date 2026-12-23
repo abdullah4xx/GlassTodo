@@ -27,15 +27,19 @@ class WidgetPreviewActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = FrameLayout(this).apply { setBackgroundColor(0xFF0A0A0B.toInt()) }
+        // ٢×٢ بيتطلب من الـ intent: --ez small true، وإلا ٤×٢ زي الأول
+        val small = intent?.getBooleanExtra("small", false) ?: false
+        val wDp = if (small) W2_DP else W_DP
+        val hDp = if (small) H2_DP else H_DP
         runCatching {
-            val frame = TodoWidgetProvider.build(this)
+            val frame = TodoWidgetProvider.build(this, wDp)
             val widget = frame.apply(this, root)
             val items = TodoStore.load(this)
             val palette = paletteOf(TodoStore.theme(this))
             // بنقيس الودجت بالمقاس اللي اللانشر بيديه لـ ٤×٢ (مش الحد الأدنى المعلن)
             // وبنسيب القايمة تاخد اللي فاضل، فعدد الصفوف بيطلع من المساحة نفسها
-            val wPx = dp(W_DP)
-            val hPx = dp(H_DP)
+            val wPx = dp(wDp)
+            val hPx = dp(hDp)
             widget.measure(
                 View.MeasureSpec.makeMeasureSpec(wPx, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(hPx, View.MeasureSpec.EXACTLY),
@@ -58,8 +62,8 @@ class WidgetPreviewActivity : ComponentActivity() {
                 parent.removeView(list)
                 parent.addView(column, index, lp)
             }
-            root.addView(widget, FrameLayout.LayoutParams(dp(W_DP), dp(H_DP), Gravity.CENTER))
-            Log.i("GlassTodoWidget", "widget preview size=${W_DP}x${H_DP}dp rows=$rows total=" + items.size)
+            root.addView(widget, FrameLayout.LayoutParams(dp(wDp), dp(hDp), Gravity.CENTER))
+            Log.i("GlassTodoWidget", "widget preview size=${wDp}x${hDp}dp rows=$rows total=" + items.size)
         }.onFailure { Log.e("GlassTodoWidget", "widget preview failed", it) }
         setContentView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
@@ -71,6 +75,9 @@ class WidgetPreviewActivity : ComponentActivity() {
         // مقاس ٤×٢ اللي اللانشر بيديه فعلاً على شاشة زي Pixel 6 (الحد الأدنى المعلن 250x110dp)
         const val W_DP = 320
         const val H_DP = 150
+        // مقاس ٢×٢: 110×110dp هو أصغر خلية اللانشر بيديها، فالودجت بيترسم بيها
+        const val W2_DP = 110
+        const val H2_DP = 110
         // ارتفاع صف واحد في تخطيط الودجت نفسه (16dp أيقونة + 2+2 حشو + سطر نص)
         const val ROW_DP = 26
         const val HEADER_DP = 46
