@@ -40,6 +40,8 @@ fun TodayCanvas(
     val todayTasks = items.filter { !it.done && it.day(today) == today }
     val overdue = items.filter { !it.done && it.day(today) < today }.sortedBy { it.day(today) }
     val doneToday = items.filter { it.done }
+    // أقرب مهمة بعد النهاردة: بتدي الكانفاس حاجة مفيدة بدل ما يبقى فاضي
+    val next = items.filter { !it.done && it.day(today) > today }.minByOrNull { it.day(today) }
 
     // فوق مش في النص: على تابلت عالي كان المحتوى بيطفو في نص الشاشة وبيسيب فراغ كبير فوقه
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -67,8 +69,27 @@ fun TodayCanvas(
         }
 
         // مهام النهاردة معروضة في عمود القايمة على الشمال، فمش بنكرّرها هنا.
-        // اللي بيضيفه الكانفاس هو المتأخر: ده اللي مش باين في القايمة.
-        if (overdue.isEmpty()) {
+        // اللي بيضيفه الكانفاس هو المتأخر (مش باين في القايمة)، أو اللي جاي بعد النهاردة.
+        if (overdue.isEmpty() && todayTasks.isNotEmpty() && next != null) {
+            TText(stringResource(R.string.canvas_next), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    .background(scheme.surfaceContainerLow)
+                    .tapScale { onOpen(next) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    TText(next.text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
+                    val meta = buildList {
+                        add(next.day(today).pretty())
+                        prettyTime(next.time)?.let { add(it) }
+                    }.joinToString("  ·  ")
+                    TText(meta, style = MaterialTheme.typography.labelSmall, color = scheme.outline, maxLines = 1)
+                }
+            }
+        } else if (overdue.isEmpty() && todayTasks.isEmpty()) {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(scheme.surfaceContainerLow).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
