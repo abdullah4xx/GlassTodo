@@ -26,7 +26,8 @@ import java.util.Locale
  *
  * قبل كده كان "Nothing selected" في نص شاشة فاضية، وده بيبان كأن التطبيق نصّه
  * مبني. دلوقتي بيعرض نظرة اليوم: التاريخ، ثلاث أرقام (النهاردة، متأخر، خلص)،
- * ومهام اليوم نفسها — والدوس على أي واحدة بيفتحها في المحرر على نفس الشاشة.
+ * والمتأخر نفسه لو فيه — والدوس على أي واحدة بيفتحها في المحرر على نفس الشاشة.
+ * مهام النهاردة مش بتتعرض هنا لأنها في عمود القايمة على الشمال، وكانت بتظهر مرتين.
  */
 @Composable
 fun TodayCanvas(
@@ -37,11 +38,11 @@ fun TodayCanvas(
 ) {
     val scheme = MaterialTheme.colorScheme
     val todayTasks = items.filter { !it.done && it.day(today) == today }
-    val overdue = items.filter { !it.done && it.day(today) < today }
+    val overdue = items.filter { !it.done && it.day(today) < today }.sortedBy { it.day(today) }
     val doneToday = items.filter { it.done }
 
-    // عمود بسقف عرض ومتوسّط، فالصفحة بتبان مركّبة مش محتوى طايح على الشمال
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    // فوق مش في النص: على تابلت عالي كان المحتوى بيطفو في نص الشاشة وبيسيب فراغ كبير فوقه
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
         Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 40.dp, vertical = 36.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
@@ -65,7 +66,9 @@ fun TodayCanvas(
             stat(stringResource(R.string.canvas_done), doneToday.size, scheme.onSurface, scheme)
         }
 
-        if (todayTasks.isEmpty() && overdue.isEmpty()) {
+        // مهام النهاردة معروضة في عمود القايمة على الشمال، فمش بنكرّرها هنا.
+        // اللي بيضيفه الكانفاس هو المتأخر: ده اللي مش باين في القايمة.
+        if (overdue.isEmpty()) {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(scheme.surfaceContainerLow).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -74,9 +77,9 @@ fun TodayCanvas(
                 TText(stringResource(R.string.canvas_clear_hint), style = MaterialTheme.typography.bodySmall, color = scheme.outline)
             }
         } else {
-            TText(stringResource(R.string.canvas_pick), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            TText(stringResource(R.string.canvas_overdue), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items((overdue + todayTasks).take(12), key = { it.id }) { t ->
+                items(overdue.take(8), key = { it.id }) { t ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                             .background(scheme.surfaceContainerLow)
@@ -104,7 +107,7 @@ fun TodayCanvas(
                 }
             }
         }
-    }
+        TText(stringResource(R.string.canvas_pick), style = MaterialTheme.typography.labelMedium, color = scheme.outline)
     }
 }
 

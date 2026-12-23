@@ -816,17 +816,26 @@ sleep 4
 launch >/dev/null 2>&1 || true
 sleep 5
 shot shot-tablet-home.png
-# الفان على نافذة واسعة: القوس لازم يفضل بعيد عن القايمة
-tap content-desc "Open menu" || true
-sleep 3
-shot shot-tablet-fan.png
+# أول مهمة في عمود القايمة: المحرر بيفتح في نفس الشاشة على اليمين
+adb shell input tap 512 565 >/dev/null 2>&1 || true
+sleep 4
+if dump_ui ui.xml && grep -q "Edit task" "$OUT/ui.xml"; then
+  shot shot-tablet-detail.png
+else
+  say "tablet: the editor did not open from the first task"
+  cp "$OUT/ui.xml" "$OUT/ui-tablet-no-detail.xml" 2>/dev/null
+fi
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
-tap text "Fix widget refresh bug" || true
+# الكومبوزر على نافذة واسعة: لازم يفضل في عمود القايمة مش يتمدد على الشاشة كلها
+adb shell am start -a com.abdullah.glasstodo.COMPOSE -n $LAUNCH >/dev/null 2>&1 || true
 sleep 4
-shot shot-tablet-detail.png
+shot shot-tablet-compose.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
 adb shell wm size reset >/dev/null 2>&1
 adb shell wm density reset >/dev/null 2>&1
+sleep 3
 sleep 3
 launch >/dev/null 2>&1 || true
 sleep 4
