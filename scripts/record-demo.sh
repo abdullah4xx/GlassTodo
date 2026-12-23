@@ -768,6 +768,29 @@ avatar_test() {
 # ---------------- تحويل الباسورد لتوكن ----------------
 # بنحط باسورد في خانة "باسورد / توكن" (مش توكن)، ونتأكد إن التطبيق بيدخل بيه،
 # بياخد توكن gt_، بيحفظه، وبيكمّل المزامنة من غيره تدخّل.
+# ---------------- سطر الموقع في الإعدادات ----------------
+# بيفتح الموقع في المتصفح من نفس رابط المزامنة المحفوظ. بنصوّر السطر، وبندوس عليه
+# وبنشوف مين بقى في المقدمة: المتصفح ولا التطبيق.
+site_row_proof() {
+  say "site-row: ==== start ===="
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  launch >/dev/null 2>&1 || say "site-row: the app did not start"
+  sleep 6
+  menu_tap "Profile" "Open menu" "Close menu" || say "site-row: the menu did not open"
+  sleep 5
+  shot shot-settings-site-row.png
+  if dump_ui ui-site-row.xml; then
+    grep -o 'text="[^"]*"' "$OUT/ui-site-row.xml" | sort -u | head -25 | while read -r l; do say "site-row: $l"; done
+    grep -q "Open the site\|افتح الموقع" "$OUT/ui-site-row.xml" \
+      && say "site-row: the row is on screen" || say "site-row: the row is NOT on screen"
+  fi
+  tap text "Open the site" || tap text "افتح الموقع" || say "site-row: the row did not take a tap"
+  sleep 7
+  say "site-row: focus $(focus_now)"
+  shot shot-settings-site-open.png
+  say "site-row: ==== done ===="
+}
+
 exchange_proof() {
   say "exchange: ==== start ===="
   local base="http://10.0.2.2:$STUB_PORT"
@@ -1021,6 +1044,8 @@ quickadd_probe || say "quickadd: probe returned $?"
 
 brand_proof || say "brand: proof returned $?"
 update_proof || say "update: proof returned $?"
+
+site_row_proof || say "site row: proof returned $?"
 
 exchange_proof || say "exchange: proof returned $?"
 

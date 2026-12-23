@@ -75,6 +75,7 @@
     <string name="profile_appearance">Appearance</string>
     <string name="profile_sync">Sync &amp; Account</string>
     <string name="profile_updates">App updates</string>
+    <string name="profile_open_site">Open the site</string>
     <string name="profile_widget">Widget &amp; App Icon</string>
     <string name="profile_language">Language</string>
     <string name="profile_language_english">English</string>

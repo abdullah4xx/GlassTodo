@@ -65,6 +65,7 @@
     <string name="profile_appearance">الشكل</string>
     <string name="profile_sync">المزامنة والحساب</string>
     <string name="profile_updates">تحديثات التطبيق</string>
+    <string name="profile_open_site">افتح الموقع</string>
     <string name="profile_widget">الودجت وأيقونة التطبيق</string>
     <string name="profile_language">اللغة</string>
     <string name="profile_language_english">English</string>

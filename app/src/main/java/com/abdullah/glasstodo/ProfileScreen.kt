@@ -24,6 +24,8 @@ import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
@@ -76,6 +78,17 @@ fun ProfileTab(
     }
 
     @Composable
+    // بيفتح موقع المزامنة نفسه في المتصفح، من نفس الرابط المحفوظ في الإعدادات
+    fun openSite() {
+        val url = TodoRepository.baseUrl(ctx)
+        runCatching {
+            ctx.startActivity(
+                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+
     fun Panel(idx: Int, icon: ImageVector, title: String, body: @Composable ColumnScope.() -> Unit) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow)) {
             Row(
@@ -184,6 +197,18 @@ fun ProfileTab(
             }
         }
         item { Panel(1, Icons.Outlined.Sync, stringResource(R.string.profile_sync)) { SyncSettings(onSynced = onSynced) } }
+        // نفس شكل اللوحات التانية، بس بيفتح الموقع في المتصفح بدل ما يتفتح
+        item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow)
+                    .tapScale { openSite() }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Icon(Icons.Outlined.Public, null, tint = scheme.onSurfaceVariant)
+                Text(stringResource(R.string.profile_open_site), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+                Icon(Icons.Outlined.OpenInNew, null, tint = scheme.outline)
+            }
+        }
         item { Panel(3, Icons.Outlined.SystemUpdate, stringResource(R.string.profile_updates)) { UpdateSettings() } }
         item { Panel(4, Icons.Outlined.Notifications, stringResource(R.string.profile_reminders)) { ReminderHealthPanel() } }
         item {
