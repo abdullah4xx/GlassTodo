@@ -260,11 +260,24 @@ fun UpdateSettings() {
                     else stringResource(R.string.updater_downloading, state.version)
                 }
                 is Updater.State.Ready -> stringResource(R.string.updater_ready, state.version)
-                is Updater.State.Failed -> stringResource(R.string.updater_failed, state.reason)
+                is Updater.State.Failed -> when (state.kind) {
+                    Updater.State.Failed.Kind.NO_NETWORK -> stringResource(R.string.updater_fail_no_network)
+                    Updater.State.Failed.Kind.UNREACHABLE -> stringResource(R.string.updater_fail_unreachable)
+                    Updater.State.Failed.Kind.DOWNLOAD -> stringResource(R.string.updater_fail_download)
+                    Updater.State.Failed.Kind.SIGNATURE -> stringResource(R.string.updater_fail_signature)
+                    Updater.State.Failed.Kind.OTHER -> stringResource(R.string.updater_fail_other)
+                }
             },
             style = MaterialTheme.typography.labelMedium,
             color = scheme.onSurface,
         )
+        if (state is Updater.State.Failed && state.detail.isNotBlank()) {
+            Text(
+                stringResource(R.string.updater_fail_details, state.detail),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.outline,
+            )
+        }
         // التحميل هو موضوع الشاشة هنا، فالحلقة هي الشكل: النسبة جوه نصها،
         // والموجة بتتحرك بعدد البايتات اللي نزلت فعلًا
         if (state is Updater.State.Downloading) {

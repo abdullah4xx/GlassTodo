@@ -150,6 +150,12 @@
     <string name="updater_checking">Looking for a new version…</string>
     <string name="updater_uptodate">You are on the latest version.</string>
     <string name="updater_ready">v%1$s is ready to install.</string>
+    <string name="updater_fail_no_network">No internet connection right now. The check runs again when you are online.</string>
+    <string name="updater_fail_unreachable">Could not reach GitHub. This network may block or slow it down; the check tries again later.</string>
+    <string name="updater_fail_download">The download did not finish. Try again in a moment.</string>
+    <string name="updater_fail_signature">That file is not signed with this app\'s key, so it was not used.</string>
+    <string name="updater_fail_other">The update check did not finish.</string>
+    <string name="updater_fail_details">Details: %1$s</string>
     <string name="updater_failed">The update went wrong: %1$s</string>
     <string name="updater_check_now">Check now</string>
     <string name="updater_checking_short">Checking…</string>

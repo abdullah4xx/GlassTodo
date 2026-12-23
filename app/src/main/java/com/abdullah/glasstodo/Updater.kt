@@ -86,7 +86,13 @@ object Updater {
                 get() = if (totalBytes > 0L) ((doneBytes * 100L) / totalBytes).toInt().coerceIn(0, 100) else null
         }
         data class Ready(val version: String) : State()
-        data class Failed(val reason: String) : State()
+        /**
+         * الفشل بنوعه: المستخدم لازم يفرّق بين "مفيش نت عندك" و"جت هب مش موصول"
+         * و"الملف نفسه مش نازل". التفصيلة الخام بتتحفظ للتفاصيل وبس.
+         */
+        data class Failed(val kind: Kind, val detail: String = "") : State() {
+            enum class Kind { NO_NETWORK, UNREACHABLE, DOWNLOAD, SIGNATURE, OTHER }
+        }
     }
 
     var state by mutableStateOf<State>(State.Idle)
@@ -115,10 +121,10 @@ object Updater {
         if (state is State.Checking || state is State.Downloading) return
         state = State.Checking
         io.execute {
-            when (val r = runCatching { latest(app) }.getOrElse { Lookup.Failed(it.message ?: "network") }) {
+            when (val r = runCatching { latest(app) }.getOrElse { classify(it) }) {
                 is Lookup.Failed -> {
                     // فحص فشل مش معناه إننا على آخر إصدار: بنقولها، وبنحاول تاني في الدورة الجاية
-                    state = State.Failed(r.reason)
+                    state = State.Failed(r.kind, r.detail)
                 }
                 is Lookup.None -> {
                     setLastCheck(app, System.currentTimeMillis())
@@ -127,7 +133,7 @@ object Updater {
                 is Lookup.Found -> {
                     setLastCheck(app, System.currentTimeMillis())
                     runCatching { download(app, r.release) }
-                        .onFailure { state = State.Failed(it.message ?: Str.of(R.string.err_update_download)) }
+                        .onFailure { state = State.Failed(State.Failed.Kind.DOWNLOAD, it.message ?: "") }
                 }
             }
         }
@@ -152,39 +158,70 @@ object Updater {
     private sealed class Lookup {
         class Found(val release: Release) : Lookup()
         data object None : Lookup()
-        class Failed(val reason: String) : Lookup()
+        class Failed(val kind: State.Failed.Kind, val detail: String) : Lookup()
     }
 
+    /** نوع الفشل من الاستثناء، ومعرفة هل الجهاز أصلاً على الشبكة. */
+    private fun classify(e: Throwable): Lookup.Failed {
+        val kind = when (e) {
+            is java.net.UnknownHostException -> State.Failed.Kind.UNREACHABLE
+            is java.net.SocketTimeoutException -> State.Failed.Kind.UNREACHABLE
+            is java.net.ConnectException -> State.Failed.Kind.UNREACHABLE
+            is java.io.IOException -> State.Failed.Kind.UNREACHABLE
+            else -> State.Failed.Kind.OTHER
+        }
+        return Lookup.Failed(kind, e.message ?: e.javaClass.simpleName)
+    }
+
+    /** فيه شبكة أصلاً؟ الفرق مهم في الرسالة اللي بتظهر للمستخدم. */
+    private fun online(c: Context): Boolean = runCatching {
+        val cm = c.getSystemService(android.net.ConnectivityManager::class.java) ?: return@runCatching true
+        val n = cm.activeNetwork ?: return@runCatching false
+        val caps = cm.getNetworkCapabilities(n) ?: return@runCatching false
+        caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }.getOrDefault(true)
+
     private fun latest(c: Context): Lookup {
+        // مفيش شبكة أصلاً: مش محتاجين نحاول ولا نستنى 30 ثانية
+        if (!online(c)) return Lookup.Failed(State.Failed.Kind.NO_NETWORK, "device offline")
         var lastFailure: Lookup.Failed? = null
         for (repo in REPOS) {
-            when (val r = latestIn(c, repo)) {
-                is Lookup.Found -> return r
-                is Lookup.None -> return r
-                is Lookup.Failed -> lastFailure = r
+            var attempt = 0
+            while (attempt < ATTEMPTS) {
+                when (val r = runCatching { latestIn(c, repo) }.getOrElse { classify(it) }) {
+                    is Lookup.Found -> return r
+                    is Lookup.None -> return r
+                    is Lookup.Failed -> {
+                        lastFailure = r
+                        attempt++
+                        if (attempt < ATTEMPTS) runCatching { Thread.sleep(1_200L * attempt) }
+                    }
+                }
             }
         }
-        return lastFailure ?: Lookup.Failed("no repo")
+        return lastFailure ?: Lookup.Failed(State.Failed.Kind.UNREACHABLE, "no repo")
     }
 
     private fun latestIn(c: Context, repo: String): Lookup {
         val conn = URL(latestUrl(repo)).openConnection() as HttpURLConnection
         try {
-            conn.connectTimeout = 10_000
-            conn.readTimeout = 15_000
+            // 10 ثواني كانت قليلة على شبكة الموبايل في مصر: الاتصال بـ api.github.com
+            // كان بيقع قبل ما يبدأ. المهلة بقت 30 ثانية، والفحص بيعيد المحاولة.
+            conn.connectTimeout = CONNECT_TIMEOUT_MS
+            conn.readTimeout = READ_TIMEOUT_MS
             conn.setRequestProperty("Accept", "application/vnd.github+json")
             conn.setRequestProperty("User-Agent", "GlassTodo/" + installedVersion(c))
             val code = conn.responseCode
             if (code != 200) {
                 // 403/429 = حد طلبات على الـ API. بنقرا صفحة الإصدارات نفسها بدل ما نسكت
                 if (code == 403 || code == 429) return fromReleasesPage(c, repo)
-                if (code == 404) return Lookup.Failed("http 404")
-                return Lookup.Failed("http $code")
+                if (code == 404) return Lookup.Failed(State.Failed.Kind.OTHER, "http 404")
+                return Lookup.Failed(State.Failed.Kind.OTHER, "http $code")
             }
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             val o = JSONObject(body)
             val tag = o.optString("tag_name", "").trim()
-            if (tag.isEmpty()) return Lookup.Failed("no tag")
+            if (tag.isEmpty()) return Lookup.Failed(State.Failed.Kind.OTHER, "no tag")
             if (!AppVersion.isNewer(tag, installedVersion(c))) return Lookup.None
             val assets = o.optJSONArray("assets") ?: return Lookup.None
             var updateUrl: String? = null
@@ -228,10 +265,12 @@ object Updater {
             conn.readTimeout = 15_000
             conn.instanceFollowRedirects = true
             conn.setRequestProperty("User-Agent", "GlassTodo/" + installedVersion(c))
-            if (conn.responseCode != 200) return Lookup.Failed("http ${conn.responseCode}")
+            if (conn.responseCode != 200) {
+                return Lookup.Failed(State.Failed.Kind.UNREACHABLE, "page http ${conn.responseCode}")
+            }
             val html = conn.inputStream.bufferedReader().use { it.readText() }
             val tag = Regex("/" + repo + "/releases/tag/(v?[0-9][0-9.]*)").find(html)?.groupValues?.get(1)
-                ?: return Lookup.Failed("no tag on page")
+                ?: return Lookup.Failed(State.Failed.Kind.OTHER, "no tag on page")
             if (!AppVersion.isNewer(tag, installedVersion(c))) return Lookup.None
             val v = tag.removePrefix("v")
             // روابط الملفات مش في صفحة الإصدار، في جزء صغير لوحده
@@ -282,6 +321,11 @@ object Updater {
      * تكون اتغيّرت، فبناخد الحزمة الكاملة. رقم صغير = أكثر تحفّظًا.
      */
     private const val FULL_APK_GAP = 5
+    // 30 ثانية على الاتصال و45 على القراءة، ومحاولتين: شبكة الموبايل في مصر
+    // بتاخد وقت أطول من 10 ثواني على api.github.com
+    private const val CONNECT_TIMEOUT_MS = 30_000
+    private const val READ_TIMEOUT_MS = 45_000
+    private const val ATTEMPTS = 2
 
     private fun installedVersionCode(c: Context): Long = runCatching {
         val info = c.packageManager.getPackageInfo(c.packageName, 0)
@@ -324,7 +368,7 @@ object Updater {
         // مش بنعرض تثبيت أي ملف مش متوقّع بنفس مفتاح التطبيق
         if (!sameSignature(c, out)) {
             out.delete()
-            state = State.Failed(Str.of(R.string.err_update_unsigned))
+            state = State.Failed(State.Failed.Kind.SIGNATURE, Str.of(R.string.err_update_unsigned))
             return
         }
         state = State.Ready(rel.version)
@@ -336,11 +380,14 @@ object Updater {
     private fun fetch(c: Context, rel: Release, url: String, out: File) {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 30_000
+            conn.connectTimeout = CONNECT_TIMEOUT_MS
+            conn.readTimeout = READ_TIMEOUT_MS
             conn.setRequestProperty("User-Agent", "GlassTodo/" + installedVersion(c))
             if (conn.responseCode != 200) {
-                state = State.Failed(Str.of(R.string.err_update_download_http, conn.responseCode))
+                state = State.Failed(
+                    State.Failed.Kind.DOWNLOAD,
+                    Str.of(R.string.err_update_download_http, conn.responseCode),
+                )
                 return
             }
             val total = conn.contentLengthLong
@@ -408,7 +455,7 @@ object Updater {
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.packageName))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
-            }.onFailure { state = State.Failed(Str.of(R.string.err_update_settings)) }
+            }.onFailure { state = State.Failed(State.Failed.Kind.OTHER, Str.of(R.string.err_update_settings)) }
             return
         }
         runCatching {
@@ -417,7 +464,7 @@ object Updater {
                 .setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             c.startActivity(i)
-        }.onFailure { state = State.Failed(Str.of(R.string.err_update_installer)) }
+        }.onFailure { state = State.Failed(State.Failed.Kind.OTHER, Str.of(R.string.err_update_installer)) }
     }
     /** مكان الـ APK اللي اتنزّل لإصدار معيّن. */
     private fun apkFile(c: Context, version: String) =
@@ -485,7 +532,7 @@ object Updater {
      */
     fun backgroundUpdate(c: Context): Boolean {
         val app = c.applicationContext
-        val rel = when (val r = runCatching { latest(app) }.getOrElse { Lookup.Failed("network") }) {
+        val rel = when (val r = runCatching { latest(app) }.getOrElse { classify(it) }) {
             is Lookup.Failed -> return false   // بنسيب WorkManager يعيد المحاولة
             is Lookup.None -> return true
             is Lookup.Found -> r.release
@@ -518,8 +565,8 @@ object Updater {
     private fun grab(c: Context, url: String, out: File): Boolean {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 30_000
+            conn.connectTimeout = CONNECT_TIMEOUT_MS
+            conn.readTimeout = READ_TIMEOUT_MS
             conn.setRequestProperty("User-Agent", "GlassTodo/" + installedVersion(c))
             if (conn.responseCode != 200) return false
             conn.inputStream.use { input -> out.outputStream().use { output -> input.copyTo(output, 64 * 1024) } }

@@ -135,6 +135,12 @@
     <string name="updater_checking">بيدوّر على إصدار جديد…</string>
     <string name="updater_uptodate">إنت على آخر إصدار.</string>
     <string name="updater_ready">v%1$s جاهز للتثبيت.</string>
+    <string name="updater_fail_no_network">مفيش نت دلوقتي. الفحص هيتكرر أول ما الشبكة ترجع.</string>
+    <string name="updater_fail_unreachable">مش قادر أوصل لجت هب. ممكن الشبكة دي بتحجبه أو بطيئة؛ الفحص هيعيد المحاولة بعدين.</string>
+    <string name="updater_fail_download">التنزيل مكملش. جرّب تاني بعد شوية.</string>
+    <string name="updater_fail_signature">الملف ده مش موقّع بمفتاح التطبيق، فمستخدمش.</string>
+    <string name="updater_fail_other">الفحص مكملش.</string>
+    <string name="updater_fail_details">التفاصيل: %1$s</string>
     <string name="updater_failed">التحديث مشي غلط: %1$s</string>
     <string name="updater_check_now">اتأكد دلوقتي</string>
     <string name="updater_checking_short">بيتأكد…</string>
