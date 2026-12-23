@@ -122,6 +122,8 @@ object QuickAdd {
                 if (marker.contains("نص الليل")) { h = 0; min = 0 }
                 else if (pm && h in 1..11) h += 12
                 else if (am && h == 12) h = 0
+                // من غير كلمة صبح/ليل: "الساعة ٥" يعني ٥ بعد الضهر. القرار ده من صاحب التطبيق.
+                else if (marker.isEmpty() && h in 1..11) h += 12
                 if (h < 0) h = 0
                 if (h > 23) h -= 24
                 if (min !in 0..59) min = 0
@@ -130,6 +132,9 @@ object QuickAdd {
                 cut(m)
             }
         }
+
+        // "كل يوم" من غير تاريخ بيبدأ من النهاردة. برضه قرار صاحب التطبيق.
+        if (date == null && repeat == "daily") date = now.toLocalDate()
 
         val title = used.toString().replace(Regex("\\s+"), " ").trim().trim(',', '،', '.', '-')
         return Parsed(title = title, date = date, time = time, repeat = repeat, understood = understood)

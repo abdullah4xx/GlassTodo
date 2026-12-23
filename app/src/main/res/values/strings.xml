@@ -88,6 +88,8 @@
     <!-- إضافة/تعديل مهمة -->
     <string name="composer_name">Task Name</string>
     <string name="composer_placeholder">What needs doing?</string>
+    <string name="composer_understood">Got it</string>
+    <string name="composer_understood_undo">Undo</string>
     <string name="composer_category">Choose The Category</string>
     <string name="composer_due">Due date</string>
     <string name="composer_today">Today</string>

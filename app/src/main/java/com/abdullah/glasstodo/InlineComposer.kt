@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,6 +74,45 @@ fun InlineAddField(
     LaunchedEffect(initialText) { if (initialText.isNotEmpty()) text = initialText }
     var tag by remember { mutableStateOf(initialTag) }
     var schedule by remember { mutableStateOf(Schedule(date = initialDate)) }
+    // الإضافة السريعة: اللي بنفهمه من النص بيتحط في نفس الشيبس القابلة للتعديل،
+    // وبنسيب سطر صغير يقول فهمنا إيه مع زرار يرجع كل حاجة زي ما كانت.
+    var understood by remember { mutableStateOf<List<String>>(emptyList()) }
+    var parsedDate by remember { mutableStateOf<LocalDate?>(null) }
+    var parsedTime by remember { mutableStateOf<String?>(null) }
+    var parsedTitle by remember { mutableStateOf("") }
+    var parsing by remember { mutableStateOf(true) }
+    var beforeParse by remember { mutableStateOf<Schedule?>(null) }
+
+    // كل ما النص يتغيّر بنعيد الفهم من الأول. لو المستخدم رجّع الفهم بإيده، بنبطّل لحد ما يكتب تاني.
+    LaunchedEffect(text) {
+        if (!parsing) return@LaunchedEffect
+        val p = QuickAdd.parse(text)
+        understood = p.understood
+        parsedTitle = p.title
+        if (p.understood.isEmpty()) {
+            parsedDate = null; parsedTime = null; beforeParse = null
+            return@LaunchedEffect
+        }
+        if (beforeParse == null) beforeParse = schedule
+        val t = p.time?.let { "%02d:%02d".format(it.hour, it.minute) }
+        parsedDate = p.date
+        parsedTime = t
+        schedule = schedule.copy(
+            date = p.date ?: schedule.date,
+            time = t ?: schedule.time,
+            repeat = p.repeat ?: schedule.repeat,
+        )
+    }
+
+    fun undoParse() {
+        parsing = false
+        beforeParse?.let { schedule = it }
+        beforeParse = null
+        understood = emptyList()
+        parsedTitle = ""
+        parsedDate = null
+        parsedTime = null
+    }
 
     LaunchedEffect(visible) {
         if (visible) {
@@ -88,7 +128,9 @@ fun InlineAddField(
 
     fun submit() {
         if (text.isBlank()) return
-        onCreate(text.trim(), "", tag, schedule)
+        // العنوان بيتبعت من غير الكلمات اللي فهمناها، والنص في الخانة بيفضل زي ما هو
+        val title = if (parsing && parsedTitle.isNotBlank()) parsedTitle else text.trim()
+        onCreate(title, "", tag, schedule)
         text = ""
         keyboard?.hide()
     }
@@ -114,7 +156,7 @@ fun InlineAddField(
             ) {
                 TextField(
                     value = text,
-                    onValueChange = { text = it },
+                    onValueChange = { text = it; if (!parsing) parsing = true },
                     placeholder = { TText(stringResource(R.string.composer_placeholder), color = scheme.outline) },
                     textStyle = MaterialTheme.typography.bodyLarge.forText(text),
                     singleLine = true,
@@ -143,6 +185,35 @@ fun InlineAddField(
                 }
             }
 
+            // سطر صغير: اللي فهمناه من النص، وزرار يرجع الشيبس زي ما كانت
+            val hintParts = listOfNotNull(parsedDate?.let { dateChipLabel(it, LocalDate.now()) }, parsedTime)
+            AnimatedVisibility(visible = hintParts.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
+                        .background(scheme.secondaryContainer.copy(alpha = 0.45f))
+                        .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val label = stringResource(R.string.composer_understood) + " · " + hintParts.joinToString(" · ")
+                    Text(
+                        label,
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelLarge.forText(label),
+                        color = scheme.onSecondaryContainer,
+                        maxLines = 1,
+                    )
+                    Box(
+                        Modifier.size(30.dp).clip(RoundedCornerShape(50)).tapScale { undoParse() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Outlined.Close, stringResource(R.string.composer_understood_undo),
+                            Modifier.size(16.dp), tint = scheme.onSecondaryContainer,
+                        )
+                    }
+                }
+            }
             ScheduleChips(schedule) { schedule = it }
             TagChips(tag, { tag = it })
 

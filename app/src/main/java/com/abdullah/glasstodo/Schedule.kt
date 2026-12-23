@@ -97,7 +97,7 @@ fun modeOf(rule: String?): Int = when {
 }
 
 @Composable
-private fun dateChipLabel(date: LocalDate, today: LocalDate) = when {
+internal fun dateChipLabel(date: LocalDate, today: LocalDate) = when {
     date == today -> stringResource(R.string.sched_today)
     date == today.plusDays(1) -> stringResource(R.string.sched_tomorrow)
     else -> date.pretty()

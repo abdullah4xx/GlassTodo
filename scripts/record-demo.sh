@@ -490,14 +490,21 @@ share_proof() {
   set_lang ar "نور"
   launch >/dev/null 2>&1 || true
   sleep 3
-  out=$(adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'اشتري جبنة وحلاوة من السوبر ماركت' -n $PKG/.MainActivity" 2>&1)
+  # ١) نص فيه تاريخ ووقت: لازم يتفهم ويتعرض في شيب، والنص يفضل زي ما هو في الخانة
+  out=$(adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'بكرة الساعة ٥ اتصل بأحمد' -n $PKG/.MainActivity" 2>&1)
   say "share: am start -> $out"
   sleep 5
   shot shot-share-ar.png
   say "share: logcat -> $(adb logcat -d -s GlassTodoShare:I | tail -3)"
-  # نقفل الكومبوزر ونفتحه تاني من غير مشاركة: لازم يبقى فاضي، النص المشترك ما يعلقش
   adb shell input keyevent 4 >/dev/null 2>&1 || true
   sleep 3
+  # ٢) نص من غير تاريخ خالص: مفيش شيب فهم، التاريخ بيفضل زي ما هو
+  adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'اشتري جبنة وحلاوة من السوبر ماركت' -n $PKG/.MainActivity" >/dev/null 2>&1 || true
+  sleep 5
+  shot shot-share-plain-ar.png
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 3
+  # ٣) نقفل الكومبوزر ونفتحه تاني من غير مشاركة: لازم يبقى فاضي، النص المشترك ما يعلقش
   adb shell "am start -a com.abdullah.glasstodo.COMPOSE -n $PKG/.MainActivity" >/dev/null 2>&1 || true
   sleep 4
   shot shot-share-cleared-ar.png
