@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
         if (i?.action != android.content.Intent.ACTION_SEND) return
         if (i.type?.startsWith("text/") != true) return
         val t = i.getStringExtra(android.content.Intent.EXTRA_TEXT)?.trim().orEmpty()
+        android.util.Log.i("GlassTodoShare", "incoming share len=" + t.length + " action=" + i.action)
         if (t.isNotEmpty()) {
             sharedText.value = t
             composeRequest.value = true

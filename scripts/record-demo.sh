@@ -485,15 +485,16 @@ en_proof_shots() {
 }
 
 share_proof() {
-  # مشاركة نص من تطبيق تاني: نفس الـ intent اللي أندرويد بيبعته، والنص بيقعد في الكومبوزر زي ما هو
+  # مشاركة نص من تطبيق تاني: نفس الـ intent اللي أندرويد بيبعته.
+  # النص لازم يتحاط بين علامتين تانية جوه أمر adb، وإلا شل الجهاز بيقسّمه على المسافات.
   set_lang ar "نور"
   launch >/dev/null 2>&1 || true
   sleep 3
-  adb shell am start -a android.intent.action.SEND -t text/plain \
-    --es android.intent.extra.TEXT "اشتري جبنة وحلاوة من السوبر ماركت" \
-    -n $PKG/.MainActivity >/dev/null 2>&1 || say "share: intent did not start"
+  out=$(adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'اشتري جبنة وحلاوة من السوبر ماركت' -n $PKG/.MainActivity" 2>&1)
+  say "share: am start -> $out"
   sleep 5
   shot shot-share-ar.png
+  say "share: logcat -> $(adb logcat -d -s GlassTodoShare:I | tail -3)"
   adb shell input keyevent 4 >/dev/null 2>&1 || true
   sleep 2
 }
