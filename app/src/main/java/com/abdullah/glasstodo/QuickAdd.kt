@@ -88,7 +88,7 @@ object QuickAdd {
             Regex("بعد\\s*اسبوع|بعد\\s*أسبوع").find(s)?.let { date = now.toLocalDate().plusDays(7); understood += it.value; cut(it) }
         }
         if (date == null) {
-            val m = Regex("($AR+)\\s*(الجاي|الجاية|الجى)?").findAll(s).firstOrNull { WEEKDAYS[it.groupValues[1]] != null }
+            val m = Regex("($AR+)\\s*(الجاية|الجاي|الجى)?").findAll(s).firstOrNull { WEEKDAYS[it.groupValues[1]] != null }
             if (m != null) {
                 val day = WEEKDAYS[m.groupValues[1]]!!
                 val next = m.groupValues[2].isNotEmpty()
