@@ -16,6 +16,9 @@ class TaskActionReceiver : BroadcastReceiver() {
     companion object {
         /** زرار + في الودجت: التطبيق يفتح الكومبوزر. */
         const val ACTION_ADD = "com.abdullah.glasstodo.WIDGET_ADD"
+
+        /** لحظة اتغيّر فيها لون صف (قرب المعاد أو عدّاه): الودجت بيتعاد رسمه. */
+        const val ACTION_TICK = "com.abdullah.glasstodo.WIDGET_TICK"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -45,6 +48,7 @@ class TaskActionReceiver : BroadcastReceiver() {
                 runCatching { app.startActivity(open) }
                     .onFailure { android.util.Log.w("GlassTodoWidget", "add from widget failed: ${it.message}") }
             }
+            ACTION_TICK -> TodoWidgetProvider.refresh(app)
             WidgetDone.ACTION_PRUNE -> {
                 WidgetDone.recent(app)   // بينضّف اللي عدّى وقته
                 TodoWidgetProvider.refresh(app)

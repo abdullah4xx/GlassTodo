@@ -50,6 +50,31 @@ class TodoWidgetProvider : AppWidgetProvider() {
                 m.updateAppWidget(id, build(app, w))
             }
             m.notifyAppWidgetViewDataChanged(ids, R.id.list)
+            scheduleNextFlip(app)
+        }
+
+        /**
+         * الصف بيتحول أحمر قبل معاده بساعة، وبيبقى متأخر في معاده. الودجت مش بيترسم
+         * لوحده، فبنحط منبّه على أقرب لحظة من الاتنين — عشان اللون يتغير قرب المعاد
+         * نفسه مش عند أول حاجة تانية تعيد رسم الودجت.
+         */
+        fun scheduleNextFlip(c: Context) {
+            val now = System.currentTimeMillis()
+            val next = TodoStore.load(c)
+                .filter { !it.done && it.dueMillis() != null }
+                .flatMap { t -> listOf(t.dueMillis()!! - 60L * 60 * 1000, t.dueMillis()!!) }
+                .filter { it > now }
+                .minOrNull() ?: return
+            val am = c.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
+            val pi = PendingIntent.getBroadcast(
+                c, 78,
+                Intent(c, TaskActionReceiver::class.java).setAction(TaskActionReceiver.ACTION_TICK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            runCatching {
+                if (android.os.Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, next + 500, pi)
+                else am.setExact(android.app.AlarmManager.RTC_WAKEUP, next + 500, pi)
+            }.onFailure { runCatching { am.set(android.app.AlarmManager.RTC_WAKEUP, next + 500, pi) } }
         }
 
         fun build(c: Context, widthDp: Int = 250): RemoteViews {

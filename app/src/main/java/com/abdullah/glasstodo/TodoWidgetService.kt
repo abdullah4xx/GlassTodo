@@ -95,6 +95,16 @@ internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean, co
             }
         }
 
+        // قرب معادها (أقل من ساعة): الصف كله بيتحول أحمر شفاف، والنص بيفضل مقروء.
+        // المتأخرة ليها علامتها لوحدها ("متأخر" بالأحمر)، فالحالتين مش شبه بعض.
+        val due = if (compact) null else t.dueMillis()
+        val soon = due != null && due > System.currentTimeMillis() && due - System.currentTimeMillis() < 60L * 60 * 1000
+        if (soon) {
+            rv.setInt(R.id.item, "setBackgroundResource", R.drawable.w_approaching)
+        } else {
+            rv.setInt(R.id.item, "setBackgroundResource", android.R.color.transparent)
+        }
+
         rv.setOnClickFillInIntent(R.id.item, Intent().putExtra("id", t.id))
         return rv
 }
