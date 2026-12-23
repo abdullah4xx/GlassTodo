@@ -46,9 +46,15 @@ import org.json.JSONObject
  * - أي مشكلة (مفيش نت، السيرفر مردّش، ملف غريب) بتتسجل في الحالة وبس: مفيش كراش ومفيش دايالوج.
  */
 object Updater {
-    private const val REPO = "abdullah4xx/GlassTodo"
-    private const val LATEST_URL = "https://api.github.com/repos/" + REPO + "/releases/latest"
-    private const val PAGE_URL = "https://github.com/" + REPO + "/releases/latest"
+    /**
+     * الريبو اتغيّر اسمه من GlassTodo لـ Tend. الترتيب هنا مقصود: بندوّر على
+     * الاسم الجديد الأول، وبعدين القديم — علشان النسخ المثبتة قبل النقل تفضل
+     * قادرة تلاقي التحديث، وجت هب بيسيب تحويل من القديم للجديد.
+     */
+    private val REPOS = listOf("abdullah4xx/Tend", "abdullah4xx/GlassTodo")
+    private const val REPO = "abdullah4xx/Tend"
+    private fun latestUrl(repo: String) = "https://api.github.com/repos/$repo/releases/latest"
+    private fun pageUrl(repo: String) = "https://github.com/$repo/releases/latest"
     private const val PREFS = "updater_prefs"
     private const val CHANNEL_UPDATE = "app_updates"
     private const val NOTIFY_ID = 4211
@@ -141,7 +147,19 @@ object Updater {
     }
 
     private fun latest(c: Context): Lookup {
-        val conn = URL(LATEST_URL).openConnection() as HttpURLConnection
+        var lastFailure: Lookup.Failed? = null
+        for (repo in REPOS) {
+            when (val r = latestIn(c, repo)) {
+                is Lookup.Found -> return r
+                is Lookup.None -> return r
+                is Lookup.Failed -> lastFailure = r
+            }
+        }
+        return lastFailure ?: Lookup.Failed("no repo")
+    }
+
+    private fun latestIn(c: Context, repo: String): Lookup {
+        val conn = URL(latestUrl(repo)).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 10_000
             conn.readTimeout = 15_000
@@ -150,7 +168,8 @@ object Updater {
             val code = conn.responseCode
             if (code != 200) {
                 // 403/429 = حد طلبات على الـ API. بنقرا صفحة الإصدارات نفسها بدل ما نسكت
-                if (code == 403 || code == 429) return fromReleasesPage(c)
+                if (code == 403 || code == 429) return fromReleasesPage(c, repo)
+                if (code == 404) return Lookup.Failed("http 404")
                 return Lookup.Failed("http $code")
             }
             val body = conn.inputStream.bufferedReader().use { it.readText() }
@@ -164,8 +183,10 @@ object Updater {
                 val a = assets.getJSONObject(i)
                 val name = a.optString("name", "")
                 val url = a.optString("browser_download_url", "")
-                // بس من إصدارات نفس الريبو، وبس ملف APK
-                if (name.endsWith(".apk", true) && url.startsWith("https://github.com/$REPO/releases/download/")) {
+                // بس من إصدارات نفس الريبو (بالاسمين)، وبس ملف APK
+                if (name.endsWith(".apk", true) &&
+                    REPOS.any { url.startsWith("https://github.com/$it/releases/download/") }
+                ) {
                     apk = url
                     break
                 }
@@ -181,8 +202,8 @@ object Updater {
      * لما الـ API يرد 403، بنقرا صفحة releases/latest (مفيش حد طلبات عليها)
      * وبنطلّع منها الوسم ورابط الـ APK.
      */
-    private fun fromReleasesPage(c: Context): Lookup {
-        val conn = URL(PAGE_URL).openConnection() as HttpURLConnection
+    private fun fromReleasesPage(c: Context, repo: String): Lookup {
+        val conn = URL(pageUrl(repo)).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 10_000
             conn.readTimeout = 15_000
@@ -190,12 +211,12 @@ object Updater {
             conn.setRequestProperty("User-Agent", "GlassTodo/" + installedVersion(c))
             if (conn.responseCode != 200) return Lookup.Failed("http ${conn.responseCode}")
             val html = conn.inputStream.bufferedReader().use { it.readText() }
-            val tag = Regex("/" + REPO + "/releases/tag/(v?[0-9][0-9.]*)").find(html)?.groupValues?.get(1)
+            val tag = Regex("/" + repo + "/releases/tag/(v?[0-9][0-9.]*)").find(html)?.groupValues?.get(1)
                 ?: return Lookup.Failed("no tag on page")
             if (!AppVersion.isNewer(tag, installedVersion(c))) return Lookup.None
             val v = tag.removePrefix("v")
             // روابط الملفات مش في صفحة الإصدار، في جزء صغير لوحده
-            val frag = URL("https://github.com/" + REPO + "/releases/expanded_assets/" + tag).openConnection() as HttpURLConnection
+            val frag = URL("https://github.com/" + repo + "/releases/expanded_assets/" + tag).openConnection() as HttpURLConnection
             val assetsHtml = try {
                 frag.connectTimeout = 10_000
                 frag.readTimeout = 15_000
@@ -205,7 +226,11 @@ object Updater {
             } finally {
                 frag.disconnect()
             }
+<<<<<<< HEAD
             val apk = Regex("/" + REPO + "/releases/download/[^\"]+?\\.apk").find(assetsHtml)?.value
+=======
+            val apk = Regex("/" + repo + "/releases/download/[^\"]+?\.apk").find(assetsHtml)?.value
+>>>>>>> 5281e32 (updater: follow the repo to its new name Tend, and keep the old one as a fallback)
                 ?: return Lookup.None
             return Lookup.Found(Release(v, "https://github.com" + apk))
         } finally {
