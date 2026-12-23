@@ -53,7 +53,7 @@ class WidgetPreviewActivity : ComponentActivity() {
                 val fit = (avail / dp(ROW_DP)).coerceAtLeast(1)
                 val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                 items.take(fit).forEachIndexed { i, t ->
-                    val row = widgetRow(this, t, palette, i == 0).apply(this, column)
+                    val row = widgetRow(this, t, palette, i == 0, compact = small).apply(this, column)
                     column.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ROW_DP)))
                 }
                 rows = items.take(fit).size
