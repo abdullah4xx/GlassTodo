@@ -205,7 +205,7 @@ object Updater {
             } finally {
                 frag.disconnect()
             }
-            val apk = Regex("/" + REPO + "/releases/download/[^\"]+?\.apk").find(assetsHtml)?.value
+            val apk = Regex("/" + REPO + "/releases/download/[^\"]+?\\.apk").find(assetsHtml)?.value
                 ?: return Lookup.None
             return Lookup.Found(Release(v, "https://github.com" + apk))
         } finally {
