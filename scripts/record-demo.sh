@@ -495,6 +495,12 @@ share_proof() {
   sleep 5
   shot shot-share-ar.png
   say "share: logcat -> $(adb logcat -d -s GlassTodoShare:I | tail -3)"
+  # نقفل الكومبوزر ونفتحه تاني من غير مشاركة: لازم يبقى فاضي، النص المشترك ما يعلقش
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 3
+  adb shell "am start -a com.abdullah.glasstodo.COMPOSE -n $PKG/.MainActivity" >/dev/null 2>&1 || true
+  sleep 4
+  shot shot-share-cleared-ar.png
   adb shell input keyevent 4 >/dev/null 2>&1 || true
   sleep 2
 }

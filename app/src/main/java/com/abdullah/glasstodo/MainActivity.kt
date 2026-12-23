@@ -107,9 +107,13 @@ class MainActivity : ComponentActivity() {
         // أول ما يتثبت التطبيق: يوزر وباسورد بس. أي تثبيت قديم عنده توكن بالفعل بيدخل على طول.
         var signedIn by remember { mutableStateOf(TodoRepository.isConfigured(ctx)) }
         var composer by remember { mutableStateOf(false) }
+        // النص المشترك بيتنقل هنا وبنسيب الـ intent ورانا، علشان ما يرجعش لوحده تاني
+        var prefill by remember { mutableStateOf("") }
         // طلب الكومبوزر من الودجت: بيفتح الشيت على الرئيسية
         LaunchedEffect(composeRequest.value) {
             if (composeRequest.value) {
+                prefill = sharedText.value.orEmpty()
+                sharedText.value = null
                 tab = 0
                 composer = true
                 composeRequest.value = false
@@ -284,9 +288,9 @@ class MainActivity : ComponentActivity() {
                             when (tab) {
                                 0 -> HomeTab(
                                     items, name, today, sync, now,
-                                    prefill = sharedText.value,
+                                    prefill = prefill,
                                     composing = composer,
-                                    onComposingClose = { composer = false },
+                                    onComposingClose = { composer = false; prefill = "" },
                                     onCreate = { text, emoji, tag, sched ->
                                         Haptics.confirm(view)
                                         // أول مهمة في خطوة الترحيب: بعدها بنكمّل الخطوات

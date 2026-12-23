@@ -69,6 +69,8 @@ fun InlineAddField(
     val keyboard = LocalSoftwareKeyboardController.current
     // نص جاي من المشاركة بيتحط هنا زي ما هو، من غير أي فهم أو تعديل
     var text by remember { mutableStateOf(initialText) }
+    // الكومبوزر بيفضل مركّب بعد أول فتح، فالنص الجاي من مشاركة تانية لازم يتحدّث لما يوصل
+    LaunchedEffect(initialText) { if (initialText.isNotEmpty()) text = initialText }
     var tag by remember { mutableStateOf(initialTag) }
     var schedule by remember { mutableStateOf(Schedule(date = initialDate)) }
 
