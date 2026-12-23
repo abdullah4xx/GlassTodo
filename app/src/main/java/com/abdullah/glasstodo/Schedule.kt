@@ -276,7 +276,7 @@ fun DayPickerDialog(date: LocalDate, onDismiss: () -> Unit, onSet: (LocalDate) -
 fun TimeDialog(initial: String?, onDismiss: () -> Unit, onSet: (String) -> Unit) {
     val h0 = initial?.substringBefore(":")?.toIntOrNull()?.coerceIn(0, 23) ?: 9
     val m0 = initial?.substringAfter(":")?.take(2)?.toIntOrNull()?.coerceIn(0, 59) ?: 0
-    val st = rememberTimePickerState(initialHour = h0, initialMinute = m0, is24Hour = true)
+    val st = rememberTimePickerState(initialHour = h0, initialMinute = m0, is24Hour = false)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -419,7 +419,7 @@ fun ScheduleChips(s: Schedule, on: (Schedule) -> Unit) {
             Icons.Outlined.DateRange,
             if (span) "→ " + s.endDate!!.pretty() else stringResource(R.string.sched_one_day),
         ) { pickRange = true }
-        IconChip(Icons.Outlined.Schedule, s.time ?: stringResource(R.string.sched_time)) { pickTime = true }
+        IconChip(Icons.Outlined.Schedule, prettyTime(s.time) ?: stringResource(R.string.sched_time)) { pickTime = true }
         IconChip(
             Icons.Outlined.Timer,
             when {

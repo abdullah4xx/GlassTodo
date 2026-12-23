@@ -109,7 +109,8 @@ fun NotificationsTab(items: List<Todo>, today: LocalDate, onRefresh: (done: () -
                         TText(n.title, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
                         TText(n.sub, style = MaterialTheme.typography.labelSmall, color = scheme.outline, maxLines = 1)
                     }
-                    Text(n.time, style = MaterialTheme.typography.labelSmall.forText("0"), color = scheme.outline)
+                    val shown = prettyTime(n.time) ?: n.time
+                    Text(shown, style = MaterialTheme.typography.labelSmall.forText(shown), color = scheme.outline)
                 }
             }
         }

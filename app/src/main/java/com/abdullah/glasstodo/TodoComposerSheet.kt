@@ -132,7 +132,7 @@ fun TodoComposerSheet(
             }
 
             if (showTime) {
-                val st = rememberTimePickerState(initialHour = 9, initialMinute = 0, is24Hour = true)
+                val st = rememberTimePickerState(initialHour = 9, initialMinute = 0, is24Hour = false)
                 AlertDialog(
                     onDismissRequest = { showTime = false },
                     containerColor = scheme.surfaceContainerLow,

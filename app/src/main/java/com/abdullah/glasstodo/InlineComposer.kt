@@ -195,7 +195,7 @@ fun InlineAddField(
             }
 
             // سطر صغير: اللي فهمناه من النص، وزرار يرجع الشيبس زي ما كانت
-            val hintParts = listOfNotNull(parsedDate?.let { dateChipLabel(it, LocalDate.now()) }, parsedTime)
+            val hintParts = listOfNotNull(parsedDate?.let { dateChipLabel(it, LocalDate.now()) }, prettyTime(parsedTime))
             AnimatedVisibility(visible = hintParts.isNotEmpty()) {
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(50))

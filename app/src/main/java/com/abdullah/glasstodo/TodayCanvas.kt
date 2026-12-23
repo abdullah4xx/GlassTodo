@@ -97,7 +97,7 @@ fun TodayCanvas(
                             TText(t.text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
                             val meta = buildList {
                                 add(t.day(today).pretty())
-                                if (t.time != null) add(t.time)
+                                prettyTime(t.time)?.let { add(it) }
                                 val label = Tags.label(t.tag)
                                 if (label.isNotBlank()) add(label)
                             }.joinToString("  ·  ")

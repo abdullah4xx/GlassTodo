@@ -304,7 +304,7 @@ fun TaskCard(
                     val meta = buildList {
                         add(t.day().pretty())
                         t.spanEnd()?.let { add("→ " + it.pretty()) }
-                        t.time?.let { add(it) }
+                        prettyTime(t.time)?.let { add(it) }
                         t.durationText()?.let { add(it) }
                         if (!t.repeat.isNullOrBlank()) add(Repeat.label(LocalContext.current, t.repeat))
                     }.joinToString("  ·  ")

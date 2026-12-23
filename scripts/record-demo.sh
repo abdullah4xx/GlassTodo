@@ -495,6 +495,13 @@ share_proof() {
   say "share: am start -> $out"
   sleep 5
   shot shot-share-ar.png
+  # الوقت المعروض لازم يبقى 12 ساعة: 5:00 م مش 17:00
+  if dump_ui ui.xml && grep -q "5:00 م" "$OUT/ui.xml"; then
+    say "share: 12-hour time on screen"
+  else
+    say "share: 12-hour time NOT on screen"
+    cp "$OUT/ui.xml" "$OUT/ui-share-12h.xml" 2>/dev/null
+  fi
   say "share: logcat -> $(adb logcat -d -s GlassTodoShare:I | tail -3)"
   adb shell input keyevent 4 >/dev/null 2>&1 || true
   sleep 3
