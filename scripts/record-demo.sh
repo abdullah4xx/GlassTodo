@@ -717,6 +717,12 @@ sleep 6
 shot shot-ar-fan.png
 tap content-desc "اقفل القائمة" || tap content-desc "Close menu" || true
 sleep 3
+# ودجت ٢×٢ بالعربي: العنوان العربي أطول من اللاتيني، فبنشوف بيتقص إمتى
+adb shell am start -W -a com.abdullah.glasstodo.WIDGET_PREVIEW -n $PKG/.IconWidgetPreview --ez small true >/dev/null 2>&1 || say "widget 2x2 ar: activity did not start"
+sleep 6
+shot shot-widget-preview-2x2-ar.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
 # كل القوائم: عنصر القايمة في الفان المرسوم (ملوش عقد إتاحة، فبالإحداثيات المقاسة
 # من لقطة الفان 719x1598 × 1.502 = 1080x2400)
 menu_tap "كل القوايم" "افتح القائمة" "اقفل القائمة"
