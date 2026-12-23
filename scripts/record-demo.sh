@@ -478,6 +478,13 @@ en_proof_shots() {
   sleep 1
 }
 
+quickadd_probe() {
+  # جدول الفهم من التطبيق نفسه: العبارة، العنوان، التاريخ، الوقت، التكرار
+  adb shell am broadcast -a com.abdullah.glasstodo.QUICKADD_PROBE -n $PKG/.QuickAddProbeReceiver >/dev/null 2>&1 || say "quickadd: broadcast failed"
+  sleep 3
+  adb logcat -d -s GT_QUICKADD:* 2>/dev/null | tr -d '\r' | grep "GT_QUICKADD" | while read -r l; do say "  qa: $l"; done
+}
+
 update_proof() {
   # إثبات سلسلة التحديث من غير أي حساب: بنثبّت 1.9.7 المنشور، ونسيب الشغل نفسه
   # (التنزيل، التحقق من التوقيع، الإشعار) يعمل زي ما هو، وبنسرّع التوقيت بس
@@ -849,5 +856,7 @@ bash scripts/verify-bugs.sh || echo "[verify] script exited $?"
 
 # الدالة معرّفة فوق، فالنداء هنا بعدها
 en_proof_shots || say "en proof: returned $?"
+
+quickadd_probe || say "quickadd: probe returned $?"
 
 update_proof || say "update: proof returned $?"

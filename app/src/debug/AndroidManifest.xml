@@ -21,5 +21,13 @@
                 <action android:name="com.abdullah.glasstodo.UPDATE_CHECK" />
             </intent-filter>
         </receiver>
+        <!-- طبع نتيجة الفهم للعبارات العربية: للاختبار بس -->
+        <receiver
+            android:name=".QuickAddProbeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.abdullah.glasstodo.QUICKADD_PROBE" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

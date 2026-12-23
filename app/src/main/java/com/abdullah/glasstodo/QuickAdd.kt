@@ -1,0 +1,148 @@
+package com.abdullah.glasstodo
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+/**
+ * إضافة سريعة بالعربي: "بكرة الساعة ٥ اتصل بأحمد" بتبقى مهمة بتاريخها ووقتها،
+ * من غير أي اتصال بالشبكة.
+ *
+ * القاعدة اللي بنتبعها: اللي بنفهمه بنشيله من النص، والباقي هو عنوان المهمة.
+ * لو حاجة مش مفهومة بتفضل في العنوان زي ما هي، وما بنخمّنش.
+ */
+object QuickAdd {
+
+    data class Parsed(
+        val title: String,
+        val date: LocalDate?,
+        val time: LocalTime?,
+        val repeat: String?,
+        val understood: List<String>,
+    )
+
+    private val AR_DIGITS = mapOf(
+        '٠' to '0', '١' to '1', '٢' to '2', '٣' to '3', '٤' to '4',
+        '٥' to '5', '٦' to '6', '٧' to '7', '٨' to '8', '٩' to '9',
+        '۰' to '0', '۱' to '1', '۲' to '2', '۳' to '3', '۴' to '4',
+        '۵' to '5', '۶' to '6', '۷' to '7', '۸' to '8', '۹' to '9',
+    )
+
+    private val WEEKDAYS = mapOf(
+        "السبت" to DayOfWeek.SATURDAY, "سبت" to DayOfWeek.SATURDAY,
+        "الاحد" to DayOfWeek.SUNDAY, "الأحد" to DayOfWeek.SUNDAY, "حد" to DayOfWeek.SUNDAY,
+        "الاتنين" to DayOfWeek.MONDAY, "الاثنين" to DayOfWeek.MONDAY, "اتنين" to DayOfWeek.MONDAY,
+        "التلات" to DayOfWeek.TUESDAY, "الثلاثاء" to DayOfWeek.TUESDAY, "تلات" to DayOfWeek.TUESDAY,
+        "الاربع" to DayOfWeek.WEDNESDAY, "الأربع" to DayOfWeek.WEDNESDAY, "الاربعاء" to DayOfWeek.WEDNESDAY,
+        "الأربعاء" to DayOfWeek.WEDNESDAY, "اربع" to DayOfWeek.WEDNESDAY,
+        "الخميس" to DayOfWeek.THURSDAY, "خميس" to DayOfWeek.THURSDAY,
+        "الجمعة" to DayOfWeek.FRIDAY, "جمعة" to DayOfWeek.FRIDAY,
+    )
+
+    private const val AR = "[\u0621-\u064A]"
+
+    fun parse(input: String, now: LocalDateTime = LocalDateTime.now()): Parsed {
+        var s = input.trim()
+        for ((k, v) in AR_DIGITS) s = s.replace(k, v)
+        val understood = mutableListOf<String>()
+        var date: LocalDate? = null
+        var time: LocalTime? = null
+        var repeat: String? = null
+        val used = StringBuilder(s)
+
+        fun cut(match: MatchResult) {
+            for (i in match.range) used.setCharAt(i, ' ')
+        }
+
+        // ١) التكرار
+        Regex("كل يوم\\s*($AR+)").find(s)?.let { m ->
+            val day = WEEKDAYS[m.groupValues[1]]
+            if (day != null) {
+                repeat = "weekly:$day"; date = nextWeekday(now.toLocalDate(), day, strictlyAfter = false)
+                understood += "كل ${m.groupValues[1]}"
+                cut(m)
+            }
+        }
+        if (repeat == null) Regex("كل يوم").find(s)?.let { repeat = "daily"; understood += "كل يوم"; cut(it) }
+        if (repeat == null) Regex("كل اسبوع|كل أسبوع").find(s)?.let { repeat = "weekly"; understood += "كل أسبوع"; cut(it) }
+        if (repeat == null) Regex("كل شهر").find(s)?.let { repeat = "monthly"; understood += "كل شهر"; cut(it) }
+
+        // ٢) التاريخ
+        if (date == null) {
+            Regex("بعد\\s*(\\d+)\\s*(يوم|أيام|ايام)").find(s)?.let {
+                date = now.toLocalDate().plusDays(it.groupValues[1].toLong())
+                understood += it.value; cut(it)
+            }
+        }
+        if (date == null) {
+            Regex("بعد\\s*بكرة|بعد\\s*بكره").find(s)?.let { date = now.toLocalDate().plusDays(2); understood += it.value; cut(it) }
+        }
+        if (date == null) {
+            Regex("النهاردة|النهارده|اليوم").find(s)?.let { date = now.toLocalDate(); understood += it.value; cut(it) }
+        }
+        if (date == null) {
+            Regex("بكرة|بكره|غدا|غداً").find(s)?.let { date = now.toLocalDate().plusDays(1); understood += it.value; cut(it) }
+        }
+        if (date == null) {
+            Regex("بعد\\s*اسبوع|بعد\\s*أسبوع").find(s)?.let { date = now.toLocalDate().plusDays(7); understood += it.value; cut(it) }
+        }
+        if (date == null) {
+            val m = Regex("($AR+)\\s*(الجاي|الجاية|الجى)?").findAll(s).firstOrNull { WEEKDAYS[it.groupValues[1]] != null }
+            if (m != null) {
+                val day = WEEKDAYS[m.groupValues[1]]!!
+                val next = m.groupValues[2].isNotEmpty()
+                date = nextWeekday(now.toLocalDate(), day, strictlyAfter = next)
+                understood += m.value.trim(); cut(m)
+            }
+        }
+
+        // ٣) الوقت
+        val hourRe = Regex("(الساعة|الساعه)?\\s*(\\d{1,2})(?:\\s*(?:و\\s*(نص|ربع)|إلا\\s*(ربع|\\d{1,2})))?\\s*(الصبح|صباحا|صباحاً|العصر|بعد\\s*الضهر|بعد\\s*الظهر|مساء|مساءً|بالليل|بالعشى|بالعشي|الضهر|الظهر|نص\\s*الليل)?")
+        hourRe.findAll(s).firstOrNull { m ->
+            m.groupValues[2].isNotEmpty() && (m.groupValues[1].isNotEmpty() || m.groupValues[5].isNotEmpty() ||
+                m.groupValues[3].isNotEmpty() || m.groupValues[4].isNotEmpty())
+        }?.let { m ->
+            var h = m.groupValues[2].toIntOrNull() ?: -1
+            val marker = m.groupValues[5]
+            if (h in 0..23) {
+                var min = 0
+                when (m.groupValues[3]) {
+                    "نص" -> min = 30
+                    "ربع" -> min = 15
+                }
+                if (m.groupValues[4].isNotEmpty()) {
+                    val sub = m.groupValues[4].toIntOrNull() ?: 0
+                    min = 60 - sub
+                    h -= 1
+                }
+                val pm = marker.contains("عصر") || marker.contains("مساء") || marker.contains("الليل") ||
+                    marker.contains("العش") || marker.contains("الضهر") || marker.contains("الظهر")
+                val am = marker.contains("صبح") || marker.contains("صباح")
+                if (marker.contains("نص الليل")) { h = 0; min = 0 }
+                else if (pm && h in 1..11) h += 12
+                else if (am && h == 12) h = 0
+                if (h < 0) h = 0
+                if (h > 23) h -= 24
+                if (min !in 0..59) min = 0
+                time = LocalTime.of(h, min)
+                understood += m.value.trim()
+                cut(m)
+            }
+        }
+
+        val title = used.toString().replace(Regex("\\s+"), " ").trim().trim(',', '،', '.', '-')
+        return Parsed(title = title, date = date, time = time, repeat = repeat, understood = understood)
+    }
+
+    private fun nextWeekday(from: LocalDate, day: DayOfWeek, strictlyAfter: Boolean): LocalDate {
+        var d = from
+        var guard = 0
+        do {
+            d = d.plusDays(1)
+            guard++
+        } while (d.dayOfWeek != day && guard < 8)
+        if (!strictlyAfter && from.dayOfWeek == day) return from
+        return d
+    }
+}
