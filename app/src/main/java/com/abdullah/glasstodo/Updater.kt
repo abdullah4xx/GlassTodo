@@ -48,6 +48,7 @@ import org.json.JSONObject
 object Updater {
     private const val REPO = "abdullah4xx/GlassTodo"
     private const val LATEST_URL = "https://api.github.com/repos/" + REPO + "/releases/latest"
+    private const val PAGE_URL = "https://github.com/" + REPO + "/releases/latest"
     private const val PREFS = "updater_prefs"
     private const val CHANNEL_UPDATE = "app_updates"
     private const val NOTIFY_ID = 4211
@@ -108,35 +109,56 @@ object Updater {
         if (state is State.Checking || state is State.Downloading) return
         state = State.Checking
         io.execute {
-            val found = runCatching { latest(app) }
-            setLastCheck(app, System.currentTimeMillis())
-            found.onSuccess { rel ->
-                if (rel == null) {
+            when (val r = runCatching { latest(app) }.getOrElse { Lookup.Failed(it.message ?: "network") }) {
+                is Lookup.Failed -> {
+                    // فحص فشل مش معناه إننا على آخر إصدار: بنقولها، وبنحاول تاني في الدورة الجاية
+                    state = State.Failed(r.reason)
+                }
+                is Lookup.None -> {
+                    setLastCheck(app, System.currentTimeMillis())
                     state = State.UpToDate
-                } else {
-                    runCatching { download(app, rel) }
+                }
+                is Lookup.Found -> {
+                    setLastCheck(app, System.currentTimeMillis())
+                    runCatching { download(app, r.release) }
                         .onFailure { state = State.Failed(it.message ?: Str.of(R.string.err_update_download)) }
                 }
-            }.onFailure { state = State.Failed(it.message ?: Str.of(R.string.err_update_github)) }
+            }
         }
     }
 
     private class Release(val version: String, val apkUrl: String)
 
-    /** آخر إصدار، أو null لو إحنا على أحدث واحد. */
-    private fun latest(c: Context): Release? {
+    /**
+     * نتيجة الفحص. الفرق بين "مفيش جديد" و"معرفتش أسأل" هو الفرق بين تطبيق ساكت
+     * وتطبيق بيقول الحقيقة، وده كان سبب إن الإشعار ما وصلش: جت هب رد 403 (حد
+     * الطلبات) واتقريت زي "إنت على آخر إصدار".
+     */
+    private sealed class Lookup {
+        class Found(val release: Release) : Lookup()
+        data object None : Lookup()
+        class Failed(val reason: String) : Lookup()
+    }
+
+    private fun latest(c: Context): Lookup {
         val conn = URL(LATEST_URL).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 10_000
             conn.readTimeout = 15_000
             conn.setRequestProperty("Accept", "application/vnd.github+json")
             conn.setRequestProperty("User-Agent", "GlassTodo/" + installedVersion(c))
-            if (conn.responseCode != 200) return null
+            val code = conn.responseCode
+            if (code != 200) {
+                // 403/429 = حد طلبات على الـ API. بنقرا صفحة الإصدارات نفسها بدل ما نسكت
+                if (code == 403 || code == 429) return fromReleasesPage(c)
+                return Lookup.Failed("http $code")
+            }
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             val o = JSONObject(body)
             val tag = o.optString("tag_name", "").trim()
-            if (tag.isEmpty() || !AppVersion.isNewer(tag, installedVersion(c))) return null
-            val assets = o.optJSONArray("assets") ?: return null
+            if (tag.isEmpty()) return Lookup.Failed("no tag")
+            if (!AppVersion.isNewer(tag, installedVersion(c))) return Lookup.None
+            val assets = o.optJSONArray("assets") ?: return Lookup.None
             var apk: String? = null
             for (i in 0 until assets.length()) {
                 val a = assets.getJSONObject(i)
@@ -148,8 +170,44 @@ object Updater {
                     break
                 }
             }
-            val url = apk ?: return null
-            return Release(tag.removePrefix("v"), url)
+            val url = apk ?: return Lookup.None
+            return Lookup.Found(Release(tag.removePrefix("v"), url))
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /**
+     * لما الـ API يرد 403، بنقرا صفحة releases/latest (مفيش حد طلبات عليها)
+     * وبنطلّع منها الوسم ورابط الـ APK.
+     */
+    private fun fromReleasesPage(c: Context): Lookup {
+        val conn = URL(PAGE_URL).openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 15_000
+            conn.instanceFollowRedirects = true
+            conn.setRequestProperty("User-Agent", "GlassTodo/" + installedVersion(c))
+            if (conn.responseCode != 200) return Lookup.Failed("http ${conn.responseCode}")
+            val html = conn.inputStream.bufferedReader().use { it.readText() }
+            val tag = Regex("/" + REPO + "/releases/tag/(v?[0-9][0-9.]*)").find(html)?.groupValues?.get(1)
+                ?: return Lookup.Failed("no tag on page")
+            if (!AppVersion.isNewer(tag, installedVersion(c))) return Lookup.None
+            val v = tag.removePrefix("v")
+            // روابط الملفات مش في صفحة الإصدار، في جزء صغير لوحده
+            val frag = URL("https://github.com/" + REPO + "/releases/expanded_assets/" + tag).openConnection() as HttpURLConnection
+            val assetsHtml = try {
+                frag.connectTimeout = 10_000
+                frag.readTimeout = 15_000
+                frag.setRequestProperty("User-Agent", "GlassTodo/" + installedVersion(c))
+                if (frag.responseCode != 200) return Lookup.None
+                frag.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                frag.disconnect()
+            }
+            val apk = Regex("/" + REPO + "/releases/download/[^\"]+?\.apk").find(assetsHtml)?.value
+                ?: return Lookup.None
+            return Lookup.Found(Release(v, "https://github.com" + apk))
         } finally {
             conn.disconnect()
         }
@@ -320,7 +378,11 @@ object Updater {
      */
     fun backgroundUpdate(c: Context): Boolean {
         val app = c.applicationContext
-        val rel = runCatching { latest(app) }.getOrNull() ?: return true
+        val rel = when (val r = runCatching { latest(app) }.getOrElse { Lookup.Failed("network") }) {
+            is Lookup.Failed -> return false   // بنسيب WorkManager يعيد المحاولة
+            is Lookup.None -> return true
+            is Lookup.Found -> r.release
+        }
         val have = downloadedVersion(app)
         if (have == rel.version) {
             notifyReady(app, rel.version)
