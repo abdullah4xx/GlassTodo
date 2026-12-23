@@ -217,7 +217,7 @@ fun SplashOverlay(onReveal: () -> Unit, onDone: () -> Unit) {
             }
             Spacer(Modifier.height(22.dp))
             Text(
-                "GlassTodo",
+                "Tend",
                 Modifier.alpha(name.value),
                 style = MaterialTheme.typography.titleLarge,
                 color = Color(0xFFA0A0A0),

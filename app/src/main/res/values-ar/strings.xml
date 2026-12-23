@@ -44,7 +44,7 @@
     <string name="onb_cats_title">التصنيفات</string>
     <string name="onb_cats_body">رتّب مهامك باللي بتنتمي له. ضغطة واحدة بتفلتر القايمة، والتصنيف بيفضل لحد ما تشيله.</string>
     <string name="onb_widget_title">خليها على الشاشة الرئيسية</string>
-    <string name="onb_widget_body">علّم مهمة خلصت من غير ما تفتح التطبيق. لو اللانشر سأل، اضغط مطول على مكان فاضي على الشاشة الرئيسية، اختار الودجت، وبعدين GlassTodo.</string>
+    <string name="onb_widget_body">علّم مهمة خلصت من غير ما تفتح التطبيق. لو اللانشر سأل، اضغط مطول على مكان فاضي على الشاشة الرئيسية، اختار الودجت، وبعدين Tend.</string>
     <string name="onb_widget_add">ضيف الودجت</string>
     <string name="onb_notif_title">فكّرني لما معادها يجي</string>
     <string name="onb_notif_body">شغّل التنبيهات والمهمة هتقولك لما وقتها يجي.</string>
@@ -139,7 +139,7 @@
     <string name="updater_check_now">اتأكد دلوقتي</string>
     <string name="updater_checking_short">بيتأكد…</string>
     <string name="updater_install">ثبّت v%1$s</string>
-    <string name="updater_note">التحديث بيتنزّل من إصدارات ريبو GlassTodo بس، وبيتثبت لو التوقيع هو نفس توقيع التطبيق.</string>
+    <string name="updater_note">التحديث بيتنزّل من إصدارات التطبيق على جيت هب بس، وبيتثبت لو التوقيع هو نفس توقيع التطبيق.</string>
     <string name="lists_title">كل القوائم</string>
     <string name="lists_ongoing">شغّالة</string>
     <string name="lists_completed">خلصت</string>

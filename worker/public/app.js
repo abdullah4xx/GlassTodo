@@ -1,4 +1,4 @@
-/* GlassTodo web app */
+/* Tend web app */
 (() => {
   const $ = (id) => document.getElementById(id);
   const LS = { theme: "gt_theme" };
@@ -692,7 +692,7 @@
       const diff = now - remind;
       if (diff >= 0 && diff < 60000 && !t._notified) {
         t._notified = true;
-        try { new Notification("GlassTodo", { body: t.text, tag: t.id }); } catch {}
+        try { new Notification("Tend", { body: t.text, tag: t.id }); } catch {}
       }
     }
   }

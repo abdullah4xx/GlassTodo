@@ -85,7 +85,7 @@ fun WelcomeScreen(onSignIn: () -> Unit, onCreateAccount: () -> Unit, onWeb: () -
             Icon(Icons.Outlined.Check, null, Modifier.size(34.dp), tint = scheme.onSurface)
         }
         Spacer(Modifier.height(22.dp))
-        Text("GlassTodo", style = MaterialTheme.typography.headlineMedium, color = scheme.onBackground)
+        Text("Tend", style = MaterialTheme.typography.headlineMedium, color = scheme.onBackground)
         Spacer(Modifier.height(10.dp))
         Text(
             stringResource(R.string.welcome_tagline),

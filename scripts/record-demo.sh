@@ -267,15 +267,15 @@ adb shell input swipe 540 1500 540 1500 1200 >/dev/null 2>&1 || true
 sleep 3
 tap text "Widgets" || true
 sleep 3
-# The picker lists every app alphabetically; Glass Todo is well below the fold.
+# The picker lists every app alphabetically; Tend is well below the fold.
 for i in 1 2 3 4 5 6 7 8; do
   dump_ui ui-picker.xml
-  grep -q 'text="Glass Todo"' "$OUT/ui-picker.xml" 2>/dev/null && break
-  say "picker: Glass Todo not on screen yet (scroll $i)"
+  grep -q 'text="Tend"' "$OUT/ui-picker.xml" 2>/dev/null && break
+  say "picker: Tend not on screen yet (scroll $i)"
   adb shell input swipe 540 1600 540 800 350 >/dev/null 2>&1 || true
   sleep 2
 done
-tap text "Glass Todo" || true
+tap text "Tend" || true
 sleep 3
 # Tapping the row expands it and the preview sits just below the fold: bring it up first.
 adb shell input swipe 540 1700 540 1150 400 >/dev/null 2>&1 || true
@@ -286,13 +286,13 @@ say "widget preview dump: $(wc -c < "$OUT/ui-widget-preview.xml" 2>/dev/null || 
 # long-press the preview, then drag it up to the first free row of the home screen
 PREVIEW_XY=$(UIX="$OUT/ui-widget-preview.xml" python3 scripts/widget-preview-xy.py)
 if [ -z "${PREVIEW_XY:-}" ]; then
-  # no labelled preview: the drag starts just under the Glass Todo row instead
+  # no labelled preview: the drag starts just under the Tend row instead
   PREVIEW_XY=$(UIX="$OUT/ui-widget-preview.xml" python3 - <<'PYPICK'
 import os, re, xml.etree.ElementTree as ET
 root = ET.parse(os.environ["UIX"]).getroot()
 row = None
 for n in root.iter("node"):
-    if "Glass Todo" in (n.get("text") or ""):
+    if "Tend" in (n.get("text") or ""):
         row = n
 if row is not None and row.get("bounds"):
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", row.get("bounds")))

@@ -13,7 +13,7 @@
 
     <application
         android:name=".GtApp"
-        android:label="Glass Todo"
+        android:label="Tend"
         android:icon="@mipmap/ic_gt"
         android:allowBackup="false"
         android:fullBackupContent="false"
@@ -34,7 +34,7 @@
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_gt"
-            android:label="GlassTodo">
+            android:label="Tend">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -92,7 +92,7 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".TaskActionReceiver" android:exported="false" />
-        <receiver android:name=".TodoWidgetProvider" android:exported="true">
+        <receiver android:name=".TodoWidgetProvider" android:exported="true" android:label="Tend">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

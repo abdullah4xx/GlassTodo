@@ -53,7 +53,7 @@
     <string name="onb_cats_title">Categories</string>
     <string name="onb_cats_body">Group tasks by what they belong to. One tap filters the list; the chip stays until you clear it.</string>
     <string name="onb_widget_title">Keep it on the home screen</string>
-    <string name="onb_widget_body">Tick a task off without opening the app. If your launcher asks, long-press an empty spot on the home screen, choose Widgets, then Glass Todo.</string>
+    <string name="onb_widget_body">Tick a task off without opening the app. If your launcher asks, long-press an empty spot on the home screen, choose Widgets, then Tend.</string>
     <string name="onb_widget_add">Add the widget</string>
     <string name="onb_notif_title">Remind me when it is due</string>
     <string name="onb_notif_body">Turn on notifications and a task tells you when its time comes.</string>
@@ -154,7 +154,7 @@
     <string name="updater_check_now">Check now</string>
     <string name="updater_checking_short">Checking…</string>
     <string name="updater_install">Install v%1$s</string>
-    <string name="updater_note">Updates come only from GlassTodo\'s GitHub releases, and only install if the signature matches this app\'s.</string>
+    <string name="updater_note">Updates come only from the app\'s own GitHub releases, and only install if the signature matches this app\'s.</string>
     <!-- القوائم والتنبيهات والإعدادات -->
     <string name="lists_title">All Lists</string>
     <string name="lists_ongoing">Ongoing</string>

@@ -1,4 +1,4 @@
-# GlassTodo
+# Tend
 
 **A quiet task list for Android: one list, a home-screen widget, and optional sync between the phone and the web.**
 
@@ -17,7 +17,7 @@
 
 ## What it is
 
-GlassTodo is a task list for one person's phone. It opens on today, you add a task in one line at the top, and that is most of it. There is no account, no onboarding and no network requirement: tasks live on the device and the app works fully offline.
+Tend is a task list for one person's phone. It opens on today, you add a task in one line at the top, and that is most of it. There is no account, no onboarding and no network requirement: tasks live on the device and the app works fully offline.
 
 It is built with Kotlin and Jetpack Compose, Arabic works through the whole app (Arabic text, the Arabic font and a full right-to-left layout, including the widget), and it ships a home-screen widget. Sync is optional: a small Cloudflare Worker with a D1 database stores the same tasks and serves a web page, so a task added in the browser shows up on the phone.
 
@@ -101,7 +101,7 @@ A task carries `id`, `text`, `description`, `category`, `done`, `deleted`, `stat
 
 ## Accounts: one list per person
 
-GlassTodo is made for a household, not one person. Anyone creates an account on the web page with a username and password, and each account sees only its own data: tasks, categories, subtasks, attachments, activity, tokens and webhooks.
+Tend is made for a household, not one person. Anyone creates an account on the web page with a username and password, and each account sees only its own data: tasks, categories, subtasks, attachments, activity, tokens and webhooks.
 
 | Method | Route | What it does |
 | --- | --- | --- |
@@ -229,7 +229,7 @@ MIT. See [LICENSE](LICENSE).
 
 <div dir="rtl">
 
-# GlassTodo
+# Tend
 
 **تطبيق مهام أندرويد هادي: قائمة واحدة، وِدجت على الشاشة الرئيسية، ومزامنة اختيارية بين الموبايل والويب.**
 
@@ -244,7 +244,7 @@ MIT. See [LICENSE](LICENSE).
 
 ## الفكرة
 
-GlassTodo قائمة مهام لموبايل واحد. بتفتح على النهارده، بتكتب المهمة في سطر فوق، وده أغلب الشغل. مفيش حساب ولا تسجيل ولا حاجة لإنترنت: المهام محفوظة على الجهاز والتطبيق شغال أوفلاين بالكامل.
+Tend قائمة مهام لموبايل واحد. بتفتح على النهارده، بتكتب المهمة في سطر فوق، وده أغلب الشغل. مفيش حساب ولا تسجيل ولا حاجة لإنترنت: المهام محفوظة على الجهاز والتطبيق شغال أوفلاين بالكامل.
 
 مكتوب بـ Kotlin و Jetpack Compose، والعربي شغال في كل حاجة (نص عربي، خط عربي، واتجاه كامل من اليمين لليسار، والوِدجت كمان)، وفيه وِدجت على الشاشة الرئيسية. المزامنة اختيارية: Cloudflare Worker صغير مع قاعدة D1 بيحفظ نفس المهام وبيقدّم صفحة ويب، فأي مهمة تضيفها من المتصفح توصل للموبايل.
 
@@ -329,7 +329,7 @@ GlassTodo قائمة مهام لموبايل واحد. بتفتح على الن�
 
 ## حسابات: كل واحد ليه قايمته
 
-GlassTodo معمول لبيت، مش لشخص واحد. أي حد بيعمل حساب من صفحة الويب باسم مستخدم وكلمة سر، وكل حساب بيشوف بياناته هو بس: مهامه وتصنيفاته وخطواته ومرفقاته وسجل نشاطه وتوكناته وويبهوكسه.
+Tend معمول لبيت، مش لشخص واحد. أي حد بيعمل حساب من صفحة الويب باسم مستخدم وكلمة سر، وكل حساب بيشوف بياناته هو بس: مهامه وتصنيفاته وخطواته ومرفقاته وسجل نشاطه وتوكناته وويبهوكسه.
 
 | المسار | بيعمل إيه |
 | --- | --- |

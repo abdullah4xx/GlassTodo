@@ -150,7 +150,7 @@ fun SignInScreen(onSignedIn: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            "GlassTodo",
+            "Tend",
             style = MaterialTheme.typography.headlineMedium,
             color = scheme.onBackground,
         )
