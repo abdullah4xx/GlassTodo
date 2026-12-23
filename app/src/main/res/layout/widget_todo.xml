@@ -25,7 +25,12 @@
             android:id="@+id/head"
             android:layout_width="match_parent"
             android:layout_height="30dp"
+            android:background="@drawable/w_glass_strip"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="left|center_vertical"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:orientation="horizontal">
 
             <TextView

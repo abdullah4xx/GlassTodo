@@ -121,8 +121,9 @@ class TodoWidgetProvider : AppWidgetProvider() {
             // الكومبوزر. الاتنين بيروحوا لنفس المكان، بس الـbroadcast بيمشي على كل اللانشرات:
             // getActivity من ودجت كان بيقف على بعضها، ولما التطبيق بيبقى شغال في الخلفية
             // كان بيرجع لنفس الشاشة من غير ما يفتح حاجة.
+            // الصف كله هو اللي بيتداس، والـ+ علامة على الشمال بس
             rv.setOnClickPendingIntent(
-                R.id.plus,
+                R.id.head,
                 PendingIntent.getBroadcast(
                     c, 42,
                     Intent(c, TaskActionReceiver::class.java).setAction(TaskActionReceiver.ACTION_ADD),
