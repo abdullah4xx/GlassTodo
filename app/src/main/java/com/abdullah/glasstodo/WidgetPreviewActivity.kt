@@ -29,26 +29,12 @@ class WidgetPreviewActivity : ComponentActivity() {
         val root = FrameLayout(this).apply { setBackgroundColor(0xFF0A0A0B.toInt()) }
         // ٢×٢ بيتطلب من الـ intent: --ez small true، وإلا ٤×٢ زي الأول
         val small = intent?.getBooleanExtra("small", false) ?: false
-        // محاكاة دوسة على صف في اللانشر: نفس الـbroadcast اللي اللانشر بيبعته
-        // (fill-in intent + القالب). الـCI مش بيسيب الودجت يتحط على اللانشر،
-        // فالطريق ده هو أقرب حاجة للدوسة الحقيقية.
-        intent?.getStringExtra("tapId")?.let { id ->
-            sendBroadcast(
-                android.content.Intent(this, TaskActionReceiver::class.java)
-                    .setAction(TodoWidgetProvider.ACTION_TOGGLE)
-                    .putExtra("id", id)
-            )
-        }
         val wDp = if (small) W2_DP else W_DP
         val hDp = if (small) H2_DP else H_DP
         runCatching {
             val frame = TodoWidgetProvider.build(this, wDp)
             val widget = frame.apply(this, root)
-            val grace = WidgetDone.recent(this)
-            val open = TodoStore.load(this).filter { !it.done || grace.contains(it.id) }
-            val todayStr = java.time.LocalDate.now().toString()
-            val (dueToday, rest) = open.partition { it.dueDate == todayStr }
-            val items = dueToday + rest
+            val items = TodoStore.load(this)
             val palette = paletteOf(TodoStore.theme(this))
             // بنقيس الودجت بالمقاس اللي اللانشر بيديه لـ ٤×٢ (مش الحد الأدنى المعلن)
             // وبنسيب القايمة تاخد اللي فاضل، فعدد الصفوف بيطلع من المساحة نفسها
@@ -67,7 +53,7 @@ class WidgetPreviewActivity : ComponentActivity() {
                 val fit = (avail / dp(ROW_DP)).coerceAtLeast(1)
                 val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                 items.take(fit).forEachIndexed { i, t ->
-                    val row = widgetRow(this, t, palette, i == 0, compact = small, today = t.dueDate == todayStr).apply(this, column)
+                    val row = widgetRow(this, t, palette, i == 0, compact = small).apply(this, column)
                     column.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ROW_DP)))
                 }
                 rows = items.take(fit).size

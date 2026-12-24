@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- علامة مهام النهاردة: شريط رفيع بلون النص نفسه، من غير أي لون جديد -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#FFFFFFFF" />
-    <corners android:radius="1dp" />
-</shape>

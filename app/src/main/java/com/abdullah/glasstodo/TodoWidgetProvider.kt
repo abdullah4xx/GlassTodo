@@ -50,43 +50,10 @@ class TodoWidgetProvider : AppWidgetProvider() {
                 m.updateAppWidget(id, build(app, w))
             }
             m.notifyAppWidgetViewDataChanged(ids, R.id.list)
-            scheduleNextFlip(app)
-        }
-
-        /**
-         * الصف بيتحول أحمر قبل معاده بساعة، وبيبقى متأخر في معاده. الودجت مش بيترسم
-         * لوحده، فبنحط منبّه على أقرب لحظة من الاتنين — عشان اللون يتغير قرب المعاد
-         * نفسه مش عند أول حاجة تانية تعيد رسم الودجت.
-         */
-        fun scheduleNextFlip(c: Context) {
-            val now = System.currentTimeMillis()
-            val next = TodoStore.load(c)
-                .filter { !it.done && it.dueMillis() != null }
-                .flatMap { t -> listOf(t.dueMillis()!! - 60L * 60 * 1000, t.dueMillis()!!) }
-                .filter { it > now }
-                .minOrNull() ?: return
-            val am = c.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
-            val pi = PendingIntent.getBroadcast(
-                c, 78,
-                Intent(c, TaskActionReceiver::class.java).setAction(TaskActionReceiver.ACTION_TICK),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            runCatching {
-                if (android.os.Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, next + 500, pi)
-                else am.setExact(android.app.AlarmManager.RTC_WAKEUP, next + 500, pi)
-            }.onFailure { runCatching { am.set(android.app.AlarmManager.RTC_WAKEUP, next + 500, pi) } }
         }
 
         fun build(c: Context, widthDp: Int = 250): RemoteViews {
-            // المهام المفتوحة، ومعاها اللي اتعلّمت خلصت من الودجت في الدقيقتين الأخيرتين
-            // (عشان العلامة تبان)، وبعد الدقيقتين بتختفي من هنا وبتفضل خلصت في التطبيق
-            val grace = WidgetDone.recent(c)
-            val open = TodoStore.load(c).filter { !it.done || grace.contains(it.id) }
-            // مهام النهاردة فوق الأول، والباقي بترتيبه العادي. اللي مش خلص واللي خلص
-            // من الودجت في الدقيقتين بيتعاملوا بنفس القاعدة.
-            val today = java.time.LocalDate.now().toString()
-            val (dueToday, rest) = open.partition { it.dueDate == today }
-            val items = dueToday + rest
+            val items = TodoStore.load(c)
             val p = paletteOf(TodoStore.theme(c))
             val rv = RemoteViews(c.packageName, R.layout.widget_todo)
 
@@ -117,16 +84,13 @@ class TodoWidgetProvider : AppWidgetProvider() {
             // بيفتح التطبيق نفسه وبيطلب منه يفتح الكومبوزر، مش activity شفافة لوحدها:
             // الشفافة من ودجت بتتقفل على بعض الأجهزة (ColorOS بالذات) وده اللي كان بيخلي
             // الزرار "يقف". الباب واحد، والنافذة نافذة التطبيق.
-            // الزرار بيدخل على التطبيق نفسه الأول (broadcast) والتطبيق هو اللي بيفتح
-            // الكومبوزر. الاتنين بيروحوا لنفس المكان، بس الـbroadcast بيمشي على كل اللانشرات:
-            // getActivity من ودجت كان بيقف على بعضها، ولما التطبيق بيبقى شغال في الخلفية
-            // كان بيرجع لنفس الشاشة من غير ما يفتح حاجة.
-            // الصف كله هو اللي بيتداس، والـ+ علامة على الشمال بس
+            val composer = Intent(c, MainActivity::class.java)
+                .setAction(MainActivity.ACTION_COMPOSE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             rv.setOnClickPendingIntent(
-                R.id.head,
-                PendingIntent.getBroadcast(
-                    c, 42,
-                    Intent(c, TaskActionReceiver::class.java).setAction(TaskActionReceiver.ACTION_ADD),
+                R.id.plus,
+                PendingIntent.getActivity(
+                    c, 42, composer,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )

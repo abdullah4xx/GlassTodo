@@ -26,16 +26,9 @@ private fun tagColor(c: Context, tag: String): Int? {
  * صف واحد في الودجت. القايمة (RemoteViewsService) وشاشة المعاينة بيرسموا بنفس
  * الدالة دي، فالصورة اللي بتطلع من غير لانشر هي نفس الصف بالظبط.
  */
-internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean, compact: Boolean = false, today: Boolean = false): RemoteViews {
+internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean, compact: Boolean = false): RemoteViews {
         val rv = RemoteViews(c.packageName, R.layout.widget_item)
         val done = t.done
-        // علامة النهاردة: شريط رفيع بلون النص، بيختفي خالص لو المهمة مش النهاردة
-        if (today) {
-            rv.setViewVisibility(R.id.today_bar, View.VISIBLE)
-            rv.setInt(R.id.today_bar, "setColorFilter", palette.text.toArgb())
-        } else {
-            rv.setViewVisibility(R.id.today_bar, View.GONE)
-        }
         // دايرة رفيعة، والعلامة بتدخل بأنيميشن (ViewFlipper)
         rv.setInt(R.id.flip, "setDisplayedChild", if (done) 1 else 0)
         rv.setInt(R.id.c, "setColorFilter", (if (done) palette.sub else palette.text).toArgb())
@@ -95,16 +88,6 @@ internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean, co
             }
         }
 
-        // قرب معادها (أقل من ساعة): الصف كله بيتحول أحمر شفاف، والنص بيفضل مقروء.
-        // المتأخرة ليها علامتها لوحدها ("متأخر" بالأحمر)، فالحالتين مش شبه بعض.
-        val due = if (compact) null else t.dueMillis()
-        val soon = due != null && due > System.currentTimeMillis() && due - System.currentTimeMillis() < 60L * 60 * 1000
-        if (soon) {
-            rv.setInt(R.id.item, "setBackgroundResource", R.drawable.w_approaching)
-        } else {
-            rv.setInt(R.id.item, "setBackgroundResource", android.R.color.transparent)
-        }
-
         rv.setOnClickFillInIntent(R.id.item, Intent().putExtra("id", t.id))
         return rv
 }
@@ -120,21 +103,14 @@ class TodoWidgetService : RemoteViewsService() {
         override fun onCreate() { onDataSetChanged() }
 
         override fun onDataSetChanged() {
-            // نفس ترتيب الودجت: مهام النهاردة الأول، والباقي زي ما هو
-            val grace = WidgetDone.recent(c)
-            val open = TodoStore.load(c).filter { !it.done || grace.contains(it.id) }
-            val today = java.time.LocalDate.now().toString()
-            val (dueToday, rest) = open.partition { it.dueDate == today }
-            items = dueToday + rest
+            items = TodoStore.load(c)
             palette = paletteOf(TodoStore.theme(c))
         }
 
         override fun onDestroy() {}
         override fun getCount() = items.size
-        override fun getViewAt(position: Int): RemoteViews {
-            val t = items[position]
-            return widgetRow(c, t, palette, position == 0, compact, today = t.dueDate == java.time.LocalDate.now().toString())
-        }
+        override fun getViewAt(position: Int): RemoteViews =
+            widgetRow(c, items[position], palette, position == 0, compact)
 
         override fun getLoadingView(): RemoteViews? = null
         override fun getViewTypeCount() = 1
