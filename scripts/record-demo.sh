@@ -324,6 +324,7 @@ if [ -f scripts/verify-only ]; then
   launch || { echo "app did not start after seeding"; exit 1; }
   sleep 6
   widget_preview_shot
+  bash scripts/repro-1919.sh || say "repro: block failed"
   widget_click_path
   place_widget
   bash scripts/verify-bugs.sh || say "verify exited $?"
