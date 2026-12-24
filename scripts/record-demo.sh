@@ -315,6 +315,43 @@ say "launcher has the widget's plus: $(grep -c 'text="+"' "$OUT/ui-launcher.xml"
 }
 
 
+# --- فحص زرار + نفسه: بندوس عليه في معاينة الودجت وبنشوف الكومبوزر فتح ولا لأ ---
+# المعاينة بتطبّق نفس RemoteViews، فالـ PendingIntent اللي على الزرار هو نفسه اللي
+# على اللانشر. يعني دوسة هنا = دوسة هناك، من غير لانشر.
+widget_plus_tap_check() {
+  say "=== + tap check ==="
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  adb logcat -c >/dev/null 2>&1 || true
+  adb shell am start -W -a com.abdullah.glasstodo.WIDGET_PREVIEW -n $PKG/.IconWidgetPreview >/dev/null 2>&1 || say "+ tap: preview did not start"
+  sleep 6
+  dump_ui ui-plus.xml || say "+ tap: no ui dump"
+  local XY
+  XY=$(UIX="$OUT/ui-plus.xml" python3 - <<'PYPICK'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+for n in root.iter("node"):
+    if (n.get("text") or "").strip() == "+" and n.get("bounds"):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PYPICK
+)
+  say "+ tap: plus at ${XY:-not found}"
+  if [ -z "${XY:-}" ]; then say "+ tap: FAIL no + in the preview hierarchy"; return 0; fi
+  adb shell input tap $XY
+  sleep 5
+  adb exec-out screencap -p > "$OUT/plus-tap.png" 2>/dev/null
+  if adb logcat -d -s GlassTodoWidget:I 2>/dev/null | grep -q "compose requested from the widget"; then
+    say "+ tap: PASS the app received the compose request"
+  else
+    say "+ tap: FAIL no compose log line"
+  fi
+  dump_ui ui-plus-after.xml && grep -q "package=\"$PKG\"" "$OUT/ui-plus-after.xml" 2>/dev/null \
+    && say "+ tap: app is on screen after the tap" || say "+ tap: app not on screen after the tap"
+  say "+ tap: focus $(focus_now)"
+  adb shell am force-stop $PKG >/dev/null 2>&1
+}
+
 if [ -f scripts/verify-only ]; then
   say "verify-only marker present: running the bug checks and stopping"
   launch || { echo "app did not start in verify-only mode"; exit 1; }
@@ -324,6 +361,7 @@ if [ -f scripts/verify-only ]; then
   launch || { echo "app did not start after seeding"; exit 1; }
   sleep 6
   widget_preview_shot
+  widget_plus_tap_check
   widget_click_path
   place_widget
   bash scripts/verify-bugs.sh || say "verify exited $?"
