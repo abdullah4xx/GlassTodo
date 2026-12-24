@@ -64,6 +64,12 @@
             android:exported="false"
             android:theme="@style/Theme.GlassTodo" />
 
+        <!-- تشخيص مؤقت على فرع الإصلاح بس: بتركّب الودجت في AppWidgetHost حقيقي -->
+        <activity
+            android:name=".WidgetHostReproActivity"
+            android:exported="true"
+            android:theme="@style/Theme.GlassTodo" />
+
 
         <activity-alias
             android:name=".IconWidgetPreview"
