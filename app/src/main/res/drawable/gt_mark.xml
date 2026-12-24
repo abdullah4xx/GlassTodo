@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- نسخة لون واحد من شعار Tend: لإشعارات النظام وشريط الحالة، مفيهاش رمادي -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="100dp"
     android:height="100dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
-    <path android:fillColor="#FFFFFF" android:pathData="M27.17,31.90 H56.02 V41.35 H46.52 V69.22 H36.71 V41.35 H27.17 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M58.25,31.90 H72.86 V46.52 H65.66 V41.69 H58.25 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M65.66,52.23 H72.86 V69.22 H58.25 V60.65 H65.66 Z" />
+    <path android:fillColor="#E0E0E0" android:pathData="M14,50 L40,8 L56,8 L30,50 L56,92 L40,92 Z" />
+    <path android:fillColor="#A0A0A0" android:pathData="M62,8 L86,8 L86,36 L74,36 L74,22 L62,22 Z" />
+    <path android:fillColor="#5F5F5F" android:pathData="M46,52 L86,52 L86,92 L70,92 L70,66 L46,66 Z" />
 </vector>
