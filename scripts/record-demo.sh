@@ -338,19 +338,22 @@ update_chain_proof() {
   # التطبيق بيسجّل الـ Worker بتاع الـ ٦ ساعات أول ما الـ process بتاعه يشتغل.
   # ودجت التطبيق نفسه exported في نسخة الـ release، فبعتنا له broadcast:
   # الـ process بيقوم، والواجهة مش بتتفتح.
-  adb shell am broadcast -a android.appwidget.action.APPWIDGET_UPDATE -n $PKG/.TodoWidgetProvider >/dev/null 2>&1 || say "chain: widget broadcast failed"
-  sleep 10
+  # --include-stopped-packages: التطبيق لسه متثبت جديد فهو في حالة stopped،
+  # والـ broadcast مش بيوصله من غير الفلاج ده (وده اللي فشل في المحاولة الأولى)
+  adb shell am broadcast --include-stopped-packages -a android.appwidget.action.APPWIDGET_UPDATE -n $PKG/.TodoWidgetProvider >/dev/null 2>&1 || say "chain: widget broadcast failed"
+  sleep 12
   say "chain: app process pid: $(adb shell pidof $PKG 2>/dev/null | tr -d '\r')"
   local IDS
   IDS=$(adb shell dumpsys jobscheduler 2>/dev/null | tr -d '\r' | grep "$PKG" | grep -oE '#u0a[0-9]+/[0-9]+' | grep -oE '[0-9]+$' | sort -u | tr '\n' ' ')
   say "chain: scheduled job ids for the app: ${IDS:-none}"
+  adb shell dumpsys jobscheduler 2>/dev/null | tr -d '\r' | grep -A2 "$PKG" | head -8
   local id
   for id in $IDS; do
     adb shell cmd jobscheduler run -f $PKG "$id" >/dev/null 2>&1 && say "chain: forced job $id to run now (same code path as the six-hour check)" || say "chain: forcing job $id failed"
   done
 
   local i apk dl
-  for i in $(seq 1 24); do
+  for i in $(seq 1 36); do
     apk=$(adb shell ls /sdcard/Android/data/$PKG/files/updates 2>/dev/null | tr -d '\r' | tr '\n' ' ')
     [ -n "$apk" ] && break
     sleep 5
