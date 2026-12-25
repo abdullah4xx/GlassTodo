@@ -315,6 +315,118 @@ say "launcher has the widget's plus: $(grep -c 'text="+"' "$OUT/ui-launcher.xml"
 }
 
 
+
+# =====================================================================
+# إثبات سلسلة التحديث من غير أي تثبيت يدوي للنسخة الجديدة:
+# بنثبّت نسخة منشورة قديمة، وبعدين بنشغّل نفس الـ Worker اللي بيشتغل كل ٦ ساعات
+# (بنفرض الـ Job بتاعه يجري دلوقتي بدل ما نستنى)، وبنصوّر الإشعار والتطبيق
+# والمثبّت، وبنسأل النظام عن النسخة اللي اتثبتت مين ثبّتها.
+# =====================================================================
+update_chain_proof() {
+  local OLD_URL=${OLD_URL:-https://github.com/abdullah4xx/GlassTodo/releases/download/v1.9.19/GlassTodo-v1.9.19.apk}
+  say "chain: ==== start ===="
+  say "chain: the only adb install in this whole run is the OLD release below; the new one is installed by the app's own prompt"
+  adb uninstall $PKG >/dev/null 2>&1 || true
+  curl -sL -o /tmp/gt-old.apk "$OLD_URL" || say "chain: downloading the old release failed"
+  say "chain: old apk bytes=$(stat -c%s /tmp/gt-old.apk 2>/dev/null || echo 0) from $OLD_URL"
+  say "chain: adb install -r /tmp/gt-old.apk"
+  adb install -r /tmp/gt-old.apk >/dev/null 2>&1 || say "chain: FAILED installing the old release"
+  say "chain: version now: $(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 versionName | tr -d '\r')"
+  # من غير إذن الإشعارات الـ Worker بينزّل ومش بيبلّغ، وده مش العيب اللي بنقيسه
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || say "chain: granting POST_NOTIFICATIONS failed"
+
+  # التطبيق بيسجّل الـ Worker بتاع الـ ٦ ساعات أول ما الـ process بتاعه يشتغل.
+  # ودجت التطبيق نفسه exported في نسخة الـ release، فبعتنا له broadcast:
+  # الـ process بيقوم، والواجهة مش بتتفتح.
+  adb shell am broadcast -a android.appwidget.action.APPWIDGET_UPDATE -n $PKG/.TodoWidgetProvider >/dev/null 2>&1 || say "chain: widget broadcast failed"
+  sleep 10
+  say "chain: app process pid: $(adb shell pidof $PKG 2>/dev/null | tr -d '\r')"
+  local IDS
+  IDS=$(adb shell dumpsys jobscheduler 2>/dev/null | tr -d '\r' | grep "$PKG" | grep -oE '#u0a[0-9]+/[0-9]+' | grep -oE '[0-9]+$' | sort -u | tr '\n' ' ')
+  say "chain: scheduled job ids for the app: ${IDS:-none}"
+  local id
+  for id in $IDS; do
+    adb shell cmd jobscheduler run -f $PKG "$id" >/dev/null 2>&1 && say "chain: forced job $id to run now (same code path as the six-hour check)" || say "chain: forcing job $id failed"
+  done
+
+  local i apk dl
+  for i in $(seq 1 24); do
+    apk=$(adb shell ls /sdcard/Android/data/$PKG/files/updates 2>/dev/null | tr -d '\r' | tr '\n' ' ')
+    [ -n "$apk" ] && break
+    sleep 5
+  done
+  say "chain: files in the app's updates dir: ${apk:-none}"
+  say "chain: notifications on channel app_updates: $(adb shell dumpsys notification --noredact 2>/dev/null | grep -c app_updates)"
+  adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' | grep -iE 'app_updates|Update ready|تحديث جاهز' | head -4
+
+  # الـ APK اللي التطبيق نزّله بنفسه: بنسحبه قبل التثبيت عشان نقارن توقيعه
+  dl=/tmp/gt-downloaded.apk
+  adb pull "/sdcard/Android/data/$PKG/files/updates/$(adb shell ls /sdcard/Android/data/$PKG/files/updates 2>/dev/null | tr -d '\r' | head -1)" "$dl" >/dev/null 2>&1 && say "chain: pulled the downloaded apk: $(stat -c%s "$dl" 2>/dev/null) bytes" || say "chain: pulling the downloaded apk failed"
+
+  # ١) الإشعار والتطبيق لسه مقفول
+  adb shell input keyevent 3 >/dev/null 2>&1 || true
+  sleep 1
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 3
+  shot shot-chain-1-notification.png
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  sleep 1
+
+  # ٢) التطبيق مفتوح: الملف نازل وجاهز والتثبيت مستني
+  launch >/dev/null 2>&1 || say "chain: app did not open"
+  sleep 5
+  shot shot-chain-2-inapp.png
+  dump_ui ui-chain-inapp.xml
+  say "chain: home screen words: $(grep -oE 'Update v[0-9.]+ is ready|Install|تثبيت|تحديث' "$OUT/ui-chain-inapp.xml" 2>/dev/null | sort -u | tr '\n' ' ')"
+
+  # ٣) التثبيت من داخل التطبيق نفسه
+  adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1 || true
+  if tap text "Install"; then
+    say "chain: tapped the in-app install action"
+  elif tap text "تثبيت"; then
+    say "chain: tapped the in-app install action (ar)"
+  else
+    say "chain: the snackbar action was gone, opening the updates screen instead"
+    adb shell am start -n $LAUNCH --es open updates >/dev/null 2>&1
+    sleep 4
+    shot shot-chain-2b-updates.png
+    dump_ui ui-chain-updates.xml
+    say "chain: updates screen words: $(grep -oE 'ready to install|Install|جاهز|تثبيت' "$OUT/ui-chain-updates.xml" 2>/dev/null | sort -u | tr '\n' ' ')"
+    tap text "Install" || tap text "تثبيت" || say "chain: install button not found on the updates screen"
+  fi
+  sleep 5
+  shot shot-chain-3-installer.png
+  tap text "Update" || tap text "Install" || tap text "تحديث" || tap text "تثبيت" || say "chain: installer confirm not found"
+  sleep 15
+  say "chain: version after install: $(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 versionName | tr -d '\r')"
+  say "chain: $(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 lastUpdateTime | tr -d '\r')"
+  say "chain: $(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 firstInstallTime | tr -d '\r')"
+  say "chain: $(adb shell dumpsys package $PKG 2>/dev/null | grep -m1 installerPackageName | tr -d '\r')"
+  shot shot-chain-4-after.png
+
+  # ٤) التوقيع: الملف اللي التطبيق نزّله مقابل الـ APK المثبت فعلاً على الجهاز
+  local BT APKSIGNER INST
+  BT=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
+  APKSIGNER="$BT/apksigner"
+  say "chain: apksigner=$APKSIGNER"
+  adb shell pm path $PKG 2>/dev/null | tr -d '\r' | head -1 | sed 's/^package://' > /tmp/gt-installed-path.txt
+  say "chain: installed apk path: $(cat /tmp/gt-installed-path.txt)"
+  INST=/tmp/gt-installed.apk
+  adb pull "$(cat /tmp/gt-installed-path.txt)" "$INST" >/dev/null 2>&1 || say "chain: pulling the installed apk failed"
+  say "chain: downloaded cert: $("$APKSIGNER" verify --print-certs "$dl" 2>/dev/null | grep -m1 'SHA-256 digest')"
+  say "chain: installed  cert: $("$APKSIGNER" verify --print-certs "$INST" 2>/dev/null | grep -m1 'SHA-256 digest')"
+  say "chain: old apk    cert: $("$APKSIGNER" verify --print-certs /tmp/gt-old.apk 2>/dev/null | grep -m1 'SHA-256 digest')"
+  say "chain: verify downloaded: $("$APKSIGNER" verify "$dl" 2>&1 | tail -1)"
+  say "chain: ==== done ===="
+}
+
+if [ -f scripts/update-only ]; then
+  say "update-only marker present: running the update chain proof and stopping"
+  update_chain_proof
+  ls -la "$OUT"
+  exit 0
+fi
+
 if [ -f scripts/verify-only ]; then
   say "verify-only marker present: running the bug checks and stopping"
   launch || { echo "app did not start in verify-only mode"; exit 1; }
