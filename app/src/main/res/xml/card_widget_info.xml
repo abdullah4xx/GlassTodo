@@ -2,11 +2,11 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/card_widget_description"
     android:initialLayout="@layout/widget_card"
-    android:minHeight="230dp"
+    android:minHeight="110dp"
     android:minWidth="155dp"
     android:previewLayout="@layout/widget_card"
     android:resizeMode="horizontal|vertical"
-    android:targetCellHeight="3"
+    android:targetCellHeight="2"
     android:targetCellWidth="2"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen" />
