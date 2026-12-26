@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -89,6 +90,7 @@ fun RadialFab(
     onToggle: (Boolean) -> Unit,
     onTab: (Int) -> Unit,
     onAdd: () -> Unit,
+    onGear: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -96,7 +98,7 @@ fun RadialFab(
     val allLists = stringResource(R.string.fab_lists)
     val newTask = stringResource(R.string.fab_new_task)
     val alerts = stringResource(R.string.fab_alerts)
-    val profile = stringResource(R.string.fab_profile)
+    val gear = stringResource(R.string.gear_open)
     val home = stringResource(R.string.fab_home)
     val openLabel = stringResource(R.string.fab_open)
     val closeLabel = stringResource(R.string.fab_close)
@@ -106,7 +108,8 @@ fun RadialFab(
         RadialAction(Icons.Outlined.Add, newTask, 0f) { onAdd() },
         RadialAction(Icons.Outlined.Notifications, alerts, 45f) { onTab(2) },
         RadialAction(Icons.AutoMirrored.Outlined.List, allLists, 90f, badge = true) { onTab(1) },
-        RadialAction(Icons.Outlined.Person, profile, 135f) { onTab(3) },
+        // مكان البروفايل بقى للترس: من هنا بتطلع خيارات الإعدادات في عمود لفوق
+        RadialAction(Icons.Outlined.Settings, gear, 135f) { onGear() },
         RadialAction(Icons.Outlined.Home, home, 180f) { onTab(0) },
     )
     val progress = remember { List(actions.size) { Animatable(0f) } }
