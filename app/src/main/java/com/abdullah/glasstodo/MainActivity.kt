@@ -11,6 +11,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -135,6 +137,8 @@ class MainActivity : ComponentActivity() {
         var profileOpen by remember { mutableIntStateOf(-1) }
         // الترس بقة في قائمة الزرار: من هنا بتطلع خياراته في عمود لفوق
         var gearOpen by remember { mutableStateOf(false) }
+        // العمود بيفضل مركّب لحد ما حركة القفل تخلص، وإلا كان بيختفي في لحظة القفل
+        var gearMounted by remember { mutableStateOf(false) }
         // الدوس على إشعار التحديث بيفتح لوحة التحديثات على طول (لوحة 3 في البروفايل)
         LaunchedEffect(openRequest.value) {
             if (openRequest.value == "review") {
@@ -453,19 +457,32 @@ class MainActivity : ComponentActivity() {
 
             // على الموبايل: القائمة الدائرية في نص الشاشة تحت
             // مرجع JellyFab: الزرار في الركن اليمين تحت الفعلي (مش End، اللي بيتقلب في العربي)
+            LaunchedEffect(gearOpen) {
+                if (gearOpen) gearMounted = true
+                else {
+                    delay(360)   // مدة حركة القفل: ٤ عناصر × ١٢ms + سبرينج
+                    gearMounted = false
+                }
+            }
+
             if (!wide) Box(Modifier.fillMaxSize(), contentAlignment = BottomRightFixed) {
-              // الستارة لوحدها: بتغطي الشاشة كلها وتقفل القائمة لما تتضغط
-              if (fanOpen || gearOpen) {
+              // الستارة لوحدها: بتغطي الشاشة كلها وتقفل القائمة لما تتضغط.
+              // بتطلع وبتختفي بحركة، عشان القفل يبان قفل مش قطع.
+              val scrim by animateFloatAsState(
+                  if (fanOpen || gearOpen) 0.55f else 0f,
+                  tween(if (fanOpen || gearOpen) 120 else 200),
+                  label = "scrim",
+              )
+              if (scrim > 0.01f) {
                 Box(
-                    Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
+                    Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = scrim))
                         .tapScale { fanOpen = false; gearOpen = false },
                 )
               }
-              // الزرار ما بيتحركش من مكانه وهو بيفتح: العناصر هي اللي بتطلع منه
-              // في قوس لفوق وشمال، وده اللي بيخلي القائمة تبان خارجة من زرار مش دايرة حواليه
-              Box(Modifier.absolutePadding(right = 24.dp, bottom = 24.dp)) {
-                // عمود الإعدادات: بيطلع من نفس الزرار لفوق، بنفس حركة وشكل عناصر القائمة
-                if (gearOpen) {
+              // عمود الإعدادات فوق الزرار مش حواليه: الزرار بيفضل في ركنه بالظبط،
+              // والعمود بيقف فوقه بمسافة تسيبه ظاهر، فمفيش عنصر بيتغطى بالزرار.
+              Box(Modifier.absolutePadding(right = 24.dp, bottom = 24.dp + 64.dp + 12.dp)) {
+                if (gearMounted) {
                   SettingsFan(
                     open = gearOpen,
                     onToggle = { gearOpen = it },
@@ -474,6 +491,10 @@ class MainActivity : ComponentActivity() {
                     column = true,
                   )
                 }
+              }
+              // الزرار ما بيتحركش من مكانه وهو بيفتح: العناصر هي اللي بتطلع منه
+              // في قوس لفوق وشمال، وده اللي بيخلي القائمة تبان خارجة من زرار مش دايرة حواليه
+              Box(Modifier.absolutePadding(right = 24.dp, bottom = 24.dp)) {
                 RadialFab(
                     tab = tab,
                     openCount = items.count { !it.done && it.dueDate == today.toString() },

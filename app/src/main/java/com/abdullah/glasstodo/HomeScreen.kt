@@ -191,20 +191,6 @@ fun HomeTab(
                 )
             }
         }
-        item {
-            // سطر واحد صغير: المهام تبقى أول حاجة العين تشوفها، مش الشعار
-            Text(
-                stringResource(R.string.home_hero),
-                Modifier.padding(top = 8.dp, bottom = 4.dp),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 24.sp,
-                    lineHeight = 30.sp,
-                    fontWeight = FontWeight.Light,
-                    letterSpacing = (-0.2).sp,
-                ),
-                color = scheme.onSurface,
-            )
-        }
         item { WeekStrip(today, selected) { selected = it } }
         item { StartDayButton { startDay = true } }
         // تقويم جوجل للقراءة بس: أحداث اليوم المختار، تحت الأسبوع على طول

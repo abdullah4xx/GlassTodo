@@ -260,6 +260,34 @@ record_fan_clip() {
   [ -s "$OUT/fan.mp4" ] && say "fan clip: $OUT/fan.mp4 ($(wc -c < "$OUT/fan.mp4") bytes)" || say "fan clip: missing"
 }
 
+# كليب عمود الإعدادات: بنسجّل الفتح والقفل عشان الحركة تتراجع بالإطارات،
+# مش بلقطة واحدة ساكنة. القفل بيتم بدوسة على الستارة برّه العمود.
+record_gear_clip() {
+  local focus
+  focus=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
+  case "$focus" in
+    *glasstodo*) : ;;
+    *) say "gear clip: the app is not in front, relaunching"
+       launch >/dev/null 2>&1 || true
+       sleep 4 ;;
+  esac
+  adb shell rm -f /sdcard/gear.mp4 >/dev/null 2>&1 || true
+  adb shell "screenrecord --time-limit 30 --bit-rate 6000000 /sdcard/gear.mp4" >/dev/null 2>&1 &
+  sleep 2
+  tap content-desc "افتح القائمة" || say "gear clip: the + menu did not open"
+  sleep 2
+  tap content-desc "الإعدادات" || say "gear clip: the gear item was not found"
+  sleep 3
+  # دوسة برّه العمود = قفل، ودي اللي بتشغّل حركة الخروج
+  adb shell input tap 90 700 >/dev/null 2>&1 || true
+  sleep 3
+  adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+  sleep 4
+  adb pull /sdcard/gear.mp4 "$OUT/gear-column.mp4" >/dev/null 2>&1 || say "gear clip: pull failed"
+  adb shell rm -f /sdcard/gear.mp4 >/dev/null 2>&1 || true
+  [ -s "$OUT/gear-column.mp4" ] && say "gear clip: $OUT/gear-column.mp4 ($(wc -c < "$OUT/gear-column.mp4") bytes)" || say "gear clip: missing"
+}
+
 place_widget() {
 adb shell input keyevent 3 >/dev/null 2>&1 || true
 sleep 3
@@ -1310,6 +1338,12 @@ shot shot-fab-open.png
 tap content-desc "الإعدادات" || say "gear: the gear item was not found in the + menu"
 sleep 3
 shot shot-gear-column.png
+# القفل: دوسة على الستارة، وبعدها لقطة بدل ما العمود يفضل على الشاشة
+adb shell input tap 90 700 >/dev/null 2>&1 || true
+sleep 1
+shot shot-gear-closed.png
+sleep 2
+record_gear_clip
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
 
