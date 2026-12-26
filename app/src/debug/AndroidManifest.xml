@@ -13,6 +13,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>
+        <!-- تركيب الودجت الحقيقي في AppWidgetHost: للاختبار بس -->
+        <activity
+            android:name=".WidgetHostProbeActivity"
+            android:exported="true"
+            android:theme="@style/Theme.GlassTodo" />
+
         <!-- تشغيل فحص التحديث فورًا: للاختبار بس -->
         <receiver
             android:name=".UpdateProbeReceiver"
