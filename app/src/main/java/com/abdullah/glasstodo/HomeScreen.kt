@@ -153,7 +153,16 @@ fun HomeTab(
                 Avatar(name, 40.dp)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     TText(greet, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1)
-                    TText(stringResource(R.string.greet_sub), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                    // تاريخ النهاردة بدل سطر تسويقي: الهيدر بتاع تطبيق، مش إعلان
+                    TText(
+                        remember(today) {
+                            today.format(
+                                DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.getDefault())
+                            )
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                    )
                 }
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                     Icon(Icons.Outlined.Search, "Search", tint = scheme.onSurface)

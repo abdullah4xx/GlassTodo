@@ -316,7 +316,7 @@ fun TaskCard(
                         val late = isOverdue(target, now)
                         Text(
                             countdownText(target, now),
-                            style = MaterialTheme.typography.labelSmall.forText("0"),
+                            style = MaterialTheme.typography.labelSmall.forText("0").tabular(),
                             color = if (late) GtColors.overdue else scheme.onSurfaceVariant,
                         )
                     }

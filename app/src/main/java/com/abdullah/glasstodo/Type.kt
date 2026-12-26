@@ -38,6 +38,12 @@ fun TextStyle.forText(s: String): TextStyle =
         lineHeight = (fontSize.value * 1.5f).sp,
     ) else copy(fontFamily = UrbanistFamily)
 
+/**
+ * أرقام بعرض ثابت. كل عدّاد وكل مدة بتتغيّر لازم تستخدمها، وإلا الرقم بيتزحزح
+ * sideways كل ثانية والنص اللي جنبه بيرقص معاه.
+ */
+fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
+
 fun tactoTypography(): Typography {
     fun st(size: Int, w: Int, ls: Float = 0f) =
         TextStyle(fontFamily = UrbanistFamily, fontWeight = FontWeight(w), fontSize = size.sp, letterSpacing = ls.sp)

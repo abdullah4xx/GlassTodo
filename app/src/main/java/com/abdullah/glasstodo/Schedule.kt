@@ -1,7 +1,6 @@
 package com.abdullah.glasstodo
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
@@ -153,14 +152,15 @@ private fun StepButton(icon: ImageVector, click: () -> Unit) {
  * خيارات طول المهمة: يوم واحد بس، أو ممتدة من أول يوم لآخر يوم محدد.
  * أول يوم هو نفس تاريخ المهمة، فالسؤال هنا عن آخر يوم.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RangeChips(date: LocalDate, endDate: LocalDate?, onEnd: (LocalDate?) -> Unit) {
     var pick by remember { mutableStateOf(false) }
     val span = endDate != null && endDate.isAfter(date)
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()),
+    // بتلف بدل ما تخرج من الشاشة في صمت: صف بيتقصّ من غير علامة = خيار مش موجود
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         PickChip(stringResource(R.string.sched_one_day), !span) { onEnd(null) }
         PickChip(stringResource(R.string.sched_3_days), span && endDate == date.plusDays(2)) { onEnd(date.plusDays(2)) }
@@ -195,9 +195,9 @@ fun RepeatEditor(
         // المهمة الممتدة بتحضر كل يوم بين أول يوم وآخر يوم، فالتكرار مش منطقي معاها
         if (!span) {
             SectionLabel(stringResource(R.string.sched_repeat))
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 PickChip(stringResource(R.string.sched_one_day), mode == MODE_ONCE) { onRepeat(null) }
                 PickChip(stringResource(R.string.sched_every_day), mode == MODE_ALL) { onRepeat(Repeat.ALL) }
@@ -321,6 +321,7 @@ fun RepeatDialog(
 /* ---------- الوقت والمدة ---------- */
 
 /** المدة: اليوم كله، أو عدد دقايق، أو مفيش. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DurationChips(
     durationMin: Int?,
@@ -328,10 +329,9 @@ fun DurationChips(
     onDuration: (Int?) -> Unit,
     onAllDay: (Boolean) -> Unit,
 ) {
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()),
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         PickChip(stringResource(R.string.sched_none), durationMin == null && !allDay) { onAllDay(false); onDuration(null) }
         PickChip(stringResource(R.string.sched_all_day), allDay) {

@@ -86,30 +86,37 @@ fun FocusScreen(
                 color = scheme.outline,
             )
 
-            // المهمة والعدّاد جنب بعض: المهمة هي الكلام، والعدّاد رقم بيتحرك
-            Row(
+            // الرقم هو البطل: العدّاد لوحده في النص وكبير، والمهمة تحته مش جنبه.
+            // الترتيب: رقم ضخم، اسم المهمة، وبعدين حالة صغيرة. تلات مستويات ومش أكتر.
+            Column(
                 Modifier.align(Alignment.Center).fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 TText(
-                    t.text,
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Light),
+                    // من غير العزل ده، الأرقام والنقطتين بيتقلبوا في السطر العربي
+                    isolate(clockText(elapsed)),
+                    style = MaterialTheme.typography.displayMedium
+                        .copy(fontSize = 60.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light)
+                        .tabular(),
                     color = scheme.onSurface,
-                    maxLines = 4,
+                    maxLines = 1,
                 )
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TText(
-                        // من غير العزل ده، الأرقام والنقطتين بيتقلبوا في السطر العربي
-                        // (٠٧:٠٠:٠٠ بدل ٠٠:٠٠:٠٧)
-                        isolate(clockText(elapsed)),
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Normal),
-                        color = scheme.onSurface,
-                        maxLines = 1,
-                    )
-                    TText(stringResource(R.string.focus_running), style = MaterialTheme.typography.labelSmall, color = scheme.outline, maxLines = 1)
-                }
+                Spacer(Modifier.height(20.dp))
+                TText(
+                    t.text,
+                    Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 22.sp, lineHeight = 30.sp),
+                    color = scheme.onSurface,
+                    maxLines = 3,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Spacer(Modifier.height(10.dp))
+                TText(
+                    stringResource(R.string.focus_running),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.outline,
+                    maxLines = 1,
+                )
             }
 
             Row(

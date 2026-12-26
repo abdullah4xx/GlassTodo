@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 
@@ -89,17 +91,31 @@ fun StreakGrid(
         verticalArrangement = Arrangement.spacedBy(gap),
         maxItemsInEachRow = columns,
     ) {
+        // كل نقطة معاها يومها: صف نقط من غير تاريخ مش بيقول له حاجة
         days.forEach { d ->
             val lit = d.toString() in done
-            Box(
-                Modifier
-                    .size(dot)
-                    .clip(CircleShape)
-                    .then(
-                        if (lit) Modifier.background(scheme.secondary)
-                        else Modifier.border(1.dp, scheme.outlineVariant, CircleShape)
-                    )
-            )
+            Column(
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Box(
+                    Modifier
+                        .size(dot)
+                        .clip(CircleShape)
+                        .then(
+                            if (lit) Modifier.background(scheme.secondary)
+                            else Modifier.border(1.dp, scheme.outlineVariant, CircleShape)
+                        )
+                )
+                androidx.compose.material3.Text(
+                    d.dayOfMonth.toString(),
+                    style = MaterialTheme.typography.labelSmall
+                        .copy(fontSize = 9.sp, lineHeight = 10.sp)
+                        .tabular(),
+                    color = if (lit) scheme.onSurfaceVariant else scheme.outline,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
