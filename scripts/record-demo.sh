@@ -1199,42 +1199,44 @@ sleep 2
 
 
 # ---------------- الأولوية، ابدأ يومي، وضع التركيز ----------------
-# لقطات للميزات الجديدة: شيبس الأولوية على الكارت، الكبسولات التلاتة في شيت التعديل،
-# شاشة ابدأ يومي، ووضع التركيز بعدّاده. بالعربي زي ما التطبيق بيفتح عنده، وأي دوسة
-# بتفشل بتتسجل ومش بتوقف الرن.
+# لقطات الميزات الجديدة. الشاشات اللي ليها مدخل بالـ intent بتتفتح بيه (أضمن من دوسة
+# على زرار ممكن يكون اتحرك)، والباقي بدوسة واحدة على نص المهمة. أي خطوة بتفشل بتتسجل
+# في اللوج وبتكمل، ومفيش لقطة بتوقف الرن.
 set_lang ar "نور"
 seed ar || say "WARN: arabic seed failed"
 launch >/dev/null 2>&1 || true
 wait_ui || say "WARN: app did not come up for the feature stills"
 sleep 4
 shot shot-priority-home.png
-tap text "اشتري لبن وعيش" || tap text "Buy milk and bread" || say "priority: the task did not open"
+
+# الشيت: الأولوية والتقويم في مهمة عادية
+tap text "اشتري لبن وعيش" || say "priority: the task did not open"
 sleep 4
 shot shot-priority-sheet.png
-adb shell input keyevent 4 >/dev/null 2>&1 || true
-sleep 2
-# السلسلة: مهمة متكررة (الجيم) والشيت مسحوب لتحت عشان شبكة النقط تبان
-tap text "الجيم الساعة ٧" || tap text "Gym at seven" || say "streak: the recurring task did not open"
+
+# السلسلة: مهمة متكررة، والشيت مسحوب لتحت لحد شبكة النقط
+adb shell am force-stop $PKG >/dev/null 2>&1
+launch >/dev/null 2>&1 || true
+wait_ui || say "WARN: app did not come back for the streak still"
+sleep 3
+tap text "الجيم الساعة ٧" || say "streak: the recurring task did not open"
 sleep 4
-adb shell input swipe 540 1900 540 900 320 >/dev/null 2>&1 || true
+adb shell input swipe 540 1900 540 800 320 >/dev/null 2>&1 || true
 sleep 2
 shot shot-streak.png
-adb shell input keyevent 4 >/dev/null 2>&1 || true
-sleep 2
-tap text "ابدأ يومي" || tap text "Start my day" || say "start day: the button was not found"
-sleep 4
+
+# ابدأ يومي: بالـ intent، فمش محتاجين نلاقي الزرار في الشاشة
+adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open startday >/dev/null 2>&1 || say "start day: the intent did not start"
+sleep 6
 shot shot-start-day.png
-adb shell input keyevent 4 >/dev/null 2>&1 || true
-sleep 2
-tap text "اشتري لبن وعيش" || true
-sleep 3
-tap text "وضع التركيز" || tap text "Focus mode" || say "focus: the button was not found"
-sleep 5
+
+# وضع التركيز: بالـ intent على نفس المهمة، والعدّاد بيبدأ من لحظة الفتح
+adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open focus --es task d1 >/dev/null 2>&1 || say "focus: the intent did not start"
+sleep 7
 shot shot-focus.png
-tap content-desc "قفل" || tap content-desc "Close" || adb shell input keyevent 4 >/dev/null 2>&1 || true
-sleep 2
-# مراجعة الأسبوع: زرارها بيظهر يوم الجمعة بس، فبنطلبها من التطبيق نفسه بالـ intent
-adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open review >/dev/null 2>&1 || say "review: intent did not start"
+
+# مراجعة الأسبوع: زرارها بيظهر يوم الجمعة بس، فبنطلبها من التطبيق نفسه
+adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open review >/dev/null 2>&1 || say "review: the intent did not start"
 sleep 6
 shot shot-weekly-review.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true

@@ -42,8 +42,14 @@ items = [
  dict(id="d4", text=T["d4"], done=False, updatedAt=now-2000, deleted=False,
       createdAt=now-2000, dueDate=today, tag="home", emoji="\U0001F4DA", time=None, durationMin=None, repeat="dow:1,3,5"),
  dict(id="d5", text=T["d5"], done=True, updatedAt=now-1000, deleted=False,
-      createdAt=now-1000, dueDate=today, tag="home", emoji="\u2705", time=None, durationMin=None, repeat=None),
+      createdAt=now-1000, dueDate=today, tag="home", emoji="\u2705", time=None, durationMin=90, repeat=None,
+      doneAt=now-60000),
 ]
+# المهمة المتكررة: خمس مرات ورا بعض خلصت، عشان شبكة النقط تبان منوّرة في اللقطة
+_d4 = items[3]
+_d4["doneOn"] = ",".join((__import__("datetime").date.today() - __import__("datetime").timedelta(days=n)).isoformat() for n in (0, 2, 4, 6, 9))
+# ومهمة اتأجلت تلات مرات، عشان مراجعة الأسبوع تلاقي حاجة تقولها
+items[1]["postponed"] = 4
 cats = [{"id": "home", "name": ("بيت" if lang == "ar" else "Home"),
          "color": "#7F9BC4", "icon": "home", "position": 0}]
 xml = ('<?xml version=\'1.0\' encoding=\'utf-8\' standalone=\'yes\' ?>\n<map>\n'

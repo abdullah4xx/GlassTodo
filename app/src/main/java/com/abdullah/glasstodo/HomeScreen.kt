@@ -69,6 +69,8 @@ fun HomeTab(
     onViewAll: () -> Unit,
     openReview: Boolean = false,
     onReviewOpened: () -> Unit = {},
+    openStartDay: Boolean = false,
+    onStartDayOpened: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     var selected by remember(today) { mutableStateOf(today) }
@@ -95,6 +97,7 @@ fun HomeTab(
     var startDay by remember { mutableStateOf(false) }
     var review by remember { mutableStateOf(false) }
     LaunchedEffect(openReview) { if (openReview) { review = true; onReviewOpened() } }
+    LaunchedEffect(openStartDay) { if (openStartDay) { startDay = true; onStartDayOpened() } }
 
     // مراجعة الأسبوع: يوم الجمعة بس، وبتتفتح فوق الرئيسية
     if (review) {

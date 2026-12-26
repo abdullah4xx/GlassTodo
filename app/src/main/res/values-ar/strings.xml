@@ -27,7 +27,7 @@
     <string name="calendar_all_day">اليوم كله</string>
     <string name="calendar_linked">مربوط</string>
     <string name="review_open">افتح</string>
-    <string name="review_finished">%d خلصوا</string>
+    <string name="review_finished">خلصوا %d</string>
     <string name="review_finished_none">مفيش حاجة خلصت الأسبوع ده</string>
     <string name="review_postponed">اتأجلت تلات مرات أو أكتر</string>
     <string name="review_longest">اللي خد أطول وقت</string>

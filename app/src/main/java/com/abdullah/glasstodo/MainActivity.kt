@@ -127,12 +127,24 @@ class MainActivity : ComponentActivity() {
         var detail by remember { mutableStateOf<String?>(null) }
         var focusId by remember { mutableStateOf<String?>(null) }
         var reviewAsk by remember { mutableStateOf(false) }
+        var startDayAsk by remember { mutableStateOf(false) }
+        var focusAsk by remember { mutableStateOf<String?>(null) }
         var profileOpen by remember { mutableIntStateOf(-1) }
         // الدوس على إشعار التحديث بيفتح لوحة التحديثات على طول (لوحة 3 في البروفايل)
         LaunchedEffect(openRequest.value) {
             if (openRequest.value == "review") {
                 tab = 0
                 reviewAsk = true
+                openRequest.value = null
+            }
+            if (openRequest.value == "startday") {
+                tab = 0
+                startDayAsk = true
+                openRequest.value = null
+            }
+            if (openRequest.value == "focus") {
+                tab = 0
+                focusAsk = intent?.getStringExtra("task")
                 openRequest.value = null
             }
             if (openRequest.value == Updater.OPEN_UPDATES) {
@@ -259,6 +271,11 @@ class MainActivity : ComponentActivity() {
                 now - (t.dueAt(today) ?: 0L) < 6 * 3_600_000L &&
                 t.id !in quietDue
         }
+        // طلب التركيز من الـ intent: بنستنى المهام تتحمّل بعدين بنفتح المهمة
+        LaunchedEffect(focusAsk, items.size) {
+            val id = focusAsk ?: return@LaunchedEffect
+            if (items.any { it.id == id }) { focusId = id; focusAsk = null }
+        }
         val openTask = detail?.let { id -> items.firstOrNull { it.id == id } }
 
         AppTheme(theme) {
@@ -355,6 +372,8 @@ class MainActivity : ComponentActivity() {
                                     onViewAll = { tab = 1 },
                                     openReview = reviewAsk,
                                     onReviewOpened = { reviewAsk = false },
+                                    openStartDay = startDayAsk,
+                                    onStartDayOpened = { startDayAsk = false },
                                 )
                                 1 -> AllListsTab(items, today, ::refresh, onOpen = { detail = it.id }, onToggle = ::toggle, onDelete = ::delete)
                                 2 -> NotificationsTab(items, today, ::refresh)
