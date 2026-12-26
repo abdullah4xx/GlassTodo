@@ -20,6 +20,9 @@
     <!-- الهوم -->
     <string name="home_hero">Simplify Your Task</string>
     <string name="home_my_task">My Task</string>
+    <string name="start_day">Start my day</string>
+    <string name="start_day_close">Close</string>
+    <string name="start_day_empty">Nothing left for today</string>
     <string name="home_view_all">View all</string>
     <string name="home_done">Done</string>
     <string name="home_show">Show</string>

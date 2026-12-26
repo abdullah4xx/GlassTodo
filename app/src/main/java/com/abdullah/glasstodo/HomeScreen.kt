@@ -90,6 +90,24 @@ fun HomeTab(
         }
     }
 
+    var startDay by remember { mutableStateOf(false) }
+
+    // شاشة ابدأ يومي: بتتفتح فوق الرئيسية، ومش بتغيّر مكانه فيها
+    if (startDay) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { startDay = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            StartMyDayScreen(
+                items = items,
+                today = today,
+                onClose = { startDay = false },
+                onToggle = onToggle,
+                onOpen = { startDay = false; onOpen(it) },
+            )
+        }
+    }
+
     val hour = java.time.LocalTime.now().hour
     // الجملة كلها واحدة في الـ resources: الاسم جوه الجملة، مش حتة جنبها،
     // وعلامة التعجب اتشالت لأن العربي مش محتاجها وبتتلخبط في الـ bidi
@@ -159,6 +177,7 @@ fun HomeTab(
             )
         }
         item { WeekStrip(today, selected) { selected = it } }
+        item { StartDayButton { startDay = true } }
         item {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.home_my_task), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp), color = scheme.onSurface)

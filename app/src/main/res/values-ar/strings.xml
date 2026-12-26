@@ -13,6 +13,9 @@
 
     <string name="home_hero">بسّط مهامك</string>
     <string name="home_my_task">مهامي</string>
+    <string name="start_day">ابدأ يومي</string>
+    <string name="start_day_close">قفل</string>
+    <string name="start_day_empty">مفيش حاجة فاضلة النهاردة</string>
     <string name="home_view_all">الكل</string>
     <string name="home_done">خلصت</string>
     <string name="home_show">اعرض</string>
