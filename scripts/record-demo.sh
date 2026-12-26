@@ -378,14 +378,24 @@ PYTAP
     XY=$(tap_text "$hint" home1.xml 2>/dev/null) && { say "launcher: dismissing hint [$hint] at $XY"; adb shell input tap $XY; sleep 2; dump_ui home1.xml >/dev/null 2>&1 || true; }
   done
 
-  PT=$(empty_point home1.xml)
-  say "launcher: long-press empty point: ${PT:-not found}"
-  if [ -n "${PT:-}" ]; then
+  # بنجرّب أكتر من نقطة لحد ما قائمة التعديل تظهر (فيها كلمة Widgets)
+  GOT_EDIT=0
+  for PT in "540 1500" "540 1250" "880 900" "200 1750" "540 1900"; do
+    say "launcher: long-press at $PT"
     adb shell input swipe $PT $PT 1100
     sleep 2
     dump_ui home-edit.xml >/dev/null 2>&1 || true
-    shot shot-launcher-1-edit.png
-    say "launcher: edit nodes: $(grep -oE 'text="[^"]+"' "$OUT/home-edit.xml" 2>/dev/null | head -14 | tr '\n' ' ')"
+    if grep -qi "widget" "$OUT/home-edit.xml" 2>/dev/null; then
+      GOT_EDIT=1
+      say "launcher: edit menu is up after $PT"
+      break
+    fi
+    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+    sleep 1
+  done
+  shot shot-launcher-1-edit.png
+  say "launcher: edit nodes: $(grep -oE 'text="[^"]+"' "$OUT/home-edit.xml" 2>/dev/null | head -16 | tr '\n' ' ')"
+  if [ "$GOT_EDIT" = "1" ]; then
     XY=$(tap_text "Widgets" home-edit.xml 2>/dev/null || tap_text "الودجات" home-edit.xml 2>/dev/null) && {
       say "launcher: tapping Widgets at $XY"; adb shell input tap $XY; sleep 3
       dump_ui picker1.xml >/dev/null 2>&1 || true
@@ -396,11 +406,6 @@ PYTAP
         dump_ui picker2.xml >/dev/null 2>&1 || true
         shot shot-launcher-3-widgets.png
         say "launcher: widget page nodes: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/picker2.xml" 2>/dev/null | head -24 | tr '\n' ' ')"
-        # كل عناصر الصفحة اللي ممكن تكون معاينات
-        adb shell input swipe 540 1600 540 900 400 >/dev/null 2>&1 || true
-        sleep 1
-        dump_ui picker3.xml >/dev/null 2>&1 || true
-        say "launcher: after scroll: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/picker3.xml" 2>/dev/null | head -24 | tr '\n' ' ')"
       }
     }
   fi
