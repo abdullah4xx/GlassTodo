@@ -1282,6 +1282,16 @@ adb shell input swipe 540 1900 540 700 300 >/dev/null 2>&1 || true
 sleep 2
 shot shot-streak.png
 
+# التقويم: الأحداث اللي جت من الاستيراد جنب المهام، والمهمة المربوطة بحدث
+adb shell am force-stop $PKG >/dev/null 2>&1
+launch >/dev/null 2>&1 || true
+wait_ui || say "WARN: app did not come up for the calendar still"
+sleep 8
+shot shot-calendar-home.png
+adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open task --es task d1 >/dev/null 2>&1 || say "calendar: the task intent did not start"
+sleep 6
+shot shot-calendar-task.png
+
 # ابدأ يومي
 adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open startday >/dev/null 2>&1 || say "start day: the intent did not start"
 sleep 6
