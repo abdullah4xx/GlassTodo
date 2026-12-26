@@ -1337,6 +1337,10 @@ adb shell am force-stop $PKG >/dev/null 2>&1
 launch >/dev/null 2>&1 || true
 wait_ui || say "WARN: app did not come up for the gear stills"
 sleep 4
+# ميزانية البلور بتحفظ قرارها: على المحاكي (GPU برمجي) بتطفي البلور أول مرة.
+# عشان اللقطة تبيّن البلور نفسه، بنمسح القرار قبل الخطوة دي، وبناخد كمان لقطة
+# متأخرة بتوضح شكل الستارة البديلة بعد ما الميزانية تسيب البلور.
+adb shell run-as $PKG rm -f shared_prefs/blur_prefs.xml >/dev/null 2>&1 || true
 # كلفة البلور: بنصفّر عدّاد الإطارات قبل الفتح، وبنقراه بعد القفل
 adb shell dumpsys gfxinfo $PKG reset >/dev/null 2>&1 || true
 tap content-desc "افتح القائمة" || say "gear: the + menu did not open"
@@ -1368,6 +1372,7 @@ sleep 3
 # القفل: دوسة على الستارة، وبعدها لقطة بدل ما العمود يفضل على الشاشة
 adb shell input tap 90 700 >/dev/null 2>&1 || true
 sleep 1
+shot shot-gear-column-late.png
 shot shot-gear-closed.png
 adb shell dumpsys gfxinfo $PKG > "$OUT/gfxinfo-menu.txt" 2>/dev/null || true
 say "menu frames: $(grep -m1 -i 'Total frames' "$OUT/gfxinfo-menu.txt" | tr -s ' ')"
