@@ -315,6 +315,24 @@ say "launcher has the widget's plus: $(grep -c 'text="+"' "$OUT/ui-launcher.xml"
 }
 
 
+# =====================================================================
+# جدول الفهم: بنبعت العبارات للمُستقبِل التشخيصي وبنطبع اللي التطبيق فهمه
+# =====================================================================
+if [ -f scripts/quickadd-only ]; then
+  say "quickadd-only marker present: probing the Arabic parser and stopping"
+  say "quickadd: device date $(adb shell date +%F | tr -d '\r') time $(adb shell date +%H:%M | tr -d '\r')"
+  adb install -r "$APK" >/dev/null 2>&1 || say "quickadd: install failed"
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+  adb logcat -c >/dev/null 2>&1 || true
+  PHRASES="بكرة الساعة ٥ اتصل بأحمد,النهارده ٣ العصر رن على ماما,الجمعة الجاية الساعة ١٠ الصبح اجتماع,بعد بكرة اشتري لبن وعيش,السبت ٧ بالليل عشاء مع العيلة,بعد ٣ ايام جدد البطاقة,الخميس الساعة ٢ الضهر مقابلة الشغل,بكره الصبح أروح الدكتور,الاحد الجاي الساعة ٩ الصبح محاضرة,الليلة الساعة ١٠ مكالمة مع سارة,بعد ساعة أكلم المطعم,بعد نص ساعة رن على المطعم,الساعة ٦ الجيم,كل يوم الساعة ٨ رياضة,كل اتنين اجتماع الفريق,يوم ٢٥ يناير عيد ميلاد ماما,الصبح اشتري فطار,اشتري لبن وعيش,اكتب التقرير,الجمعة ٥ بالليل أدفع الكهربا"
+  adb shell "am broadcast --include-stopped-packages -a com.abdullah.glasstodo.QUICKADD_PROBE -n $PKG/.QuickAddProbeReceiver --esa phrases '$PHRASES'" 2>&1 | tr -d '\r' | tail -2 | while read -r l; do say "quickadd: broadcast: $l"; done
+  sleep 5
+  adb logcat -d -s GT_QUICKADD:I | tr -d '\r' | grep GT_QUICKADD | while read -r l; do say "PARSE $l"; done
+  say "quickadd: done"
+  exit 0
+fi
+
+
 if [ -f scripts/verify-only ]; then
   say "verify-only marker present: running the bug checks and stopping"
   launch || { echo "app did not start in verify-only mode"; exit 1; }
