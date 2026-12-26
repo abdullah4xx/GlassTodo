@@ -239,8 +239,6 @@
   .prio{display:flex;gap:6px}
   .prio button{flex:1;height:34px;border-radius:9px;background:var(--card);border:1px solid var(--line2);font-size:12px;color:var(--t2)}
   .prio button.on{background:var(--tile);color:var(--t1);border-color:transparent}
-  .prio button[data-p="3"].on{background:#5A2A2A;color:#FFB4B4}
-  .prio button[data-p="2"].on{background:#5A4423;color:#FFD79B}
   .subList{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
   .subItem{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:10px;padding:8px 10px;font-size:13px}
   .subItem input[type=checkbox]{width:18px;height:18px;accent-color:#7FC8A9}
@@ -326,9 +324,7 @@
   .tagpick button.on{background:var(--tile);color:var(--t1);border-color:transparent}
   .tagpick .dot{width:9px;height:9px}
   .chip .dot{width:8px;height:8px}
-  .prioTag{display:inline-block;font-size:9px;padding:1px 5px;border-radius:5px;background:#5A2A2A;color:#FFB4B4;margin-inline-start:6px}
-  .prioTag.p2{background:#5A4423;color:#FFD79B}
-  .prioTag.p1{background:#2E4A5A;color:#AFD6EE}
+  .prioTag{display:inline-block;font-size:9px;padding:1px 5px;border-radius:5px;background:var(--tile);color:var(--t2);margin-inline-start:6px}
 
 </style>
 </head>
@@ -552,7 +548,7 @@
     </div>
     <div class="field"><label>الأولوية</label>
       <div class="prio" id="prio">
-        <button type="button" data-p="0">عادية</button><button type="button" data-p="1">منخفضة</button><button type="button" data-p="2">مهمة</button><button type="button" data-p="3">عاجلة</button>
+        <button type="button" data-p="0">في أي وقت</button><button type="button" data-p="1">النهاردة</button><button type="button" data-p="2">بكرة</button>
       </div>
     </div>
     <div class="field"><label>الحالة</label>

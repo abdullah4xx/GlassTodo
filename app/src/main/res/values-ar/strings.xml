@@ -13,6 +13,23 @@
 
     <string name="home_hero">بسّط مهامك</string>
     <string name="home_my_task">مهامي</string>
+    <string name="start_day">ابدأ يومي</string>
+    <string name="focus_title">وضع التركيز</string>
+    <string name="streak_title">السلسلة</string>
+    <string name="review_title">مراجعة الأسبوع</string>
+    <string name="review_open">افتح</string>
+    <string name="review_finished">%d خلصوا</string>
+    <string name="review_finished_none">مفيش حاجة خلصت الأسبوع ده</string>
+    <string name="review_postponed">اتأجلت تلات مرات أو أكتر</string>
+    <string name="review_longest">اللي خد أطول وقت</string>
+    <string name="review_times">%d مرات</string>
+    <string name="review_none">مفيش</string>
+    <string name="streak_days">%d ورا بعض</string>
+    <string name="focus_running">شغال</string>
+    <string name="focus_done">خلصت</string>
+    <string name="focus_close">قفل</string>
+    <string name="start_day_close">قفل</string>
+    <string name="start_day_empty">مفيش حاجة فاضلة النهاردة</string>
     <string name="home_view_all">الكل</string>
     <string name="home_done">خلصت</string>
     <string name="home_show">اعرض</string>
@@ -113,6 +130,10 @@
     <string name="edit_title">تعديل المهمة</string>
     <string name="edit_close">قفل</string>
     <string name="edit_category">التصنيف</string>
+    <string name="edit_priority">الأولوية</string>
+    <string name="priority_today">النهاردة</string>
+    <string name="priority_tomorrow">بكرة</string>
+    <string name="priority_anytime">في أي وقت</string>
     <string name="edit_created">اتعملت %1$s</string>
     <string name="edit_done">خلصت</string>
     <string name="edit_not_done">لسه ما خلصتش</string>

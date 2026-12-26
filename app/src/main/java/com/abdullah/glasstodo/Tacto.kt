@@ -309,6 +309,7 @@ fun TaskCard(
                         if (!t.repeat.isNullOrBlank()) add(Repeat.label(LocalContext.current, t.repeat))
                     }.joinToString("  ·  ")
                     TText(meta, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = scheme.outline, maxLines = 1)
+                    PriorityChip(t.priority)
                     val target = t.dueMillis()
                     if (target != null) {
                         val now = LocalNow.current

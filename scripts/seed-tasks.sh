@@ -34,11 +34,11 @@ AR = {
 T = AR if lang == "ar" else EN
 items = [
  dict(id="d1", text=T["d1"], done=False, updatedAt=now-5000, deleted=False,
-      createdAt=now-5000, dueDate=today, tag="home", emoji="\U0001F6E0", time=soon, durationMin=45, repeat=None),
+      createdAt=now-5000, dueDate=today, tag="home", emoji="\U0001F6E0", time=soon, durationMin=45, repeat=None, priority=1),
  dict(id="d2", text=T["d2"], done=False, updatedAt=now-4000, deleted=False,
       createdAt=now-4000, dueDate=today, tag="home", emoji="\U0001F95B", time=None, durationMin=None, repeat=None),
  dict(id="d3", text=T["d3"], done=False, updatedAt=now-3000, deleted=False,
-      createdAt=now-3000, dueDate=today, tag="home", emoji="\U0001F4E6", time=soon, durationMin=30, repeat=None),
+      createdAt=now-3000, dueDate=today, tag="home", emoji="\U0001F4E6", time=soon, durationMin=30, repeat=None, priority=2),
  dict(id="d4", text=T["d4"], done=False, updatedAt=now-2000, deleted=False,
       createdAt=now-2000, dueDate=today, tag="home", emoji="\U0001F4DA", time=None, durationMin=None, repeat="dow:1,3,5"),
  dict(id="d5", text=T["d5"], done=True, updatedAt=now-1000, deleted=False,
