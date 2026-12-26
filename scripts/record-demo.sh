@@ -316,6 +316,51 @@ say "launcher has the widget's plus: $(grep -c 'text="+"' "$OUT/ui-launcher.xml"
 
 
 # =====================================================================
+# مهمة قديمة متخزنة بأرقام عربية-هندية: هل بتتقرا صح بعد الإصلاح؟
+# =====================================================================
+if [ -f scripts/legacy-time-only ]; then
+  say "legacy-time-only marker present: a task stored with Arabic-Indic digits"
+  adb shell svc power stayon true >/dev/null 2>&1 || true
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  adb install -r "$APK" >/dev/null 2>&1 || say "legacy: install failed"
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+  seed ar
+  # نكتب وقت d1 بأرقام عربية-هندية، زي ما 1.9.15 – 1.9.23 كانوا بيكتبوه
+  python3 - <<'PYLEGACY'
+import html, json, re
+raw = open('/tmp/todo_prefs.xml', encoding='utf-8').read()
+m = re.search(r'(<string name="items">)(.*?)(</string>)', raw, re.S)
+items = json.loads(html.unescape(m.group(2)))
+tr = str.maketrans('0123456789', '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669')
+legacy = ''
+for it in items:
+    if it.get('id') == 'd1' and it.get('time'):
+        legacy = it['time'].translate(tr)
+        it['time'] = legacy
+new = html.escape(json.dumps(items, ensure_ascii=False), quote=True)
+open('/tmp/todo_prefs.xml', 'w', encoding='utf-8').write(raw[:m.start(2)] + new + raw[m.end(2):])
+open('/tmp/legacy_expected.txt', 'w', encoding='utf-8').write(legacy)
+PYLEGACY
+  adb push /tmp/todo_prefs.xml /data/local/tmp/todo_prefs.xml >/dev/null 2>&1
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/todo_prefs.xml shared_prefs/todo_prefs.xml'" >/dev/null 2>&1 \
+    || say "legacy: seeding the Arabic-digit task failed"
+  LEGACY=$(cat /tmp/legacy_expected.txt)
+  say "legacy-time: d1 stored as time=\"$LEGACY\" (device time $(adb shell date +%H:%M | tr -d '\r'))"
+  say "legacy-time: stored json: $(adb shell "run-as $PKG cat shared_prefs/todo_prefs.xml" 2>/dev/null | grep -o "\"time\":\"[^\"]*\"" | head -3 | tr '\n' ' ')"
+  adb logcat -c >/dev/null 2>&1 || true
+  launch >/dev/null 2>&1 || say "legacy: launch failed"
+  wait_ui || say "legacy: app UI did not appear"
+  sleep 6
+  shot shot-legacy-time-list.png
+  say "legacy-time: on screen: $(grep -oE 'text="[^"]+"' "$OUT/shot-legacy-time-list.png.xml" 2>/dev/null | head -14 | tr '\n' ' ')"
+  say "legacy-time: alarms for the app:"
+  adb shell dumpsys alarm 2>/dev/null | tr -d '\r' | grep -i -A2 "glasstodo" | grep -iE "glasstodo|when=|origWhen|window" | head -12 | while read -r l; do say "ALARM $l"; done
+  say "legacy-time: fatal exceptions: $(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION')"
+  say "legacy-time: done"
+  exit 0
+fi
+
+# =====================================================================
 # جدول الفهم + لقطة الكومبوزر بعد الفهم (العبارات الحقيقية اللي بنقيسها)
 # =====================================================================
 if [ -f scripts/quickadd-only ]; then
@@ -413,51 +458,6 @@ PYX
   exit 0
 fi
 
-
-# =====================================================================
-# مهمة قديمة متخزنة بأرقام عربية-هندية: هل بتتقرا صح بعد الإصلاح؟
-# =====================================================================
-if [ -f scripts/legacy-time-only ]; then
-  say "legacy-time-only marker present: a task stored with Arabic-Indic digits"
-  adb shell svc power stayon true >/dev/null 2>&1 || true
-  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
-  adb install -r "$APK" >/dev/null 2>&1 || say "legacy: install failed"
-  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
-  seed ar
-  # نكتب وقت d1 بأرقام عربية-هندية، زي ما 1.9.15 – 1.9.23 كانوا بيكتبوه
-  python3 - <<'PYLEGACY'
-import html, json, re
-raw = open('/tmp/todo_prefs.xml', encoding='utf-8').read()
-m = re.search(r'(<string name="items">)(.*?)(</string>)', raw, re.S)
-items = json.loads(html.unescape(m.group(2)))
-tr = str.maketrans('0123456789', '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669')
-legacy = ''
-for it in items:
-    if it.get('id') == 'd1' and it.get('time'):
-        legacy = it['time'].translate(tr)
-        it['time'] = legacy
-new = html.escape(json.dumps(items, ensure_ascii=False), quote=True)
-open('/tmp/todo_prefs.xml', 'w', encoding='utf-8').write(raw[:m.start(2)] + new + raw[m.end(2):])
-open('/tmp/legacy_expected.txt', 'w', encoding='utf-8').write(legacy)
-PYLEGACY
-  adb push /tmp/todo_prefs.xml /data/local/tmp/todo_prefs.xml >/dev/null 2>&1
-  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/todo_prefs.xml shared_prefs/todo_prefs.xml'" >/dev/null 2>&1 \
-    || say "legacy: seeding the Arabic-digit task failed"
-  LEGACY=$(cat /tmp/legacy_expected.txt)
-  say "legacy-time: d1 stored as time=\"$LEGACY\" (device time $(adb shell date +%H:%M | tr -d '\r'))"
-  say "legacy-time: stored json: $(adb shell "run-as $PKG cat shared_prefs/todo_prefs.xml" 2>/dev/null | grep -o "\"time\":\"[^\"]*\"" | head -3 | tr '\n' ' ')"
-  adb logcat -c >/dev/null 2>&1 || true
-  launch >/dev/null 2>&1 || say "legacy: launch failed"
-  wait_ui || say "legacy: app UI did not appear"
-  sleep 6
-  shot shot-legacy-time-list.png
-  say "legacy-time: on screen: $(grep -oE 'text="[^"]+"' "$OUT/shot-legacy-time-list.png.xml" 2>/dev/null | head -14 | tr '\n' ' ')"
-  say "legacy-time: alarms for the app:"
-  adb shell dumpsys alarm 2>/dev/null | tr -d '\r' | grep -i -A2 "glasstodo" | grep -iE "glasstodo|when=|origWhen|window" | head -12 | while read -r l; do say "ALARM $l"; done
-  say "legacy-time: fatal exceptions: $(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION')"
-  say "legacy-time: done"
-  exit 0
-fi
 
 if [ -f scripts/verify-only ]; then
   say "verify-only marker present: running the bug checks and stopping"
