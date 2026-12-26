@@ -407,9 +407,9 @@ PYTAP
         adb shell input text "Tend"; sleep 2
         dump_ui picker1b.xml >/dev/null 2>&1 || true
         say "launcher: search results: $(grep -oE 'text="[^"]+"' "$OUT/picker1b.xml" 2>/dev/null | head -12 | tr '\n' ' ')"
-        picker1.xml=picker1b.xml
+        PICKER_FILE=picker1b.xml
       }
-      XY=$(tap_text "Tend" picker1.xml 2>/dev/null) && {
+      XY=$(tap_text "Tend" "${PICKER_FILE:-picker1.xml}" 2>/dev/null) && {
         say "launcher: tapping the app section at $XY"; adb shell input tap $XY; sleep 3
         dump_ui picker2.xml >/dev/null 2>&1 || true
         shot shot-launcher-3-widgets.png
@@ -437,7 +437,7 @@ PYPV
         say "launcher: preview centres ${PX1:-none} ${PY1:-none} / ${PX2:-none} ${PY2:-none}"
         if [ -n "${PX1:-}" ]; then
           say "launcher: dragging the widget onto the home screen"
-          adb shell input draganddrop $PX2 $PY2 540 1200 1800 2>/dev/null || adb shell input swipe $PX2 $PY2 540 1200 1800
+          adb shell input draganddrop $PX2 $PY2 540 600 1800 2>/dev/null || adb shell input swipe $PX2 $PY2 540 600 1800
           sleep 3
           adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
           sleep 3
@@ -445,6 +445,13 @@ PYPV
           shot shot-launcher-4-placed.png
           say "launcher: home after drop: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/placed1.xml" 2>/dev/null | head -16 | tr '\n' ' ')"
           say "launcher: glasstodo widget lines in dumpsys: $(adb shell dumpsys appwidget 2>/dev/null | tr -d '\r' | grep -c 'com.abdullah.glasstodo')"
+          # بعد ما الودجت يستقر: ضغطة طويلة عليه عشان إطار التحجيم يظهر (بندور على المقابض)
+          adb shell input swipe 540 600 540 600 1200
+          sleep 2
+          dump_ui resize1.xml >/dev/null 2>&1 || true
+          shot shot-launcher-5-resize.png
+          say "launcher: resize nodes: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/resize1.xml" 2>/dev/null | head -20 | tr '\n' ' ')"
+          adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
         fi
       }
     }
