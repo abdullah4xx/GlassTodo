@@ -90,7 +90,7 @@ fun InlineAddField(
         val p = QuickAdd.parse(text)
         understood = p.understood
         parsedTitle = p.title
-        val t = p.time?.let { "%02d:%02d".format(it.hour, it.minute) }
+        val t = p.time?.let { "%02d:%02d".format(java.util.Locale.US, it.hour, it.minute) }
         parsedDate = p.date
         parsedTime = t
         parsedRepeat = p.repeat
@@ -157,7 +157,7 @@ fun InlineAddField(
         var finalSchedule = schedule
         if (parsing && understood.isNotEmpty()) {
             val fresh = QuickAdd.parse(text)
-            val freshTime = fresh.time?.let { "%02d:%02d".format(it.hour, it.minute) }
+            val freshTime = fresh.time?.let { "%02d:%02d".format(java.util.Locale.US, it.hour, it.minute) }
             finalSchedule = schedule.copy(
                 date = if (parsedDate != null && schedule.date == parsedDate && fresh.date != null) fresh.date!! else schedule.date,
                 time = if (parsedTime != null && schedule.time == parsedTime && freshTime != null) freshTime else schedule.time,

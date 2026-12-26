@@ -283,7 +283,7 @@ fun TimeDialog(initial: String?, onDismiss: () -> Unit, onSet: (String) -> Unit)
         title = { Text(stringResource(R.string.sched_time)) },
         text = { TimePicker(st) },
         confirmButton = {
-            TextButton(onClick = { onSet("%02d:%02d".format(st.hour, st.minute)); onDismiss() }) { Text(stringResource(R.string.common_ok)) }
+            TextButton(onClick = { onSet("%02d:%02d".format(java.util.Locale.US, st.hour, st.minute)); onDismiss() }) { Text(stringResource(R.string.common_ok)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
