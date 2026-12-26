@@ -32,6 +32,8 @@ object TodoStore {
                 repeat = if (o.isNull("repeat")) null else o.optString("repeat").ifBlank { null },
                 priority = o.optInt("priority", 0),
                 doneOn = o.optString("doneOn", ""),
+                doneAt = o.optLong("doneAt", 0L),
+                postponed = o.optInt("postponed", 0),
             )
         }
     }
@@ -52,6 +54,8 @@ object TodoStore {
                     .put("repeat", it.repeat ?: JSONObject.NULL)
                     .put("priority", it.priority)
                     .put("doneOn", it.doneOn)
+                    .put("doneAt", it.doneAt)
+                    .put("postponed", it.postponed)
             )
         }
         c.getSharedPreferences(PREFS, 0).edit().putString("items", a.toString()).apply()
@@ -73,7 +77,7 @@ object TodoStore {
                 o == null -> t.copy(updatedAt = now, createdAt = if (t.createdAt == 0L) now else t.createdAt, deleted = false)
                 o.deleted || o.text != t.text || o.done != t.done ||
                     o.dueDate != t.dueDate || o.tag != t.tag || o.emoji != t.emoji || o.time != t.time ||
-                    o.durationMin != t.durationMin || o.repeat != t.repeat || o.priority != t.priority || o.doneOn != t.doneOn ||
+                    o.durationMin != t.durationMin || o.repeat != t.repeat || o.priority != t.priority || o.doneOn != t.doneOn || o.doneAt != t.doneAt || o.postponed != t.postponed ||
                     o.allDay != t.allDay || o.endDate != t.endDate ->
                     t.copy(updatedAt = now, createdAt = o.createdAt, deleted = false)
                 else -> o

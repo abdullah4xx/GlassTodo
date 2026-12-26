@@ -1233,6 +1233,12 @@ sleep 5
 shot shot-focus.png
 tap content-desc "قفل" || tap content-desc "Close" || adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
+# مراجعة الأسبوع: زرارها بيظهر يوم الجمعة بس، فبنطلبها من التطبيق نفسه بالـ intent
+adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open review >/dev/null 2>&1 || say "review: intent did not start"
+sleep 6
+shot shot-weekly-review.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
 
 place_widget
 

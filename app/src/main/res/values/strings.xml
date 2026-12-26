@@ -23,6 +23,14 @@
     <string name="start_day">Start my day</string>
     <string name="focus_title">Focus mode</string>
     <string name="streak_title">Streak</string>
+    <string name="review_title">Weekly review</string>
+    <string name="review_open">Open</string>
+    <string name="review_finished">%d finished</string>
+    <string name="review_finished_none">Nothing finished this week</string>
+    <string name="review_postponed">Postponed three times or more</string>
+    <string name="review_longest">The longest</string>
+    <string name="review_times">%d times</string>
+    <string name="review_none">Nothing</string>
     <string name="streak_days">%d in a row</string>
     <string name="focus_running">Running</string>
     <string name="focus_done">Done</string>

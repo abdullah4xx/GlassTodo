@@ -403,6 +403,8 @@ object TodoRepository {
                 .put("endDate", t.endDate ?: JSONObject.NULL)
                 .put("priority", t.priority)
                 .put("doneOn", t.doneOn)
+                .put("doneAt", t.doneAt)
+                .put("postponed", t.postponed)
             // فشل طلب واحد مش بيوقف باقي الدفعة، والباقي بيتحفظ ويتبعت في المرة الجاية
             val ok = runCatching { request(base, tk, "POST", "/todos", body.toString()) }.isSuccess
             if (ok) {
@@ -452,6 +454,8 @@ object TodoRepository {
                     repeat = if (o.isNull("repeat")) null else o.optString("repeat").ifBlank { null },
                     priority = o.optInt("priority", 0),
                     doneOn = o.optString("doneOn", ""),
+                    doneAt = o.optLong("doneAt", 0L),
+                    postponed = o.optInt("postponed", 0),
                 )
             )
         }
@@ -466,6 +470,8 @@ object TodoRepository {
         endDate = r.endDate ?: l.endDate,
         priority = if (r.priority != 0) r.priority else l.priority,
         doneOn = if (r.doneOn.isNotBlank()) r.doneOn else l.doneOn,
+        doneAt = if (r.doneAt > 0L) r.doneAt else l.doneAt,
+        postponed = if (r.postponed > 0) r.postponed else l.postponed,
     )
 
 

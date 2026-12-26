@@ -126,9 +126,15 @@ class MainActivity : ComponentActivity() {
         }
         var detail by remember { mutableStateOf<String?>(null) }
         var focusId by remember { mutableStateOf<String?>(null) }
+        var reviewAsk by remember { mutableStateOf(false) }
         var profileOpen by remember { mutableIntStateOf(-1) }
         // الدوس على إشعار التحديث بيفتح لوحة التحديثات على طول (لوحة 3 في البروفايل)
         LaunchedEffect(openRequest.value) {
+            if (openRequest.value == "review") {
+                tab = 0
+                reviewAsk = true
+                openRequest.value = null
+            }
             if (openRequest.value == Updater.OPEN_UPDATES) {
                 tab = 3
                 profileOpen = 3
@@ -171,7 +177,7 @@ class MainActivity : ComponentActivity() {
 
         fun toggle(t: Todo) {
             if (t.done) Haptics.tick(view) else Haptics.confirm(view)
-            commit(items.map { if (it.id == t.id) it.copy(done = !it.done, doneOn = Streak.afterToggle(it, today)) else it })
+            commit(items.map { if (it.id == t.id) it.copy(done = !it.done, doneAt = if (it.done) 0L else System.currentTimeMillis(), doneOn = Streak.afterToggle(it, today)) else it })
         }
         fun delete(t: Todo) {
             Haptics.reject(view)
@@ -188,6 +194,14 @@ class MainActivity : ComponentActivity() {
                 if (r == SnackbarResult.ActionPerformed) commit(before)
             }
         }
+        // التاريخ اتحرك لقدام = تأجيل: بنعدّه، لأن مراجعة الأسبوع بتسأل عن اللي اتأجل
+        fun bumped(before: Todo, after: Todo): Todo {
+            val was = before.dueDate
+            val now = after.dueDate
+            val later = was != null && now != null && now > was
+            return if (later) after.copy(postponed = before.postponed + 1) else after
+        }
+
         fun refresh(done: () -> Unit) = TodoRepository.sync(ctx.applicationContext) {
             items = TodoStore.load(ctx); done()
         }
@@ -339,6 +353,8 @@ class MainActivity : ComponentActivity() {
                                     onDelete = ::delete,
                                     onOpen = { detail = it.id },
                                     onViewAll = { tab = 1 },
+                                    openReview = reviewAsk,
+                                    onReviewOpened = { reviewAsk = false },
                                 )
                                 1 -> AllListsTab(items, today, ::refresh, onOpen = { detail = it.id }, onToggle = ::toggle, onDelete = ::delete)
                                 2 -> NotificationsTab(items, today, ::refresh)
@@ -372,7 +388,7 @@ class MainActivity : ComponentActivity() {
                                 TaskEditPanel(
                                     t,
                                     onDismiss = { detail = null },
-                                    onSave = { edited -> commit(items.map { if (it.id == edited.id) edited else it }) },
+                                    onSave = { edited -> commit(items.map { if (it.id == edited.id) bumped(it, edited) else it }) },
                                     onToggle = { toggle(t) },
                                     onDelete = { delete(t); detail = null },
                                     onFocus = { detail = null; focusId = t.id },
@@ -486,7 +502,7 @@ class MainActivity : ComponentActivity() {
                     TaskEditSheet(
                         t,
                         onDismiss = { detail = null },
-                        onSave = { edited -> commit(items.map { if (it.id == edited.id) edited else it }) },
+                        onSave = { edited -> commit(items.map { if (it.id == edited.id) bumped(it, edited) else it }) },
                         onToggle = { toggle(t) },
                         onDelete = { delete(t); detail = null },
                         onFocus = { detail = null; focusId = t.id },

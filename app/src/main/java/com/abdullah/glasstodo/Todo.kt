@@ -33,6 +33,8 @@ data class Todo(
     val repeat: String? = null,  // شكل التكرار
     val priority: Int = 0,       // 0 في أي وقت، 1 النهاردة، 2 بكرة
     val doneOn: String = "",    // أيام اتعملت فيها المهمة المتكررة
+    val doneAt: Long = 0L,       // آخر مرة اتعلّمت خلصت (epoch millis)
+    val postponed: Int = 0,      // كام مرة تاريخها اتحرك لقدام
 )
 
 /* ---------- التكرار ---------- */

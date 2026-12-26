@@ -67,6 +67,8 @@ fun HomeTab(
     onDelete: (Todo) -> Unit,
     onOpen: (Todo) -> Unit,
     onViewAll: () -> Unit,
+    openReview: Boolean = false,
+    onReviewOpened: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     var selected by remember(today) { mutableStateOf(today) }
@@ -91,6 +93,18 @@ fun HomeTab(
     }
 
     var startDay by remember { mutableStateOf(false) }
+    var review by remember { mutableStateOf(false) }
+    LaunchedEffect(openReview) { if (openReview) { review = true; onReviewOpened() } }
+
+    // مراجعة الأسبوع: يوم الجمعة بس، وبتتفتح فوق الرئيسية
+    if (review) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { review = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            WeeklyReviewScreen(items = items, today = today, onClose = { review = false })
+        }
+    }
 
     // شاشة ابدأ يومي: بتتفتح فوق الرئيسية، ومش بتغيّر مكانه فيها
     if (startDay) {
@@ -178,6 +192,7 @@ fun HomeTab(
         }
         item { WeekStrip(today, selected) { selected = it } }
         item { StartDayButton { startDay = true } }
+        if (today.dayOfWeek == java.time.DayOfWeek.FRIDAY) item { WeeklyReviewButton { review = true } }
         item {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.home_my_task), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp), color = scheme.onSurface)
