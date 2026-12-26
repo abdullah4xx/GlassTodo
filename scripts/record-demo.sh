@@ -1388,6 +1388,9 @@ sleep 2
 adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open focus --es task d1 >/dev/null 2>&1 || say "focus: the intent did not start"
 sleep 7
 shot shot-focus.png
+# إطار تاني بعد شوية: الرقم اتغير، والمطلوب يبان إن العمود مش بيتزحزح
+sleep 5
+shot shot-focus-2.png
 
 # مراجعة الأسبوع: زرارها يوم الجمعة بس، فبنطلبها من التطبيق نفسه
 adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open review >/dev/null 2>&1 || say "review: the intent did not start"
