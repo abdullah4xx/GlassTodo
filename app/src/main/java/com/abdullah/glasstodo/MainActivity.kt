@@ -11,6 +11,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -26,6 +30,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -330,9 +335,12 @@ class MainActivity : ComponentActivity() {
                 })
                 return@AppTheme
             }
+            // حالة البلور: المحتوى بيسجّل نفسه كمصدر، والقائمة بتسحب منه وتبلّيه
+            val hazeState = remember { HazeState() }
+            val menuBlurStyle = remember { HazeStyle(blurRadius = 24.dp, noiseFactor = 0f) }
             CompositionLocalProvider(LocalNow provides rememberNow(), LocalContentReady provides (ready || !splash)) {
             // الريل بره الـ Scaffold: على الواسع بيمسك الشمال، وعلى الموبايل مفيش ريل خالص
-            Row(Modifier.fillMaxSize().background(backgroundBrushFor(theme, scheme))) {
+            Row(Modifier.fillMaxSize().hazeSource(hazeState).background(backgroundBrushFor(theme, scheme))) {
             if (wide) Box(Modifier.statusBarsPadding()) {
                 TactoNavRail(
                     tab,
@@ -452,6 +460,22 @@ class MainActivity : ComponentActivity() {
             }
             }
 
+            // البلور خلف القائمة: بيتاخد من المحتوى الحقيقي اللي وراها، وبيطلع ويختفي
+            // مع القائمة نفسها. الدوسة عليه بتقفل القائمة زي الستارة القديمة بالظبط.
+            val menuBlur by animateFloatAsState(
+                if (fanOpen || gearOpen) 1f else 0f,
+                tween(if (fanOpen || gearOpen) 180 else 220),
+                label = "menuBlur",
+            )
+            if (menuBlur > 0.01f) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .graphicsLayer { alpha = menuBlur }
+                        .hazeEffect(state = hazeState, style = menuBlurStyle)
+                        .tapScale { fanOpen = false; gearOpen = false },
+                )
+            }
+
             // على الموبايل: القائمة الدائرية في نص الشاشة تحت
             // مرجع JellyFab: الزرار في الركن اليمين تحت الفعلي (مش End، اللي بيتقلب في العربي)
             LaunchedEffect(gearOpen) {
@@ -463,19 +487,6 @@ class MainActivity : ComponentActivity() {
             }
 
             if (!wide) Box(Modifier.fillMaxSize(), contentAlignment = BottomRightFixed) {
-              // الستارة لوحدها: بتغطي الشاشة كلها وتقفل القائمة لما تتضغط.
-              // بتطلع وبتختفي بحركة، عشان القفل يبان قفل مش قطع.
-              val scrim by animateFloatAsState(
-                  if (fanOpen || gearOpen) 0.55f else 0f,
-                  tween(if (fanOpen || gearOpen) 120 else 200),
-                  label = "scrim",
-              )
-              if (scrim > 0.01f) {
-                Box(
-                    Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = scrim))
-                        .tapScale { fanOpen = false; gearOpen = false },
-                )
-              }
               // عمود الإعدادات فوق الزرار مش حواليه: الزرار بيفضل في ركنه بالظبط،
               // والعمود بيقف فوقه بمسافة تسيبه ظاهر، فمفيش عنصر بيتغطى بالزرار.
               Box(Modifier.absolutePadding(right = 24.dp, bottom = 24.dp + 64.dp + 12.dp)) {

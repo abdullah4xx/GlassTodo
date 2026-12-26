@@ -1332,6 +1332,8 @@ adb shell am force-stop $PKG >/dev/null 2>&1
 launch >/dev/null 2>&1 || true
 wait_ui || say "WARN: app did not come up for the gear stills"
 sleep 4
+# كلفة البلور: بنصفّر عدّاد الإطارات قبل الفتح، وبنقراه بعد القفل
+adb shell dumpsys gfxinfo $PKG reset >/dev/null 2>&1 || true
 tap content-desc "افتح القائمة" || say "gear: the + menu did not open"
 sleep 2
 shot shot-fab-open.png
@@ -1342,6 +1344,10 @@ shot shot-gear-column.png
 adb shell input tap 90 700 >/dev/null 2>&1 || true
 sleep 1
 shot shot-gear-closed.png
+adb shell dumpsys gfxinfo $PKG > "$OUT/gfxinfo-menu.txt" 2>/dev/null || true
+say "menu frames: $(grep -m1 -i 'Total frames' "$OUT/gfxinfo-menu.txt" | tr -s ' ')"
+say "menu janky: $(grep -m1 -i 'Janky frames' "$OUT/gfxinfo-menu.txt" | tr -s ' ')"
+say "menu p90: $(grep -m1 -i '90th percentile' "$OUT/gfxinfo-menu.txt" | tr -s ' ')"
 sleep 2
 record_gear_clip
 adb shell input keyevent 4 >/dev/null 2>&1 || true

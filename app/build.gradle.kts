@@ -51,5 +51,7 @@ dependencies {
     implementation(libs.androidx.compose.material3.window.size)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.work.runtime.ktx)
+    // بلور حقيقي للمحتوى اللي ورا القائمة، من مكتبة haze
+    implementation("dev.chrisbanes.haze:haze:1.7.3")
     testImplementation(libs.junit)
 }
