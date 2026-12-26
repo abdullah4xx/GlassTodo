@@ -308,26 +308,26 @@ class MainActivity : ComponentActivity() {
                                 .tapScale { gearOpen = false },
                         )
                     }
-                    Box(
-                        // TopEnd في العربي = شمال الشاشة فعليًا، وTopStart في الإنجليزي = شمال برضه.
-                        // كده الإزاحة تحت بتتحسب من الركن الشمال مهما كانت اللغة.
-                        Modifier.align(
-                            if (androidx.compose.ui.platform.LocalLayoutDirection.current ==
-                                androidx.compose.ui.unit.LayoutDirection.Rtl
-                            ) Alignment.TopEnd else Alignment.TopStart,
-                        ).offset {
-                            // صندوق العنقود أكبر من الترس، فبنزقه عشان مركزه يقع على مركز الترس
-                            val half = SettingsFanBox.roundToPx() / 2
-                            val gearHalf = 24.dp.roundToPx()
-                            IntOffset(gearPos.x + gearHalf - half, gearPos.y + gearHalf - half)
-                        },
-                    ) {
+                    // العنقود بيتحط بإحداثيات فعلية من شمال الشاشة. أي align بيعتمد على
+                    // اتجاه اللغة (TopStart = يمين في العربي)، فبنحسب الأساس بنفسنا.
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val dens = androidx.compose.ui.platform.LocalDensity.current
+                        val fanPx = with(dens) { SettingsFanBox.roundToPx() }
+                        val half = fanPx / 2
+                        val gearHalf = with(dens) { 24.dp.roundToPx() }
+                        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
+                            androidx.compose.ui.unit.LayoutDirection.Rtl
+                        val baseX = if (rtl) constraints.maxWidth - fanPx else 0
+                        val tx = gearPos.x + gearHalf - half - baseX
+                        val ty = gearPos.y + gearHalf - half
+                        Box(Modifier.align(Alignment.TopStart).offset { IntOffset(tx, ty) }) {
                         SettingsFan(
                             open = gearOpen,
                             onToggle = { gearOpen = it },
                             onPanel = { p -> tab = 3; profileOpen = p; gearOpen = false },
                             triggerVisible = false,
                         )
+                        }
                     }
                     Row(Modifier.fillMaxSize()) {
                         // ---- pane 1: the list ----
