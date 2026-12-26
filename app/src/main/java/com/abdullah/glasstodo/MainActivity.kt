@@ -337,7 +337,18 @@ class MainActivity : ComponentActivity() {
             }
             // حالة البلور: المحتوى بيسجّل نفسه كمصدر، والقائمة بتسحب منه وتبلّيه
             val hazeState = remember { HazeState() }
-            val menuBlurStyle = remember { HazeStyle(tints = emptyList(), blurRadius = 24.dp, noiseFactor = 0f) }
+            // لو الجهاز مش قادر على البلور، بنشيله ونسيب الستارة العادية
+            var blurOff by remember { mutableStateOf(BlurBudget.isOff(ctx)) }
+            LaunchedEffect(blurOff) { hazeState.blurEnabled = !blurOff }
+            LaunchedEffect(fanOpen, gearOpen) {
+                if (!(fanOpen || gearOpen) || blurOff) return@LaunchedEffect
+                val stop = BlurBudget.watch { blurOff = true; BlurBudget.turnOff(ctx) }
+                delay(1_600)   // ٣٠ إطار كفاية للحكم
+                stop()
+            }
+            // ٢٤dp كانت بتخلّي اللي ورا القائمة كتلة رمادية؛ ١٤dp بتسيب الصفحة
+            // معروفة وهي مش واضحة، وده اللي البلور المفروض يعمله
+            val menuBlurStyle = remember { HazeStyle(tints = emptyList(), blurRadius = 14.dp, noiseFactor = 0f) }
             CompositionLocalProvider(LocalNow provides rememberNow(), LocalContentReady provides (ready || !splash)) {
             // الريل بره الـ Scaffold: على الواسع بيمسك الشمال، وعلى الموبايل مفيش ريل خالص
             Row(Modifier.fillMaxSize().hazeSource(hazeState).background(backgroundBrushFor(theme, scheme))) {
@@ -471,7 +482,10 @@ class MainActivity : ComponentActivity() {
                 Box(
                     Modifier.fillMaxSize()
                         .graphicsLayer { alpha = menuBlur }
-                        .hazeEffect(state = hazeState, style = menuBlurStyle)
+                        .then(
+                            if (blurOff) Modifier.background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
+                            else Modifier.hazeEffect(state = hazeState, style = menuBlurStyle)
+                        )
                         .tapScale { fanOpen = false; gearOpen = false },
                 )
             }
