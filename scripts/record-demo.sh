@@ -500,69 +500,48 @@ PYPV2
           # بعد ما الودجت يستقر: بنجيب حدوده من الشجرة، ضغطة طويلة عليه، وبعدها مقبض التحجيم
           DUMPFILE=placed1.xml
           grep -q "Task grid" "$OUT/placed2.xml" 2>/dev/null && DUMPFILE=placed2.xml
-          BOX=$(UIX="$OUT/$DUMPFILE" python3 - <<'PYBOX'
+          widget_box() { # $1 = ملف الشجرة -> "x1 y1 x2 y2"
+            UIX="$OUT/$1" python3 - <<'PYBOX'
 import os, re, xml.etree.ElementTree as ET
 root = ET.parse(os.environ["UIX"]).getroot()
-best = None
 for n in root.iter("node"):
     if "Task grid" in (n.get("content-desc") or ""):
         m = re.findall(r"-?\d+", n.get("bounds") or "")
         if len(m) == 4:
-            best = tuple(map(int, m)); break
-if best:
-    x1, y1, x2, y2 = best
-    print(x1, y1, x2, y2, (x1 + x2) // 2, (y1 + y2) // 2)
+            print(*map(int, m)); break
 PYBOX
-)
+          }
+          BOX=$(widget_box "$DUMPFILE")
           say "launcher: widget box ${BOX:-not found} (from $DUMPFILE)"
           if [ -n "${BOX:-}" ]; then
             set -- $BOX
-            WX1=$1; WY1=$2; WX2=$3; WY2=$4; WCX=$5; WCY=$6
+            WCX=$(( ($1 + $3) / 2 )); WCY=$(( ($2 + $4) / 2 ))
             adb shell input swipe $WCX $WCY $WCX $WCY 1200
             sleep 2
             dump_ui resize1.xml >/dev/null 2>&1 || true
             shot shot-launcher-5-resize.png
-            say "launcher: resize nodes: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/resize1.xml" 2>/dev/null | head -20 | tr '\n' ' ')"
-            # أكبر مقاس: نسحب مقبض الركن اليمين تحت لبره
-            adb shell input swipe $((WX2 - 8)) $((WY2 - 8)) $((WX2 + 260)) $((WY2 + 140)) 1500
-            sleep 3
+            # أكبر مقاس: نسحب مقبض الركن اليمين تحت لبره، وبعدها نخرج من إطار التحجيم
+            adb shell input swipe $(( $3 - 10 )) $(( $4 - 10 )) $(( $3 + 220 )) $(( $4 + 120 )) 1500
+            sleep 2
+            adb shell input tap 540 2050 >/dev/null 2>&1 || true
+            sleep 2
             dump_ui big.xml >/dev/null 2>&1 || true
             shot shot-launcher-6-big.png
-            say "launcher: after grow: $(UIX="$OUT/big.xml" python3 - <<'PYBIG'
-import os, re, xml.etree.ElementTree as ET
-root = ET.parse(os.environ["UIX"]).getroot()
-for n in root.iter("node"):
-    if "Task grid" in (n.get("content-desc") or ""):
-        print(n.get("bounds")); break
-PYBIG
-)"
-            # أصغر مقاس: نجيب حدوده الجديدة ونضغط المقبض لجوه
-            BOX2=$(UIX="$OUT/big.xml" python3 - <<'PYBOX2'
-import os, re, xml.etree.ElementTree as ET
-root = ET.parse(os.environ["UIX"]).getroot()
-for n in root.iter("node"):
-    if "Task grid" in (n.get("content-desc") or ""):
-        m = re.findall(r"-?\d+", n.get("bounds") or "")
-        if len(m) == 4:
-            x1, y1, x2, y2 = map(int, m)
-            print(x1, y1, x2, y2); break
-PYBOX2
-)
-            say "launcher: big box ${BOX2:-not found}"
-            if [ -n "${BOX2:-}" ]; then
-              set -- $BOX2
-              adb shell input swipe $(( $3 - 8 )) $(( $4 - 8 )) $(( $1 + 60 )) $(( $2 + 40 )) 1500
-              sleep 3
+            say "launcher: box after grow: $(widget_box big.xml)"
+            # أصغر مقاس: ضغطة طويلة تاني وبعدها المقبض لجوه
+            BOXB=$(widget_box big.xml)
+            if [ -n "${BOXB:-}" ]; then
+              set -- $BOXB
+              BCX=$(( ($1 + $3) / 2 )); BCY=$(( ($2 + $4) / 2 ))
+              adb shell input swipe $BCX $BCY $BCX $BCY 1200
+              sleep 2
+              adb shell input swipe $(( $3 - 10 )) $(( $4 - 10 )) $(( $1 + 90 )) $(( $2 + 70 )) 1500
+              sleep 2
+              adb shell input tap 540 2050 >/dev/null 2>&1 || true
+              sleep 2
               dump_ui small.xml >/dev/null 2>&1 || true
               shot shot-launcher-7-small.png
-              say "launcher: after shrink: $(UIX="$OUT/small.xml" python3 - <<'PYSMALL'
-import os, re, xml.etree.ElementTree as ET
-root = ET.parse(os.environ["UIX"]).getroot()
-for n in root.iter("node"):
-    if "Task grid" in (n.get("content-desc") or ""):
-        print(n.get("bounds")); break
-PYSMALL
-)"
+              say "launcher: box after shrink: $(widget_box small.xml)"
             fi
           fi
           adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true

@@ -81,8 +81,9 @@ class CardWidgetProvider : AppWidgetProvider() {
             val gridW = cols * cell + (cols - 1) * gap
             val gridH = rows * cell + (rows - 1) * gap
             val left0 = (wPx - gridW) / 2f
-            val top0 = pad
-            val cardH = (top0 * 2 + gridH).toInt().coerceAtLeast(1)
+            // البطاقة بتملا صندوق الودجت بالكامل، والشبكة بتتقفل في نصه رأسياً
+            val top0 = ((hPx - gridH) / 2f).coerceAtLeast(pad)
+            val cardH = hPx
             val radius = wPx * RADIUS_RATIO
 
             val bmp = Bitmap.createBitmap(wPx, cardH, Bitmap.Config.ARGB_8888)
