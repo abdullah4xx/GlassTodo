@@ -103,9 +103,9 @@
     <!-- إضافة/تعديل مهمة -->
     <string name="composer_name">Task Name</string>
     <string name="composer_placeholder">What needs doing?</string>
-    <string name="card_widget_name">Habit card</string>
+    <string name="card_widget_name">Task grid</string>
     <string name="card_check_in">Check-In</string>
-    <string name="card_widget_description">One habit card, its heatmap and its check-in</string>
+    <string name="card_widget_description">A grid of dots, one per task. Display only.</string>
     <string name="composer_understood">Got it</string>
     <string name="composer_understood_undo">Undo</string>
     <string name="composer_category">Choose The Category</string>
