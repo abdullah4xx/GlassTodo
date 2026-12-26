@@ -1,0 +1,6 @@
+stills=37
+video_bytes=833889
+seeded_cards_visible=0
+0
+device_time=17:55
+feature_stills=6
