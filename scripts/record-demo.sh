@@ -342,6 +342,7 @@ if [ -f scripts/quickadd-only ]; then
   }
   quickadd_shot "الليلة الساعة ١٠ مكالمة مع سارة" shot-quickadd-tonight.png
   quickadd_shot "كل اتنين الساعة ١٠ الصبح اجتماع الفريق" shot-quickadd-weekly.png
+  quickadd_shot "كل جمعة الساعة ٧ بالليل" shot-quickadd-notitle.png
   say "quickadd: done"
   exit 0
 fi

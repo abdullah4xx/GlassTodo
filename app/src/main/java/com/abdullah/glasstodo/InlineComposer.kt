@@ -135,10 +135,19 @@ fun InlineAddField(
         }
     }
 
+    /**
+     * العنوان اللي هيتسجّل. لو كل الكلام اتفهم (تاريخ ووقت من غير أي كلمة مهمة)
+     * العنوان بيبقى فاضي، والزرار بيتقفل: مش بنخترع عنوان من النص الخام.
+     */
+    fun titleToAdd(): String = when {
+        parsing && parsedTitle.isNotBlank() -> parsedTitle
+        parsing && understood.isNotEmpty() -> ""
+        else -> text.trim()
+    }
+
     fun submit() {
-        if (text.isBlank()) return
-        // العنوان بيتبعت من غير الكلمات اللي فهمناها، والنص في الخانة بيفضل زي ما هو
-        val title = if (parsing && parsedTitle.isNotBlank()) parsedTitle else text.trim()
+        val title = titleToAdd()
+        if (title.isBlank()) return
         onCreate(title, "", tag, schedule)
         text = ""
         keyboard?.hide()
@@ -181,15 +190,16 @@ fun InlineAddField(
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                 )
 
+                val canAdd = titleToAdd().isNotBlank()
                 Box(
                     Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
-                        .background(if (text.isBlank()) scheme.surfaceContainerHigh else scheme.secondaryContainer)
+                        .background(if (!canAdd) scheme.surfaceContainerHigh else scheme.secondaryContainer)
                         .tapScale { submit() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.AutoMirrored.Outlined.Send, stringResource(R.string.composer_add_task), Modifier.size(20.dp),
-                        tint = if (text.isBlank()) scheme.onSurfaceVariant.copy(alpha = 0.4f) else scheme.onSecondaryContainer,
+                        tint = if (!canAdd) scheme.onSurfaceVariant.copy(alpha = 0.4f) else scheme.onSecondaryContainer,
                     )
                 }
             }
