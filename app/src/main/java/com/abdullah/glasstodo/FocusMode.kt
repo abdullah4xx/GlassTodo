@@ -99,7 +99,9 @@ fun FocusScreen(
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     TText(
-                        clockText(elapsed),
+                        // من غير العزل ده، الأرقام والنقطتين بيتقلبوا في السطر العربي
+                        // (٠٧:٠٠:٠٠ بدل ٠٠:٠٠:٠٧)
+                        isolate(clockText(elapsed)),
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Normal),
                         color = scheme.onSurface,
                         maxLines = 1,
