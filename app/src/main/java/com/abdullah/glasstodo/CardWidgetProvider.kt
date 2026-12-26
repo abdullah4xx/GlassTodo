@@ -7,22 +7,25 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
-import android.util.TypedValue
-import android.view.View
+import android.graphics.Shader
+import android.graphics.Typeface
 import android.widget.RemoteViews
+import androidx.core.content.res.ResourcesCompat
 
 /**
- * بطاقة عادة واحدة: نفس شكل المرجع بالحرف — كارت مدوّر بلون خافت من لون البطاقة،
- * عنوان فوق، شبكة مربعات صغيرة، وشريط تحت.
+ * بطاقة عادة واحدة، مرسومة كلها bitmap واحد — زي المرجع بالحرف.
  *
- * المربعات = تاسكات: كل مربع تاسك، المتعلّم عليه بلون البطاقة المشبع، واللي لسه
- * بلونه الخافت. عدد المربعات قد عدد التاسكات، مفيش محور تواريخ.
- * مفيش إيموجي في العنوان: صاحب التطبيق عنده قاعدة ثابتة ضد الإيموجي.
+ * كل المقاسات نسبة من عرض البطاقة، ومقاسة من صورة المرجع نفسها: البطاقة ٢٣٣×٢٦٢،
+ * الحشو الجانبي ٦٪، المربع ١٨ بفاصل ٢.٨، سبعة صفوف، الشريط ٥٦ ونازل ٤٪،
+ * ونصف قطر الأركان ١٣٪. الرسم بـ bitmap مش بـ RemoteViews عشان الشكل يطلع مضبوط
+ * عند أي مقاس، ولأن ارتفاع البطاقة بيتبع عدد الصفوف: بطاقة بتاسكات قليلة بتطلع
+ * أقصر، والمساحة الزيادة في الودجت بتفضل شفافة.
  *
- * اللي لسه مش محسوم: هل الودجت بيوري بطاقة واحدة ولا كام. عشان كده البطاقة
- * الواحدة مبنية لوحدها، والبيانات كلها من مكان واحد (CardDemo).
+ * المربعات = تاسكات: المتعلّم عليه بلون البطاقة البنفسجي الفاتح، واللي لسه بلونها
+ * الخافت. مفيش إيموجي في العنوان (قاعدة ثابتة عند صاحب التطبيق).
  */
 class CardWidgetProvider : AppWidgetProvider() {
 
@@ -53,94 +56,161 @@ class CardWidgetProvider : AppWidgetProvider() {
         fun build(c: Context, opts: android.os.Bundle? = null): RemoteViews {
             val card = CardDemo.card
             val density = c.resources.displayMetrics.density
-            val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 155) ?: 155
-            val hDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 230) ?: 230
-
+            val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180) ?: 180
+            val hDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200) ?: 200
+            val wPx = (wDp * density).toInt().coerceAtLeast(1)
+            val hPx = (hDp * density).toInt().coerceAtLeast(1)
             val rv = RemoteViews(c.packageName, R.layout.widget_card)
-
-            // خلفية الكارت: نفس الشكل المدوّر، بلون البطاقة الخافت
-            rv.setInt(R.id.card_bg, "setColorFilter", card.background)
-            rv.setTextColor(R.id.card_title, card.titleColor)
-            rv.setTextViewText(R.id.card_title, card.title)
-
-            // الشبكة: بنرسمها bitmap واحد، لأن RemoteViews مش بيعمل grids متغيرة
-            val padPx = (wDp * density * PAD_RATIO).toInt()
-            val gridW = (wDp * density).toInt() - padPx * 2
-            val chromeDp = CARD_TOP_DP + TITLE_DP + GAP_DP + GAP_DP + PILL_DP + CARD_BOTTOM_DP
-            val gridH = (hDp * density).toInt() - (chromeDp * density).toInt()
-            val bmp = heatmap(card, gridW.coerceAtLeast(1), gridH.coerceAtLeast(1), density)
-            rv.setImageViewBitmap(R.id.card_heat, bmp)
-            rv.setViewPadding(
-                R.id.card_content,
-                padPx,
-                (CARD_TOP_DP * density).toInt(),
-                padPx,
-                (CARD_BOTTOM_DP * density).toInt(),
-            )
-            // الشريط أوسع من الشبكة شوية في المرجع: بيدخل جوّه بالحرف بنسبة من العرض
-            val pillInset = (wDp * density * PILL_INSET_RATIO).toInt()
-            rv.setViewPadding(R.id.pill_box, pillInset, 0, pillInset, 0)
-
-            // الشريط: إما "Check-In" فاتح، أو غامق فيه علامة وعدّاد
-            if (card.done) {
-                rv.setViewVisibility(R.id.pill_checkin, View.GONE)
-                rv.setViewVisibility(R.id.pill_done, View.VISIBLE)
-                rv.setInt(R.id.pill_bg, "setColorFilter", card.pillDark)
-                rv.setTextColor(R.id.pill_count, card.countColor)
-                rv.setTextViewText(R.id.pill_count, "× ${card.count}")
-            } else {
-                rv.setViewVisibility(R.id.pill_checkin, View.VISIBLE)
-                rv.setViewVisibility(R.id.pill_done, View.GONE)
-                rv.setInt(R.id.pill_bg, "setColorFilter", card.pillLight)
-                rv.setTextColor(R.id.pill_checkin, card.pillText)
-            }
+            rv.setImageViewBitmap(R.id.card_image, cardBitmap(c, card, wPx, hPx))
             return rv
         }
 
-        /** شبكة المربعات: ١٠ أعمدة، حجم المربع بيتحسب من العرض، والصفوف من الطول. */
-        private fun heatmap(card: CardDemo.Card, wPx: Int, hPx: Int, density: Float): Bitmap {
-            val gap = GAP_CELL_DP * density
-            val cols = COLS
-            val cell = ((wPx - gap * (cols - 1)) / cols).coerceAtLeast(1f)
-            val fitRows = (((hPx + gap) / (cell + gap)).toInt()).coerceAtLeast(1)
-            val needRows = ((card.taskCount + cols - 1) / cols).coerceAtLeast(1)
-            val rows = minOf(fitRows, needRows)
-            val bmpH = (rows * cell + (rows - 1) * gap).toInt().coerceAtLeast(1)
-            val bmp = Bitmap.createBitmap(wPx, bmpH, Bitmap.Config.ARGB_8888)
+        /** البطاقة كاملة: خلفية متدرجة بحلقة خفيفة، العنوان، الشبكة، والشريط. */
+        private fun cardBitmap(c: Context, card: CardDemo.Card, wPx: Int, hPx: Int): Bitmap {
+            val s = wPx / REF_W.toFloat()
+            val pad = REF_PAD * s
+            val titleBaseline = REF_TITLE_BASELINE * s
+            val titleSize = REF_TITLE_SIZE * s
+            val gridTop = REF_GRID_TOP * s
+            val cell = REF_CELL * s
+            val gap = REF_GAP * s
+            val pillH = REF_PILL_H * s
+            val pillInset = REF_PILL_INSET * s
+            val pillGap = REF_PILL_GAP * s
+            val bottomPad = REF_BOTTOM * s
+
+            // الصفوف قد التاسكات، وبس اللي بيوصل ارتفاع الودجت
+            val fitRows = (((hPx - bottomPad - pillH - pillGap - gridTop) + gap) / (cell + gap)).toInt()
+            val needRows = ((card.taskCount + COLS - 1) / COLS)
+            val rows = needRows.coerceIn(1, fitRows.coerceAtLeast(1))
+
+            val gridH = rows * cell + (rows - 1) * gap
+            val natural = gridTop + gridH + pillGap + pillH + bottomPad
+            val cardH = minOf(natural, hPx.toFloat()).toInt().coerceAtLeast(1)
+
+            val bmp = Bitmap.createBitmap(wPx, cardH, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            val r = cell * CELL_RADIUS_RATIO
-            val rect = RectF()
-            for (row in 0 until rows) {
-                for (col in 0 until cols) {
-                    val index = row * cols + col
-                    // المربعات قد عدد التاسكات بالظبط: اللي بعده بيتساب فاضي
-                    val shade = card.shade(index) ?: continue
-                    paint.color = shade
-                    val left = col * (cell + gap)
-                    val top = row * (cell + gap)
-                    rect.set(left, top, left + cell, top + cell)
-                    canvas.drawRoundRect(rect, r, r, paint)
-                }
+            val radius = REF_RADIUS * s
+
+            // الخلفية: تدرّج خفيف من فوق لتحت + حلقة أفتح شوية على الحرف
+            val rect = RectF(0f, 0f, wPx.toFloat(), cardH.toFloat())
+            paint.shader = LinearGradient(
+                0f, 0f, 0f, cardH.toFloat(),
+                blend(card.background, Color.WHITE, 0.06f),
+                card.background,
+                Shader.TileMode.CLAMP,
+            )
+            canvas.drawRoundRect(rect, radius, radius, paint)
+            paint.shader = null
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = RING * s
+            paint.color = blend(card.background, Color.WHITE, 0.14f)
+            val half = paint.strokeWidth / 2f
+            canvas.drawRoundRect(
+                RectF(half, half, wPx - half, cardH - half),
+                radius,
+                radius,
+                paint,
+            )
+            paint.style = Paint.Style.FILL
+
+            // العنوان: نفس خط التطبيق، أثقل من العادي زي المرجع
+            paint.typeface = appTypeface(c, card.title, 600)
+            paint.textSize = titleSize
+            paint.color = card.titleColor
+            canvas.drawText(card.title, pad, titleBaseline, paint)
+
+            // الشبكة: مربعات مدوّرة، المتعلّم بلون البطاقة الفاتح واللي لسه بالخافت
+            val cellR = cell * CELL_RADIUS_RATIO
+            val cellRect = RectF()
+            for (i in 0 until rows * COLS) {
+                val shade = card.shade(i) ?: break
+                paint.color = shade
+                val col = i % COLS
+                val row = i / COLS
+                val left = pad + col * (cell + gap)
+                val top = gridTop + row * (cell + gap)
+                cellRect.set(left, top, left + cell, top + cell)
+                canvas.drawRoundRect(cellRect, cellR, cellR, paint)
+            }
+
+            // الشريط: كبسولة، إما "Check-In" فاتحة بنص غامق، أو غامقة فيها علامة وعدّاد
+            val pillTop = gridTop + gridH + pillGap
+            val pill = RectF(pillInset, pillTop, wPx - pillInset, pillTop + pillH)
+            paint.color = if (card.done) card.pillDark else card.pillLight
+            canvas.drawRoundRect(pill, pillH / 2f, pillH / 2f, paint)
+            paint.typeface = appTypeface(c, "Check-In", 700)
+            paint.textSize = REF_PILL_TEXT * s
+            if (card.done) {
+                // دايرة بضا ونص العدّاد
+                paint.color = card.countColor
+                val d = pillH * 0.34f
+                val cx = pill.centerX() - d * 0.9f
+                canvas.drawCircle(cx, pill.centerY(), d / 2f, paint)
+                paint.color = card.pillDark
+                paint.textAlign = Paint.Align.CENTER
+                paint.textSize = d * 0.62f
+                canvas.drawText("✓", cx, pill.centerY() + d * 0.22f, paint)
+                paint.color = card.countColor
+                paint.textSize = REF_PILL_TEXT * s
+                paint.textAlign = Paint.Align.LEFT
+                canvas.drawText("× ${card.count}", cx + d * 0.9f, pill.centerY() + REF_PILL_TEXT * s * 0.35f, paint)
+            } else {
+                paint.color = card.pillText
+                paint.textAlign = Paint.Align.CENTER
+                canvas.drawText(
+                    c.getString(R.string.card_check_in),
+                    pill.centerX(),
+                    pill.centerY() + paint.textSize * 0.35f,
+                    paint,
+                )
+                paint.textAlign = Paint.Align.LEFT
             }
             return bmp
         }
 
+        /** خط التطبيق: أوربانيست للنص اللاتيني، وبلكس للعربي. */
+        private fun appTypeface(c: Context, text: String, weight: Int): Typeface {
+            val arabic = text.any { it in '\u0600'..'\u06FF' }
+            val base = ResourcesCompat.getFont(
+                c,
+                if (arabic) R.font.plex_arabic_medium else R.font.urbanist,
+            ) ?: Typeface.DEFAULT
+            // Typeface.create(tf, weight, italic) بيحتاج أندرويد ٩؛ قبله بنرجع الخط العادي
+            if (android.os.Build.VERSION.SDK_INT < 28) return base
+            return runCatching { Typeface.create(base, weight, false) }.getOrDefault(base)
+        }
+
+        private fun blend(base: Int, over: Int, amount: Float): Int {
+            val r = (Color.red(base) * (1 - amount) + Color.red(over) * amount).toInt()
+            val g = (Color.green(base) * (1 - amount) + Color.green(over) * amount).toInt()
+            val b = (Color.blue(base) * (1 - amount) + Color.blue(over) * amount).toInt()
+            return Color.rgb(r, g, b)
+        }
+
+        // مقاسات المرجع (بطاقة ٢٣٣×٢٦٢ في صورته)
+        private const val REF_W = 233f
+        private const val REF_PAD = 14f
+        private const val REF_TITLE_BASELINE = 35f
+        private const val REF_TITLE_SIZE = 20f
+        private const val REF_GRID_TOP = 48f
+        private const val REF_CELL = 18f
+        private const val REF_GAP = 2.8f
+        private const val REF_PILL_H = 56f
+        private const val REF_PILL_INSET = 9.5f
+        private const val REF_PILL_GAP = 12f
+        private const val REF_PILL_TEXT = 18f
+        private const val REF_BOTTOM = 8f
+        private const val REF_RADIUS = 31f
+        private const val RING = 1.2f
         private const val COLS = 10
-        private const val PAD_RATIO = 0.06f
-        private const val PILL_INSET_RATIO = 0.04f
-        private const val CARD_TOP_DP = 12f
-        private const val CARD_BOTTOM_DP = 10f
-        private const val TITLE_DP = 20f
-        private const val GAP_DP = 8f
-        private const val PILL_DP = 44f
-        private const val GAP_CELL_DP = 2f
-        private const val CELL_RADIUS_RATIO = 0.22f
+        private const val CELL_RADIUS_RATIO = 0.24f
     }
 }
 
 /**
- * بيانات البطاقة التجريبية لحد ما يتحدد البطاقة بتعبّر عن إيه.
+ * بيانات البطاقة التجريبية لحد ما يتحدد مصدر التاسكات.
  * الألوان مقاسة من صورة المرجع نفسه (بطاقة Drink water).
  */
 object CardDemo {
@@ -165,17 +235,24 @@ object CardDemo {
     ) {
         val taskCount: Int get() = previewTaskCount?.coerceIn(1, tasks.size) ?: tasks.size
 
-        /** لون المربع: متعلّم = أبرز درجة، لسه = أخفت درجة؛ بره عدد التاسكات = null. */
+        /**
+         * لون المربع: متعلّم = البنفسجي الفاتح من المرجع (مش أبيض)،
+         * لسه = أخفت درجة؛ بره عدد التاسكات = null.
+         */
         fun shade(index: Int): Int? = when {
             index >= tasks.size -> null
-            tasks[index] -> levels.last()
+            tasks[index] -> TICKED
             else -> levels.first()
+        }
+
+        private companion object {
+            /** البنفسجي الفاتح اللي بيتعلّم بيه، مقاس من المرجع */
+            val TICKED = Color.parseColor("#A0A1D7")
         }
     }
 
     private fun c(hex: String): Int = Color.parseColor(hex)
 
-    // تدرّج البطاقة البنفسجي، مقاس من المرجع
     val card = Card(
         title = "Drink water",
         background = c("#100F1D"),
