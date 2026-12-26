@@ -1390,6 +1390,9 @@ sleep 2
 # لأن الـ intent كان بيعدّي من غير ما يفتح الشاشة واللقطة تطلع للشاشة الرئيسية
 tap text "Buy milk and bread" || tap text "اشتري لبن وعيش" || say "focus: the first task did not open"
 sleep 3
+# الزرار تحت الشيت، فلازم ننزل فيه الأول
+adb shell input swipe 360 1250 360 650 300 >/dev/null 2>&1 || true
+sleep 2
 tap text "وضع التركيز" || tap text "Focus mode" || say "focus: the focus button was not found in the sheet"
 sleep 7
 shot shot-focus.png
