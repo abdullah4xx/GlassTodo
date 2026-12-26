@@ -142,6 +142,11 @@ class MainActivity : ComponentActivity() {
                 startDayAsk = true
                 openRequest.value = null
             }
+            if (openRequest.value == "task") {
+                tab = 0
+                detail = intent?.getStringExtra("task")
+                openRequest.value = null
+            }
             if (openRequest.value == "focus") {
                 tab = 0
                 focusAsk = intent?.getStringExtra("task")
