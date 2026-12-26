@@ -125,6 +125,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         var detail by remember { mutableStateOf<String?>(null) }
+        var focusId by remember { mutableStateOf<String?>(null) }
         var profileOpen by remember { mutableIntStateOf(-1) }
         // الدوس على إشعار التحديث بيفتح لوحة التحديثات على طول (لوحة 3 في البروفايل)
         LaunchedEffect(openRequest.value) {
@@ -374,6 +375,7 @@ class MainActivity : ComponentActivity() {
                                     onSave = { edited -> commit(items.map { if (it.id == edited.id) edited else it }) },
                                     onToggle = { toggle(t) },
                                     onDelete = { delete(t); detail = null },
+                                    onFocus = { detail = null; focusId = t.id },
                                 )
                                 }
                                 }
@@ -487,8 +489,21 @@ class MainActivity : ComponentActivity() {
                         onSave = { edited -> commit(items.map { if (it.id == edited.id) edited else it }) },
                         onToggle = { toggle(t) },
                         onDelete = { delete(t); detail = null },
+                        onFocus = { detail = null; focusId = t.id },
                     )
                 }
+            }
+
+            items.firstOrNull { it.id == focusId }?.let { ft ->
+                FocusScreen(
+                    ft,
+                    onClose = { focusId = null },
+                    onDone = {
+                        FocusClock.clear(ctx, ft.id)
+                        focusId = null
+                        commit(items.map { if (it.id == ft.id) it.copy(done = true) else it })
+                    },
+                )
             }
         }
     }

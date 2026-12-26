@@ -1198,6 +1198,34 @@ tap content-desc "Close menu" || true
 sleep 2
 
 
+# ---------------- الأولوية، ابدأ يومي، وضع التركيز ----------------
+# لقطات للميزات الجديدة: شيبس الأولوية على الكارت، الكبسولات التلاتة في شيت التعديل،
+# شاشة ابدأ يومي، ووضع التركيز بعدّاده. بالعربي زي ما التطبيق بيفتح عنده، وأي دوسة
+# بتفشل بتتسجل ومش بتوقف الرن.
+set_lang ar "نور"
+seed ar || say "WARN: arabic seed failed"
+launch >/dev/null 2>&1 || true
+wait_ui || say "WARN: app did not come up for the feature stills"
+sleep 4
+shot shot-priority-home.png
+tap text "اشتري لبن وعيش" || tap text "Buy milk and bread" || say "priority: the task did not open"
+sleep 4
+shot shot-priority-sheet.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+tap text "ابدأ يومي" || tap text "Start my day" || say "start day: the button was not found"
+sleep 4
+shot shot-start-day.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+tap text "اشتري لبن وعيش" || true
+sleep 3
+tap text "وضع التركيز" || tap text "Focus mode" || say "focus: the button was not found"
+sleep 5
+shot shot-focus.png
+tap content-desc "قفل" || tap content-desc "Close" || adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+
 place_widget
 
 # ---------------- the clip ----------------

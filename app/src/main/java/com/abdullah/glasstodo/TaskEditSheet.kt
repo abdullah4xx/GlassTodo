@@ -69,6 +69,7 @@ fun TaskEditSheet(
     onSave: (Todo) -> Unit,
     onToggle: () -> Unit,
     onDelete: () -> Unit,
+    onFocus: () -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -78,7 +79,7 @@ fun TaskEditSheet(
         contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
-        TaskEditPanel(t, onDismiss, onSave, onToggle, onDelete, inSheet = true)
+        TaskEditPanel(t, onDismiss, onSave, onToggle, onDelete, inSheet = true, onFocus = onFocus)
     }
 }
 
@@ -91,6 +92,7 @@ fun TaskEditPanel(
     onToggle: () -> Unit,
     onDelete: () -> Unit,
     inSheet: Boolean = false,
+    onFocus: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     var text by remember(t.id) { mutableStateOf(t.text) }
@@ -164,6 +166,11 @@ fun TaskEditPanel(
                 textDecoration = if (t.done) TextDecoration.LineThrough else null,
             )
         }
+
+        OutlinedButton(
+            onClick = { onFocus() },
+            Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp),
+        ) { Text(stringResource(R.string.focus_title)) }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
