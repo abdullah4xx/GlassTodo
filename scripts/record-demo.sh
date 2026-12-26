@@ -432,7 +432,14 @@ if [ -f scripts/verify-only ]; then
 fi
 
 seed
-launch || { echo "app did not start after seeding; aborting"; exit 1; }
+# am start -W بيرجّع كود فشل أحيانًا على إقلاع بارد رغم إن التطبيق فتح فعلًا،
+# والسكربت كان بيقف هنا فيضيع كل اللقطات اللي بعده (شوف ui.xml: التطبيق على الشاشة
+# الرئيسية والسكربت بيقول إنه ما فتحش). بنسأل واجهة التطبيق نفسها قبل الحكم.
+launch >/dev/null 2>&1 || true
+wait_ui || {
+  launch >/dev/null 2>&1 || true
+  wait_ui || { echo "app did not start after seeding; aborting"; exit 1; }
+}
 sleep 5
 
 # خطوة أول تشغيل على الشاشة الحقيقية: بنكتب حالة الخطوة في الـ prefs وبعدين نفتح.
@@ -1249,6 +1256,53 @@ site_row_proof || say "site row: proof returned $?"
 exchange_proof || say "exchange: proof returned $?"
 
 sync_cause_proof || say "sync cause: proof returned $?"
+
+# ---------------- الأولوية، ابدأ يومي، وضع التركيز، المراجعة ----------------
+# كل شاشة هنا بتتفتح بالـ intent مش بدوسة: اللقطة بتتصوّر من الحالة اللي التطبيق
+# رسمها بنفسه، فمفيش دوسة تضيع أو تخرج من التطبيق وتسيب اللقطة على الشاشة الرئيسية.
+# الكتلة في آخر السكربت، بعد كل الإثباتات، فمفيش حاجة بعدها بتتأثر بيها.
+set_lang ar "نور"
+seed ar || say "WARN: arabic seed failed"
+adb shell am force-stop $PKG >/dev/null 2>&1
+sleep 1
+launch >/dev/null 2>&1 || true
+wait_ui || say "WARN: app did not come up for the feature stills"
+sleep 4
+shot shot-priority-home.png
+
+# شيت المهمة: الأولوية والتقويم
+adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open task --es task d1 >/dev/null 2>&1 || say "task sheet: the intent did not start"
+sleep 5
+shot shot-priority-sheet.png
+
+# السلسلة: شيت المهمة المتكررة، مسحوب لتحت لحد شبكة النقط
+adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open task --es task d4 >/dev/null 2>&1 || say "streak: the intent did not start"
+sleep 5
+adb shell input swipe 540 1900 540 700 300 >/dev/null 2>&1 || true
+sleep 2
+shot shot-streak.png
+
+# ابدأ يومي
+adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open startday >/dev/null 2>&1 || say "start day: the intent did not start"
+sleep 6
+shot shot-start-day.png
+
+# وضع التركيز: العدّاد بيبدأ من لحظة الفتح
+adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open focus --es task d1 >/dev/null 2>&1 || say "focus: the intent did not start"
+sleep 7
+shot shot-focus.png
+
+# مراجعة الأسبوع: زرارها يوم الجمعة بس، فبنطلبها من التطبيق نفسه
+adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open review >/dev/null 2>&1 || say "review: the intent did not start"
+sleep 6
+shot shot-weekly-review.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+
+# عدد اللقطات اللي طلعت فعلًا، عشان يبان في اللوج من غير ما نفتح الأرتيفاكت
+{
+  echo "feature_stills=$(ls "$OUT"/shot-priority-home.png "$OUT"/shot-priority-sheet.png "$OUT"/shot-streak.png "$OUT"/shot-start-day.png "$OUT"/shot-focus.png "$OUT"/shot-weekly-review.png 2>/dev/null | wc -l)"
+} >> "$OUT/notes.txt" 2>/dev/null || true
 
 # التحديث آخر حاجة: بيثبّت نسخة release مش debuggable، وبعدها run-as بيقف
 update_proof || say "update: proof returned $?"

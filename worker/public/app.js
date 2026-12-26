@@ -6,7 +6,7 @@
   const CAT_COLORS = ["#7C9CF5","#E0A458","#A98BF0","#7FC8A9","#E07A7A","#C4A87F","#6FC3E0","#D9A6C8","#B5C77A","#8FA0B8"];
   const DURS = [[null,"بدون"],[15,"15 د"],[30,"30 د"],[45,"45 د"],[60,"ساعة"],[90,"ساعة ونص"],[120,"ساعتين"]];
   const REPEATS = [[null,"مرة واحدة"],["daily","كل يوم"],["weekly:1,3,5","أيام محددة"],["weekly:6","كل أسبوع"],["monthly:1","كل شهر"]];
-  const PRIO_LABEL = ["عادية","منخفضة","مهمة","عاجلة"];
+  const PRIO_LABEL = ["في أي وقت","النهاردة","بكرة","في أي وقت"];
 
   const S = {
     user: null,
@@ -172,7 +172,7 @@
       const ct = document.createElement("div"); ct.className = "ct";
       const title = document.createElement("span"); title.textContent = t.text; ct.append(title);
       if (t.priority > 0) {
-        const p = document.createElement("span"); p.className = "prioTag" + (t.priority === 2 ? " p2" : t.priority === 1 ? " p1" : "");
+        const p = document.createElement("span"); p.className = "prioTag";
         p.textContent = PRIO_LABEL[t.priority]; ct.append(p);
       }
       if (t.tag && cat(t.tag)) {

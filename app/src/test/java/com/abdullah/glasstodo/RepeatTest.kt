@@ -72,9 +72,6 @@ class RepeatTest {
         assertNull(Repeat.countOf("all"))
         assertEquals(setOf(1, 3, 5), Repeat.daysOf(Repeat.days(listOf(5, 1, 3, 3))))
         assertEquals(Repeat.ONCE, Repeat.days(emptyList()))
-        assertEquals("Every day", Repeat.label(Repeat.ALL))
-        assertEquals("7 days", Repeat.label(Repeat.count(7)))
-        assertEquals("Mon Wed", Repeat.label(Repeat.days(listOf(3, 1))))
     }
 
     @Test

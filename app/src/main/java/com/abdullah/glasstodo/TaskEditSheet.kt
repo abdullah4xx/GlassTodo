@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,6 +70,7 @@ fun TaskEditSheet(
     onSave: (Todo) -> Unit,
     onToggle: () -> Unit,
     onDelete: () -> Unit,
+    onFocus: () -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -78,7 +80,7 @@ fun TaskEditSheet(
         contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
-        TaskEditPanel(t, onDismiss, onSave, onToggle, onDelete, inSheet = true)
+        TaskEditPanel(t, onDismiss, onSave, onToggle, onDelete, inSheet = true, onFocus = onFocus)
     }
 }
 
@@ -91,15 +93,18 @@ fun TaskEditPanel(
     onToggle: () -> Unit,
     onDelete: () -> Unit,
     inSheet: Boolean = false,
+    onFocus: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
     var text by remember(t.id) { mutableStateOf(t.text) }
     var tag by remember(t.id) { mutableStateOf(t.tag) }
     var schedule by remember(t.id) { mutableStateOf(t.toSchedule()) }
+    var priority by remember(t.id) { mutableStateOf(Priority.clean(t.priority)) }
 
     fun save() {
         if (text.isBlank()) return
-        onSave(t.withSchedule(schedule).copy(text = text.trim(), tag = tag))
+        onSave(t.withSchedule(schedule).copy(text = text.trim(), tag = tag, priority = priority))
     }
 
     Column(
@@ -142,7 +147,28 @@ fun TaskEditPanel(
         SectionLabel(stringResource(R.string.edit_category))
         TagChips(tag, { tag = it })
 
+        SectionLabel(stringResource(R.string.edit_priority))
+        PriorityPicker(priority, onChange = { priority = it })
+
         ScheduleEditor(schedule) { schedule = it }
+
+        SectionLabel(stringResource(R.string.calendar_title))
+        CalendarStrip(
+            date = runCatching { java.time.LocalDate.parse(t.dueDate ?: java.time.LocalDate.now().toString()) }
+                .getOrDefault(java.time.LocalDate.now()),
+            taskId = t.id,
+            onLink = { uid -> CalendarFeed.setLink(ctx, t.id, uid) },
+        )
+
+        if (!t.repeat.isNullOrBlank()) {
+            SectionLabel(stringResource(R.string.streak_title))
+            StreakGrid(t, java.time.LocalDate.now())
+            TText(
+                stringResource(R.string.streak_days, Streak.current(t, java.time.LocalDate.now())),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TText(
@@ -160,6 +186,11 @@ fun TaskEditPanel(
                 textDecoration = if (t.done) TextDecoration.LineThrough else null,
             )
         }
+
+        OutlinedButton(
+            onClick = { onFocus() },
+            Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp),
+        ) { Text(stringResource(R.string.focus_title)) }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
