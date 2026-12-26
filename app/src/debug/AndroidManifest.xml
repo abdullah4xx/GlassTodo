@@ -21,6 +21,11 @@
                 <action android:name="com.abdullah.glasstodo.UPDATE_CHECK" />
             </intent-filter>
         </receiver>
+        <!-- رسم بطاقة الودجت على خلفية سودا للتصوير: للاختبار بس -->
+        <activity
+            android:name=".CardPreviewActivity"
+            android:exported="true"
+            android:theme="@style/Theme.GlassTodo" />
         <!-- طبع نتيجة الفهم للعبارات العربية: للاختبار بس -->
         <receiver
             android:name=".QuickAddProbeReceiver"

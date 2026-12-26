@@ -315,6 +315,42 @@ say "launcher has the widget's plus: $(grep -c 'text="+"' "$OUT/ui-launcher.xml"
 }
 
 
+# =====================================================================
+# بطاقة الودجت الجديدة: رسمها على خلفية سودا بمقاس الودجت (للتصوير بس)
+# =====================================================================
+if [ -f scripts/card-only ]; then
+  say "card-only marker present: card stills at widget sizes"
+  adb shell svc power stayon true >/dev/null 2>&1 || true
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  adb install -r "$APK" >/dev/null 2>&1 || say "card: install failed"
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+  adb logcat -c >/dev/null 2>&1 || true
+  card_shot() { # $1 = العرض dp، $2 = الطول dp، $3 = اسم اللقطة
+    adb shell am force-stop $PKG >/dev/null 2>&1
+    sleep 1
+    adb shell "am start -n $PKG/.CardPreviewActivity --ei width $1 --ei height $2" >/dev/null 2>&1 || say "card: start failed"
+    adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+    adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+    sleep 4
+    shot "$3"
+    if [ "$(wc -c < "$OUT/$3" 2>/dev/null || echo 0)" -lt 20000 ]; then
+      say "card: $3 looks black, waking and retrying once"
+      adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+      adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+      sleep 4
+      shot "$3"
+    fi
+    say "card: $3 size $(wc -c < "$OUT/$3" 2>/dev/null || echo 0) bytes"
+  }
+  card_shot 180 200 card-180x200.png
+  card_shot 155 230 card-155x230.png
+  card_shot 240 230 card-240x230.png
+  adb logcat -d -s GlassTodoCard:* | tr -d '\r' | grep GlassTodoCard | while read -r l; do say "CARD $l"; done
+  say "card: fatal exceptions: $(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION')"
+  say "card: done"
+  exit 0
+fi
+
 if [ -f scripts/verify-only ]; then
   say "verify-only marker present: running the bug checks and stopping"
   launch || { echo "app did not start in verify-only mode"; exit 1; }

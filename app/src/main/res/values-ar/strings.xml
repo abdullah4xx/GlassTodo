@@ -91,6 +91,9 @@
     <string name="common_cancel">إلغاء</string>
     <string name="composer_name">اسم المهمة</string>
     <string name="composer_placeholder">محتاج تعمل إيه؟</string>
+    <string name="card_widget_name">بطاقة عادة</string>
+    <string name="card_check_in">سجّل</string>
+    <string name="card_widget_description">بطاقة عادة واحدة، شبكتها وتسجيلها</string>
     <string name="composer_understood">فهمت</string>
     <string name="composer_understood_undo">رجّع</string>
     <string name="composer_category">اختار التصنيف</string>
