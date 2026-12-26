@@ -68,6 +68,7 @@ fun SettingsFan(
     onPanel: (Int) -> Unit,
     modifier: Modifier = Modifier,
     triggerVisible: Boolean = true,
+    column: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val actions = listOf(
@@ -99,7 +100,15 @@ fun SettingsFan(
     val item = 48f
     val u = item + gap
     val first = 24f + gap + item / 2f
-    val slots = listOf(
+    // العمود: العناصر فوق بعضها لفوق من الزرار، بنفس المسافات
+    val columnSlots = listOf(
+        Pair(0f, -first),
+        Pair(0f, -first - u),
+        Pair(0f, -first - 2f * u),
+        Pair(0f, -first - 3f * u),
+        Pair(0f, -first - 4f * u),
+    )
+    val slots = if (column) columnSlots else listOf(
         Pair(-first, 0f),
         Pair(-first / 2f, u),
         Pair(-first / 2f - u, u),
@@ -110,14 +119,20 @@ fun SettingsFan(
     // في العربي الهيدر بيتقلب فالترس بيقف شمال: العنقود لازم يطلع يمين مش شمال
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val dir = if (rtl) -1f else 1f
-    Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
+    val rootModifier = if (column) {
+        modifier.size(width = 72.dp, height = 340.dp)
+    } else {
+        modifier.size(48.dp)
+    }
+    val rootAlign = if (column) Alignment.BottomCenter else Alignment.Center
+    Box(rootModifier, contentAlignment = rootAlign) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
                 val spot = slots.getOrElse(i) { Pair(0f, 0f) }
                 Box(
                     Modifier
-                        .align(Alignment.Center)
+                        .align(rootAlign)
                         .absoluteOffset(x = (spot.first * p * dir).dp, y = (spot.second * p).dp)
                         .alpha(p.coerceIn(0f, 1f)),
                 ) {

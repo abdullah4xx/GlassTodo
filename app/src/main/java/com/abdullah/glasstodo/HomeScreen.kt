@@ -74,8 +74,6 @@ fun HomeTab(
     onReviewOpened: () -> Unit = {},
     openStartDay: Boolean = false,
     onStartDayOpened: () -> Unit = {},
-    onGear: () -> Unit = {},
-    onGearBounds: (IntOffset) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     var selected by remember(today) { mutableStateOf(today) }
@@ -159,20 +157,6 @@ fun HomeTab(
                 }
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                     Icon(Icons.Outlined.Search, "Search", tint = scheme.onSurface)
-                }
-                // الترس: منه بتطلع قائمة الإعدادات زي ما الزرار بيطلّع قائمته
-                IconButton(
-                    onClick = onGear,
-                    modifier = Modifier.onGloballyPositioned { c ->
-                        val p = c.positionInRoot()
-                        onGearBounds(IntOffset(p.x.toInt(), p.y.toInt()))
-                    },
-                ) {
-                    Icon(
-                        Icons.Outlined.Settings,
-                        stringResource(R.string.gear_open),
-                        tint = scheme.onSurface,
-                    )
                 }
             }
         }

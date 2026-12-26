@@ -131,9 +131,8 @@ class MainActivity : ComponentActivity() {
         var startDayAsk by remember { mutableStateOf(false) }
         var focusAsk by remember { mutableStateOf<String?>(null) }
         var profileOpen by remember { mutableIntStateOf(-1) }
-        // الترس: العنقود بيتفتح منه، ومكانه على الشاشة بنقراه من الهيدر نفسه
+        // الترس بقة في قائمة الزرار: من هنا بتطلع خياراته في عمود لفوق
         var gearOpen by remember { mutableStateOf(false) }
-        var gearPos by remember { mutableStateOf(IntOffset.Zero) }
         // الدوس على إشعار التحديث بيفتح لوحة التحديثات على طول (لوحة 3 في البروفايل)
         LaunchedEffect(openRequest.value) {
             if (openRequest.value == "review") {
@@ -336,35 +335,6 @@ class MainActivity : ComponentActivity() {
                 bottomBar = {},
             ) { _ ->
                 Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                    // ستارة الترس + العناصر اللي بتطلع منه
-                    if (gearOpen) {
-                        Box(
-                            Modifier.fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.55f))
-                                .tapScale { gearOpen = false },
-                        )
-                    }
-                    // العنقود بيتحط من مكان الترس نفسه، مش من ركن الشاشة
-                    run {
-                        val dens = androidx.compose.ui.platform.LocalDensity.current
-                        val sbTop = WindowInsets.statusBars.getTop(dens)
-                        val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
-                        val gearLeft = with(dens) { gearPos.x.toDp() }
-                        val gearTop = with(dens) { (gearPos.y - sbTop).toDp() }
-                        Box(
-                            Modifier.align(Alignment.TopEnd).absolutePadding(
-                                top = (gearTop - 24.dp).coerceAtLeast(0.dp),
-                                right = (screenW - gearLeft - 48.dp).coerceAtLeast(0.dp),
-                            ),
-                        ) {
-                            SettingsFan(
-                                open = gearOpen,
-                                onToggle = { gearOpen = it },
-                                onPanel = { p -> tab = 3; profileOpen = p; gearOpen = false },
-                                triggerVisible = false,
-                            )
-                        }
-                    }
                     Row(Modifier.fillMaxSize()) {
                         // ---- pane 1: the list ----
                         // على الواسع القائمة بتبقى عمود ليه سطحه الهادي، والكانفاس اللي جنبه أفتح درجة
@@ -412,8 +382,6 @@ class MainActivity : ComponentActivity() {
                                     onReviewOpened = { reviewAsk = false },
                                     openStartDay = startDayAsk,
                                     onStartDayOpened = { startDayAsk = false },
-                                    onGear = { gearOpen = true },
-                                    onGearBounds = { gearPos = it },
                                 )
                                 1 -> AllListsTab(items, today, ::refresh, onOpen = { detail = it.id }, onToggle = ::toggle, onDelete = ::delete)
                                 2 -> NotificationsTab(items, today, ::refresh)
@@ -480,15 +448,25 @@ class MainActivity : ComponentActivity() {
             // مرجع JellyFab: الزرار في الركن اليمين تحت الفعلي (مش End، اللي بيتقلب في العربي)
             if (!wide) Box(Modifier.fillMaxSize(), contentAlignment = BottomRightFixed) {
               // الستارة لوحدها: بتغطي الشاشة كلها وتقفل القائمة لما تتضغط
-              if (fanOpen) {
+              if (fanOpen || gearOpen) {
                 Box(
                     Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
-                        .tapScale { fanOpen = false },
+                        .tapScale { fanOpen = false; gearOpen = false },
                 )
               }
               // الزرار ما بيتحركش من مكانه وهو بيفتح: العناصر هي اللي بتطلع منه
               // في قوس لفوق وشمال، وده اللي بيخلي القائمة تبان خارجة من زرار مش دايرة حواليه
               Box(Modifier.absolutePadding(right = 24.dp, bottom = 24.dp)) {
+                // عمود الإعدادات: بيطلع من نفس الزرار لفوق، بنفس حركة وشكل عناصر القائمة
+                if (gearOpen) {
+                  SettingsFan(
+                    open = gearOpen,
+                    onToggle = { gearOpen = it },
+                    onPanel = { p -> tab = 3; profileOpen = p; gearOpen = false },
+                    triggerVisible = false,
+                    column = true,
+                  )
+                }
                 RadialFab(
                     tab = tab,
                     openCount = items.count { !it.done && it.dueDate == today.toString() },
@@ -496,6 +474,7 @@ class MainActivity : ComponentActivity() {
                     onToggle = { fanOpen = it },
                     onTab = { t -> tab = t; if (t != 3) profileOpen = -1 },
                     onAdd = { tab = 0; composer = true },
+                    onGear = { fanOpen = false; gearOpen = true },
                 )
               }
             }
