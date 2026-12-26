@@ -386,29 +386,19 @@ PYGB
     say "gear: gear box ${GEARBOX:-not found}"
     TAPPED=""
     if [ -n "${GEARBOX:-}" ]; then
-      # لو الأسماء ظاهرة في الشجرة بنجرب كل الأماكن، ولو مش ظاهرة بنضرب مكان المزامنة بس
-      SLOTS="28 56 56 0 90 56 56 112 0 112 -28 56 -56 0"
-      grep -q "المزامنة" "$OUT/gear-open.xml" 2>/dev/null || SLOTS="28 56"
-      for SLOT in $SLOTS; do
+      # حساب النقط بحساب شل عادي: عرض الترس 48dp فبنطلع منه مقياس البكسل للـ dp
+      set -- $GEARBOX
+      GW=$(( $3 - $1 )); CX=$(( ($1 + $3) / 2 )); CY=$(( ($2 + $4) / 2 ))
+      say "gear: gear centre $CX $CY, 48dp = ${GW}px"
+      for SLOT in "28 56" "56 0" "90 56" "56 112" "0 112" "-28 56"; do
         set -- $SLOT
-        XY=$(GEARBOX="$GEARBOX" DX="$1" DY="$2" python3 - <<'PYGC'
-import os
-x1, y1, x2, y2 = map(int, os.environ["GEARBOX"].split())
-scale = (x2 - x1) / 48.0
-cx = (x1 + x2) / 2 + int(os.environ["DX"]) * scale
-cy = (y1 + y2) / 2 + int(os.environ["DY"]) * scale
-print(int(cx), int(cy))
-PYGC
-)
-        say "gear: tapping slot ${SLOT} at $XY"
-        adb shell input tap $XY
-        sleep 1
-        dump_ui gear-after.xml >/dev/null 2>&1 || true
-        if ! grep -q "المزامنة\|Sync" "$OUT/gear-after.xml" 2>/dev/null; then
-          TAPPED="$XY"
-          say "gear: fan closed after tapping $XY"
-          break
-        fi
+        TX=$(( CX + $1 * GW / 48 )); TY=$(( CY + $2 * GW / 48 ))
+        say "gear: tapping $TX $TY"
+        adb shell input tap $TX $TY
+        sleep 2
+        shot shot-gear-tap.png
+        TAPPED="$TX $TY"
+        break
       done
     fi
     ITEM="$TAPPED"

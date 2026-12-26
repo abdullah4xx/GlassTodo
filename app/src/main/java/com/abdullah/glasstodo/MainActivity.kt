@@ -309,7 +309,13 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     Box(
-                        Modifier.align(Alignment.TopStart).offset {
+                        // TopEnd في العربي = شمال الشاشة فعليًا، وTopStart في الإنجليزي = شمال برضه.
+                        // كده الإزاحة تحت بتتحسب من الركن الشمال مهما كانت اللغة.
+                        Modifier.align(
+                            if (androidx.compose.ui.platform.LocalLayoutDirection.current ==
+                                androidx.compose.ui.unit.LayoutDirection.Rtl
+                            ) Alignment.TopEnd else Alignment.TopStart,
+                        ).offset {
                             // صندوق العنقود أكبر من الترس، فبنزقه عشان مركزه يقع على مركز الترس
                             val half = SettingsFanBox.roundToPx() / 2
                             val gearHalf = 24.dp.roundToPx()
