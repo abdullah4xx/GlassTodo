@@ -337,7 +337,7 @@ class MainActivity : ComponentActivity() {
             }
             // حالة البلور: المحتوى بيسجّل نفسه كمصدر، والقائمة بتسحب منه وتبلّيه
             val hazeState = remember { HazeState() }
-            val menuBlurStyle = remember { HazeStyle(blurRadius = 24.dp, noiseFactor = 0f) }
+            val menuBlurStyle = remember { HazeStyle(tints = emptyList(), blurRadius = 24.dp, noiseFactor = 0f) }
             CompositionLocalProvider(LocalNow provides rememberNow(), LocalContentReady provides (ready || !splash)) {
             // الريل بره الـ Scaffold: على الواسع بيمسك الشمال، وعلى الموبايل مفيش ريل خالص
             Row(Modifier.fillMaxSize().hazeSource(hazeState).background(backgroundBrushFor(theme, scheme))) {
