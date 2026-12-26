@@ -47,7 +47,19 @@ items = [
 ]
 # المهمة المتكررة: خمس مرات ورا بعض خلصت، عشان شبكة النقط تبان منوّرة في اللقطة
 _d4 = items[3]
-_d4["doneOn"] = ",".join((__import__("datetime").date.today() - __import__("datetime").timedelta(days=n)).isoformat() for n in (0, 2, 4, 6, 9))
+# التواريخ بتتحسب من أيام التكرار نفسها (اتنين/أربع/جمعة) مش من "قبل كام يوم":
+# لو كتبنا تواريخ مش من أيام المهمة، شبكة النقط ما بتلاقي حاجة تنوّرها.
+import datetime as _dt
+_days, _d = [], _dt.date.today()
+while len(_days) < 9:
+    if _d.weekday() in (0, 2, 4):   # الاتنين، الأربع، الجمعة
+        _days.append(_d)
+    _d -= _dt.timedelta(days=1)
+# آخر تلات مرات خلصت، اللي قبلهم فاتت (عشان "فات مرة" يبان)، واللي قبلهم خلصت تاني
+_d4["doneOn"] = ",".join(sorted(d.isoformat() for i, d in enumerate(_days) if i < 3 or i in (4, 5)))
+# المهمة المتكررة لازم تكون بدأت قبل النهاردة، وإلا نافذة السلسلة بتبدأ النهاردة
+# ومالهاش أي يوم فات تنوّره (occursOn بترفض أي يوم قبل dueDate).
+_d4["dueDate"] = (_dt.date.today() - _dt.timedelta(days=24)).isoformat()
 # ومهمة اتأجلت تلات مرات، عشان مراجعة الأسبوع تلاقي حاجة تقولها
 items[1]["postponed"] = 4
 cats = [{"id": "home", "name": ("بيت" if lang == "ar" else "Home"),
