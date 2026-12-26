@@ -55,6 +55,9 @@ import kotlinx.coroutines.launch
  *
  * الترس فوق يمين، فالعنقود بيتفتح لتحت وشمال — مرآة عنقود الزرار اللي تحت يمين.
  */
+/** مقاس صندوق العنقود: لازم ياوي كل العناصر، وإلا بتطلع برّه حدود الأب فتختفي عن الـ accessibility وما تتلمسش. */
+val SettingsFanBox = 300.dp
+
 private data class GearAction(
     val icon: ImageVector,
     val label: String,
@@ -110,7 +113,7 @@ fun SettingsFan(
     // في العربي الهيدر بيتقلب فالترس بيقف شمال: العنقود لازم يطلع يمين مش شمال
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val dir = if (rtl) -1f else 1f
-    Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.size(SettingsFanBox), contentAlignment = Alignment.Center) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {

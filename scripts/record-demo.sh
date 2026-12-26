@@ -369,36 +369,49 @@ PYG2
     shot shot-gear-open.png
     dump_ui gear-open.xml >/dev/null 2>&1 || true
     say "gear: open nodes: $(grep -oE 'content-desc="[^"]+"|text="[^"]+"' "$OUT/gear-open.xml" 2>/dev/null | head -16 | tr '\n' ' ')"
-    # نلمس عنصر من القائمة عشان الفيديو يوري الفتح والاختيار والقفل
+    # نلمس عنصر من القائمة عشان الفيديو يوري الفتح والاختيار والقفل.
+    # بنحسب النقط من مكان الترس ومقاسه في الشجرة: عرض الترس 48dp فبنطلع مقياس البكسل منه.
     sleep 2
-    ITEM=$(UIX="$OUT/gear-open.xml" python3 - <<'PYG3'
+    GEARBOX=$(UIX="$OUT/gear-closed.xml" python3 - <<'PYGB'
 import os, re, xml.etree.ElementTree as ET
 root = ET.parse(os.environ["UIX"]).getroot()
-best = None
 for n in root.iter("node"):
     d = n.get("content-desc") or ""
-    if ("المزامنة" in d or "Sync" in d) and n.get("bounds"):
-        best = n
-if best is not None:
-    x1,y1,x2,y2 = map(int, re.findall(r"-?\d+", best.get("bounds")))
-    print((x1+x2)//2, (y1+y2)//2)
-PYG3
+    if "الإعدادات" in d or "Settings" in d:
+        m = re.findall(r"-?\d+", n.get("bounds") or "")
+        if len(m) == 4:
+            print(*map(int, m)); break
+PYGB
 )
-    if [ -z "${ITEM:-}" ] && [ -n "${GEAR:-}" ]; then
-      # مش لاقي العنصر في الدامب: نضرب نقطة محسوبة من مكان الترس نفسه
-      DENS=$(adb shell wm density | tr -d '\r' | awk -F': ' '{print $2}' | head -1)
-      DENS=${DENS:-440}
-      ITEM=$(GEAR="$GEAR" DENS="$DENS" python3 - <<'PYG4'
+    say "gear: gear box ${GEARBOX:-not found}"
+    TAPPED=""
+    if [ -n "${GEARBOX:-}" ]; then
+      # لو الأسماء ظاهرة في الشجرة بنجرب كل الأماكن، ولو مش ظاهرة بنضرب مكان المزامنة بس
+      SLOTS="28 56 56 0 90 56 56 112 0 112 -28 56 -56 0"
+      grep -q "المزامنة" "$OUT/gear-open.xml" 2>/dev/null || SLOTS="28 56"
+      for SLOT in $SLOTS; do
+        set -- $SLOT
+        XY=$(GEARBOX="$GEARBOX" DX="$1" DY="$2" python3 - <<'PYGC'
 import os
-gx, gy = map(int, os.environ["GEAR"].split())
-scale = float(os.environ["DENS"]) / 160.0
-print(int(gx + 56 * scale), gy)   # أول عنصر في الصف بتاع الترس، الاتجاه معكوس في العربي
-PYG4
+x1, y1, x2, y2 = map(int, os.environ["GEARBOX"].split())
+scale = (x2 - x1) / 48.0
+cx = (x1 + x2) / 2 + int(os.environ["DX"]) * scale
+cy = (y1 + y2) / 2 + int(os.environ["DY"]) * scale
+print(int(cx), int(cy))
+PYGC
 )
-      say "gear: item computed at ${ITEM:-none}"
+        say "gear: tapping slot ${SLOT} at $XY"
+        adb shell input tap $XY
+        sleep 1
+        dump_ui gear-after.xml >/dev/null 2>&1 || true
+        if ! grep -q "المزامنة\|Sync" "$OUT/gear-after.xml" 2>/dev/null; then
+          TAPPED="$XY"
+          say "gear: fan closed after tapping $XY"
+          break
+        fi
+      done
     fi
-    say "gear: item to tap ${ITEM:-not found}"
-    [ -n "${ITEM:-}" ] && adb shell input tap $ITEM
+    ITEM="$TAPPED"
     sleep 4
     wait $REC 2>/dev/null || true
     adb pull /sdcard/gear-fan.mp4 "$OUT/gear-fan.mp4" >/dev/null 2>&1 && say "gear: recording $(wc -c < "$OUT/gear-fan.mp4") bytes" || say "gear: recording pull failed"

@@ -15,6 +15,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.*
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -141,6 +143,8 @@ class MainActivity : ComponentActivity() {
         var notifAsk by remember { mutableStateOf(false) }
         var fanOpen by remember { mutableStateOf(false) }
         var gearOpen by remember { mutableStateOf(false) }
+        // مكان الترس على الشاشة: العنقود لازم يطلع من الترس نفسه مش من ركن الشاشة
+        var gearPos by remember { mutableStateOf(IntOffset.Zero) }
         var ready by rememberSaveable { mutableStateOf(false) }
         var today by remember { mutableStateOf(LocalDate.now()) }
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -304,7 +308,14 @@ class MainActivity : ComponentActivity() {
                                 .tapScale { gearOpen = false },
                         )
                     }
-                    Box(Modifier.align(Alignment.TopEnd).absolutePadding(top = 8.dp, right = 24.dp)) {
+                    Box(
+                        Modifier.align(Alignment.TopStart).offset {
+                            // صندوق العنقود أكبر من الترس، فبنزقه عشان مركزه يقع على مركز الترس
+                            val half = SettingsFanBox.roundToPx() / 2
+                            val gearHalf = 24.dp.roundToPx()
+                            IntOffset(gearPos.x + gearHalf - half, gearPos.y + gearHalf - half)
+                        },
+                    ) {
                         SettingsFan(
                             open = gearOpen,
                             onToggle = { gearOpen = it },
@@ -356,6 +367,7 @@ class MainActivity : ComponentActivity() {
                                     onOpen = { detail = it.id },
                                     onViewAll = { tab = 1 },
                                     onGear = { gearOpen = true },
+                                    onGearBounds = { gearPos = it },
                                 )
                                 1 -> AllListsTab(items, today, ::refresh, onOpen = { detail = it.id }, onToggle = ::toggle, onDelete = ::delete)
                                 2 -> NotificationsTab(items, today, ::refresh)
