@@ -63,14 +63,19 @@ object QuickAdd {
         Regex("كل\\s+($AR+)").find(s)?.let { m ->
             val day = WEEKDAYS[m.groupValues[1]]
             if (day != null) {
-                repeat = "weekly:$day"; date = nextWeekday(now.toLocalDate(), day, strictlyAfter = false)
+                // صيغة التطبيق نفسه (Repeat.days): "dow:1" والاتنين = 1 … الحد = 7.
+                // قبل كده كان "weekly:MONDAY" وده مش صيغة التطبيق، فالشيبس كانت بتقول
+                // "من غير تكرار" والمهمة مكانت بتتكرر خالص.
+                repeat = Repeat.days(listOf(day.value)); date = nextWeekday(now.toLocalDate(), day, strictlyAfter = false)
                 understood += m.value.trim()
                 cut(m)
             }
         }
-        if (repeat == null) Regex("كل يوم").find(s)?.let { repeat = "daily"; understood += "كل يوم"; cut(it) }
-        if (repeat == null) Regex("كل اسبوع|كل أسبوع").find(s)?.let { repeat = "weekly"; understood += "كل أسبوع"; cut(it) }
-        if (repeat == null) Regex("كل شهر").find(s)?.let { repeat = "monthly"; understood += "كل شهر"; cut(it) }
+        if (repeat == null) Regex("كل يوم").find(s)?.let { repeat = Repeat.ALL; understood += "كل يوم"; cut(it) }
+        // "كل أسبوع" من غير يوم محدد: نفس اليوم اللي هو بيكتب فيه
+        if (repeat == null) Regex("كل اسبوع|كل أسبوع").find(s)?.let {
+            repeat = Repeat.days(listOf(now.dayOfWeek.value)); understood += "كل أسبوع"; cut(it)
+        }
 
         // ٢) التاريخ
         if (date == null) {
@@ -161,7 +166,7 @@ object QuickAdd {
         }
 
         // "كل يوم" من غير تاريخ بيبدأ من النهاردة. برضه قرار صاحب التطبيق.
-        if (date == null && repeat == "daily") date = now.toLocalDate()
+        if (date == null && repeat == Repeat.ALL) date = now.toLocalDate()
 
         val title = used.toString().replace(Regex("\\s+"), " ").trim().trim(',', '،', '.', '-')
         return Parsed(title = title, date = date, time = time, repeat = repeat, understood = understood)
