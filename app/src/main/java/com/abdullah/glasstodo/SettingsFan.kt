@@ -106,6 +106,9 @@ fun SettingsFan(
         Pair(0f, 2f * u),
     )
 
+    // في العربي الهيدر بيتقلب فالترس بيقف شمال: العنقود لازم يطلع يمين مش شمال
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val dir = if (rtl) -1f else 1f
     Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
@@ -114,7 +117,7 @@ fun SettingsFan(
                 Box(
                     Modifier
                         .align(Alignment.Center)
-                        .absoluteOffset(x = (spot.first * p).dp, y = (spot.second * p).dp)
+                        .absoluteOffset(x = (spot.first * p * dir).dp, y = (spot.second * p).dp)
                         .alpha(p.coerceIn(0f, 1f)),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {

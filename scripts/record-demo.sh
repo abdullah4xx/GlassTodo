@@ -345,8 +345,9 @@ for n in root.iter("node"):
 PYG
 ) && { say "gear: skipping onboarding at $XY"; adb shell input tap $XY; sleep 2; }
   done
+  dump_ui gear-closed.xml >/dev/null 2>&1 || true
   shot shot-gear-closed.png
-  say "gear: closed nodes: $(grep -oE 'content-desc="[^"]+"' "$OUT/shot-gear-closed.png.xml" 2>/dev/null | head -12 | tr '\n' ' ')"
+  say "gear: closed nodes: $(grep -oE 'content-desc="[^"]+"' "$OUT/gear-closed.xml" 2>/dev/null | head -12 | tr '\n' ' ')"
   GEAR=$(UIX="$OUT/shot-gear-closed.png.xml" python3 - <<'PYG2'
 import os, re, xml.etree.ElementTree as ET
 root = ET.parse(os.environ["UIX"]).getroot()
@@ -360,7 +361,7 @@ PYG2
   say "gear: gear button at ${GEAR:-not found}"
   if [ -n "${GEAR:-}" ]; then
     adb shell rm -f /sdcard/gear-fan.mp4 >/dev/null 2>&1 || true
-    adb shell screenrecord --time-limit 9 --bit-rate 4000000 /sdcard/gear-fan.mp4 &
+    adb shell screenrecord --time-limit 14 --bit-rate 4000000 /sdcard/gear-fan.mp4 &
     REC=$!
     sleep 1
     adb shell input tap $GEAR
@@ -368,7 +369,24 @@ PYG2
     shot shot-gear-open.png
     dump_ui gear-open.xml >/dev/null 2>&1 || true
     say "gear: open nodes: $(grep -oE 'content-desc="[^"]+"|text="[^"]+"' "$OUT/gear-open.xml" 2>/dev/null | head -16 | tr '\n' ' ')"
-    sleep 9
+    # نلمس عنصر من القائمة عشان الفيديو يوري الفتح والاختيار والقفل
+    sleep 2
+    ITEM=$(UIX="$OUT/gear-open.xml" python3 - <<'PYG3'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+best = None
+for n in root.iter("node"):
+    d = n.get("content-desc") or ""
+    if ("المزامنة" in d or "Sync" in d) and n.get("bounds"):
+        best = n
+if best is not None:
+    x1,y1,x2,y2 = map(int, re.findall(r"-?\d+", best.get("bounds")))
+    print((x1+x2)//2, (y1+y2)//2)
+PYG3
+)
+    say "gear: item to tap ${ITEM:-not found}"
+    [ -n "${ITEM:-}" ] && adb shell input tap $ITEM
+    sleep 4
     wait $REC 2>/dev/null || true
     adb pull /sdcard/gear-fan.mp4 "$OUT/gear-fan.mp4" >/dev/null 2>&1 && say "gear: recording $(wc -c < "$OUT/gear-fan.mp4") bytes" || say "gear: recording pull failed"
   fi
