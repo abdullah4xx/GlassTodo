@@ -174,7 +174,7 @@ fun RangeChips(date: LocalDate, endDate: LocalDate?, onEnd: (LocalDate?) -> Unit
 
 /* ---------- التكرار ---------- */
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RepeatEditor(
     repeat: String?,
@@ -218,17 +218,25 @@ fun RepeatEditor(
 
             if (mode == MODE_DAYS) {
                 val dows = Repeat.daysOf(repeat)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                // الاسم كامل والكبسولة بتاخد عرض نصها، والأيام بتنزل سطر تاني لو ما فيش
+                // مساحة: قبل كده كان كل يوم واخد سُبع الشاشة والاسم متقصوص على "ال"
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     (1..7).forEach { d ->
                         val on = d in dows
+                        val label = Repeat.fullDay(d)
                         Box(
-                            Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp))
+                            Modifier.height(38.dp).clip(RoundedCornerShape(12.dp))
                                 .background(if (on) scheme.surfaceContainerHigh else scheme.surfaceContainerLow)
-                                .tapScale { onRepeat(Repeat.days(if (on) dows - d else dows + d)) },
+                                .tapScale { onRepeat(Repeat.days(if (on) dows - d else dows + d)) }
+                                .padding(horizontal = 12.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             TText(
-                                Repeat.shortDay(d).take(2),
+                                label,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
                                 maxLines = 1,
