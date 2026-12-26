@@ -67,7 +67,11 @@ class CardWidgetProvider : AppWidgetProvider() {
 
         /** البطاقة كاملة: خلفية متدرجة بحلقة خفيفة، العنوان، الشبكة، والشريط. */
         private fun cardBitmap(c: Context, card: CardDemo.Card, wPx: Int, hPx: Int): Bitmap {
-            val s = wPx / REF_W.toFloat()
+            // البطاقة بتتحط جوه الودجت بنسبة المرجع نفسها: لو الودجت أقصر من
+            // نسبة المرجع بنضغط المقاس شوية بدل ما نقص صف، وبعدين بنوسّطها.
+            val s = minOf(wPx / REF_W, hPx / REF_FULL_H)
+            val cardW = REF_W * s
+            val left0 = (wPx - cardW) / 2f
             val pad = REF_PAD * s
             val titleBaseline = REF_TITLE_BASELINE * s
             val titleSize = REF_TITLE_SIZE * s
@@ -94,7 +98,7 @@ class CardWidgetProvider : AppWidgetProvider() {
             val radius = REF_RADIUS * s
 
             // الخلفية: تدرّج خفيف من فوق لتحت + حلقة أفتح شوية على الحرف
-            val rect = RectF(0f, 0f, wPx.toFloat(), cardH.toFloat())
+            val rect = RectF(left0, 0f, left0 + cardW, cardH.toFloat())
             paint.shader = LinearGradient(
                 0f, 0f, 0f, cardH.toFloat(),
                 blend(card.background, Color.WHITE, 0.06f),
@@ -108,7 +112,7 @@ class CardWidgetProvider : AppWidgetProvider() {
             paint.color = blend(card.background, Color.WHITE, 0.14f)
             val half = paint.strokeWidth / 2f
             canvas.drawRoundRect(
-                RectF(half, half, wPx - half, cardH - half),
+                RectF(left0 + half, half, left0 + cardW - half, cardH - half),
                 radius,
                 radius,
                 paint,
@@ -119,7 +123,7 @@ class CardWidgetProvider : AppWidgetProvider() {
             paint.typeface = appTypeface(c, card.title, 600)
             paint.textSize = titleSize
             paint.color = card.titleColor
-            canvas.drawText(card.title, pad, titleBaseline, paint)
+            canvas.drawText(card.title, left0 + pad, titleBaseline, paint)
 
             // الشبكة: مربعات مدوّرة، المتعلّم بلون البطاقة الفاتح واللي لسه بالخافت
             val cellR = cell * CELL_RADIUS_RATIO
@@ -129,7 +133,7 @@ class CardWidgetProvider : AppWidgetProvider() {
                 paint.color = shade
                 val col = i % COLS
                 val row = i / COLS
-                val left = pad + col * (cell + gap)
+                val left = left0 + pad + col * (cell + gap)
                 val top = gridTop + row * (cell + gap)
                 cellRect.set(left, top, left + cell, top + cell)
                 canvas.drawRoundRect(cellRect, cellR, cellR, paint)
@@ -137,7 +141,7 @@ class CardWidgetProvider : AppWidgetProvider() {
 
             // الشريط: كبسولة، إما "Check-In" فاتحة بنص غامق، أو غامقة فيها علامة وعدّاد
             val pillTop = gridTop + gridH + pillGap
-            val pill = RectF(pillInset, pillTop, wPx - pillInset, pillTop + pillH)
+            val pill = RectF(left0 + pillInset, pillTop, left0 + cardW - pillInset, pillTop + pillH)
             paint.color = if (card.done) card.pillDark else card.pillLight
             canvas.drawRoundRect(pill, pillH / 2f, pillH / 2f, paint)
             paint.typeface = appTypeface(c, "Check-In", 700)
@@ -191,6 +195,7 @@ class CardWidgetProvider : AppWidgetProvider() {
 
         // مقاسات المرجع (بطاقة ٢٣٣×٢٦٢ في صورته)
         private const val REF_W = 233f
+        private const val REF_FULL_H = 266.8f
         private const val REF_PAD = 14f
         private const val REF_TITLE_BASELINE = 35f
         private const val REF_TITLE_SIZE = 20f
@@ -200,7 +205,7 @@ class CardWidgetProvider : AppWidgetProvider() {
         private const val REF_PILL_H = 56f
         private const val REF_PILL_INSET = 9.5f
         private const val REF_PILL_GAP = 12f
-        private const val REF_PILL_TEXT = 18f
+        private const val REF_PILL_TEXT = 20f
         private const val REF_BOTTOM = 8f
         private const val REF_RADIUS = 31f
         private const val RING = 1.2f
