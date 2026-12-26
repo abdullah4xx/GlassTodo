@@ -351,6 +351,16 @@ if [ -f scripts/quickadd-only ]; then
     fi
     say "quickadd: fatal exceptions in logcat so far: $(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION')"
     dump_ui "$2.xml" >/dev/null 2>&1 || true
+    # سطر "فهمت" بيظهر بأنيميشن بعد الفتح، وبيحصل إن اللقطة تسبقه. بنستنى لحد ما
+    # يكون في الشجرة فعلاً وبعدين نصوّر تاني، عشان اللقطة توري اللي بنتكلم عنه.
+    local try
+    for try in 1 2 3; do
+      grep -q "فهمت" "$OUT/$2.xml" 2>/dev/null && break
+      say "quickadd: the فهمت line is not in the hierarchy yet, waiting ($try)"
+      sleep 3
+      dump_ui "$2.xml" >/dev/null 2>&1 || true
+    done
+    shot "$2"
     say "quickadd: on screen: $(grep -oE 'text="[^"]+"' "$OUT/$2.xml" 2>/dev/null | head -14 | tr '\n' ' ')"
   }
   quickadd_shot "الليلة الساعة ١٠ مكالمة مع سارة" shot-quickadd-tonight.png
