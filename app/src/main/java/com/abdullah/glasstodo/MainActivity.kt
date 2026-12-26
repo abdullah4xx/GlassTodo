@@ -305,31 +305,29 @@ class MainActivity : ComponentActivity() {
                     if (gearOpen) {
                         Box(
                             Modifier.fillMaxSize()
-                                .zIndex(8f)
                                 .background(Color.Black.copy(alpha = 0.55f))
                                 .tapScale { gearOpen = false },
                         )
                     }
-                    // العنقود بيتحط بإحداثيات فعلية من شمال الشاشة. أي align بيعتمد على
-                    // اتجاه اللغة (TopStart = يمين في العربي)، فبنحسب الأساس بنفسنا.
-                    // zIndex: المحتوى بعد العنقود في الترتيب وبيرسم فوقه، فلازم نرفعه فوقه
-                    BoxWithConstraints(Modifier.fillMaxSize().zIndex(9f)) {
+                    // نفس المكان اللي كان شغال، بس محسوب من مكان الترس نفسه بدل ركن الشاشة
+                    run {
                         val dens = androidx.compose.ui.platform.LocalDensity.current
-                        val fanPx = with(dens) { SettingsFanBox.roundToPx() }
-                        val half = fanPx / 2
-                        val gearHalf = with(dens) { 24.dp.roundToPx() }
-                        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
-                            androidx.compose.ui.unit.LayoutDirection.Rtl
-                        val baseX = if (rtl) constraints.maxWidth - fanPx else 0
-                        val tx = gearPos.x + gearHalf - half - baseX
-                        val ty = gearPos.y + gearHalf - half
-                        Box(Modifier.align(Alignment.TopStart).offset { IntOffset(tx, ty) }) {
-                        SettingsFan(
-                            open = gearOpen,
-                            onToggle = { gearOpen = it },
-                            onPanel = { p -> tab = 3; profileOpen = p; gearOpen = false },
-                            triggerVisible = false,
-                        )
+                        val sbTop = WindowInsets.statusBars.getTop(dens)
+                        val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+                        val gearLeft = with(dens) { gearPos.x.toDp() }
+                        val gearTop = with(dens) { (gearPos.y - sbTop).toDp() }
+                        Box(
+                            Modifier.align(Alignment.TopEnd).absolutePadding(
+                                top = (gearTop - 24.dp).coerceAtLeast(0.dp),
+                                right = (screenW - gearLeft - 48.dp).coerceAtLeast(0.dp),
+                            ),
+                        ) {
+                            SettingsFan(
+                                open = gearOpen,
+                                onToggle = { gearOpen = it },
+                                onPanel = { p -> tab = 3; profileOpen = p; gearOpen = false },
+                                triggerVisible = false,
+                            )
                         }
                     }
                     Row(Modifier.fillMaxSize()) {
