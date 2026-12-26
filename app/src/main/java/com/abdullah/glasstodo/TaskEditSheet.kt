@@ -150,6 +150,16 @@ fun TaskEditPanel(
 
         ScheduleEditor(schedule) { schedule = it }
 
+        if (!t.repeat.isNullOrBlank()) {
+            SectionLabel(stringResource(R.string.streak_title))
+            StreakGrid(t, java.time.LocalDate.now())
+            TText(
+                stringResource(R.string.streak_days, Streak.current(t, java.time.LocalDate.now())),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TText(
                 stringResource(

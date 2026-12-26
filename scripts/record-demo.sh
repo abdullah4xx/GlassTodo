@@ -1213,6 +1213,14 @@ sleep 4
 shot shot-priority-sheet.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
+# السلسلة: مهمة متكررة (الجيم) والشيت مسحوب لتحت عشان شبكة النقط تبان
+tap text "الجيم الساعة ٧" || tap text "Gym at seven" || say "streak: the recurring task did not open"
+sleep 4
+adb shell input swipe 540 1900 540 900 320 >/dev/null 2>&1 || true
+sleep 2
+shot shot-streak.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
 tap text "ابدأ يومي" || tap text "Start my day" || say "start day: the button was not found"
 sleep 4
 shot shot-start-day.png

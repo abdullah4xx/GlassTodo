@@ -171,7 +171,7 @@ class MainActivity : ComponentActivity() {
 
         fun toggle(t: Todo) {
             if (t.done) Haptics.tick(view) else Haptics.confirm(view)
-            commit(items.map { if (it.id == t.id) it.copy(done = !it.done) else it })
+            commit(items.map { if (it.id == t.id) it.copy(done = !it.done, doneOn = Streak.afterToggle(it, today)) else it })
         }
         fun delete(t: Todo) {
             Haptics.reject(view)
