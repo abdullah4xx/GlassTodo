@@ -130,6 +130,8 @@ class MainActivity : ComponentActivity() {
         var reviewAsk by remember { mutableStateOf(false) }
         var startDayAsk by remember { mutableStateOf(false) }
         var focusAsk by remember { mutableStateOf<String?>(null) }
+        // شاشة إثبات التصحيح البصري: بتتفتح بالـ intent بس، مش جزء من التطبيق
+        var opticsAsk by remember { mutableStateOf(false) }
         var profileOpen by remember { mutableIntStateOf(-1) }
         // الترس بقة في قائمة الزرار: من هنا بتطلع خياراته في عمود لفوق
         var gearOpen by remember { mutableStateOf(false) }
@@ -172,8 +174,6 @@ class MainActivity : ComponentActivity() {
         var welcomeSeen by remember { mutableStateOf(Onboarding.welcomeSeen(ctx)) }
         var notifAsk by remember { mutableStateOf(false) }
         var fanOpen by remember { mutableStateOf(false) }
-        // شاشة إثبات التصحيح البصري: بتتفتح بالـ intent بس، مش جزء من التطبيق
-        var opticsAsk by remember { mutableStateOf(false) }
         var ready by rememberSaveable { mutableStateOf(false) }
         var today by remember { mutableStateOf(LocalDate.now()) }
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
