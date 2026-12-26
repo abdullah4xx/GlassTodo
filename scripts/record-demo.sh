@@ -1386,8 +1386,11 @@ shot shot-start-day.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
 
-# وضع التركيز: العدّاد بيبدأ من لحظة الفتح
-adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open focus --es task d1 >/dev/null 2>&1 || say "focus: the intent did not start"
+# وضع التركيز: بنفتحه من مكانه الحقيقي (المهمة ← وضع التركيز) بدل الـ intent،
+# لأن الـ intent كان بيعدّي من غير ما يفتح الشاشة واللقطة تطلع للشاشة الرئيسية
+tap text "Buy milk and bread" || tap text "اشتري لبن وعيش" || say "focus: the first task did not open"
+sleep 3
+tap text "وضع التركيز" || tap text "Focus mode" || say "focus: the focus button was not found in the sheet"
 sleep 7
 shot shot-focus.png
 # إطار تاني بعد شوية: الرقم اتغير، والمطلوب يبان إن العمود مش بيتزحزح
