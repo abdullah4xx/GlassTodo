@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -304,13 +305,15 @@ class MainActivity : ComponentActivity() {
                     if (gearOpen) {
                         Box(
                             Modifier.fillMaxSize()
+                                .zIndex(8f)
                                 .background(Color.Black.copy(alpha = 0.55f))
                                 .tapScale { gearOpen = false },
                         )
                     }
                     // العنقود بيتحط بإحداثيات فعلية من شمال الشاشة. أي align بيعتمد على
                     // اتجاه اللغة (TopStart = يمين في العربي)، فبنحسب الأساس بنفسنا.
-                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // zIndex: المحتوى بعد العنقود في الترتيب وبيرسم فوقه، فلازم نرفعه فوقه
+                    BoxWithConstraints(Modifier.fillMaxSize().zIndex(9f)) {
                         val dens = androidx.compose.ui.platform.LocalDensity.current
                         val fanPx = with(dens) { SettingsFanBox.roundToPx() }
                         val half = fanPx / 2
