@@ -77,6 +77,27 @@ object QuickAdd {
             repeat = Repeat.days(listOf(now.dayOfWeek.value)); understood += "كل أسبوع"; cut(it)
         }
 
+        // ٢أ) وقت نسبي من دلوقتي: "بعد ساعة" و"بعد نص ساعة" و"بعد ربع ساعة"
+        // و"بعد ٣ ساعات" و"بعد ساعتين". الناتج تاريخ + وقت، والكلمات بتتشال من العنوان.
+        if (date == null && time == null) {
+            Regex("بعد\\s*(?:ساعتين|(نص|ربع|\\d+)?\\s*(?:ساعة|ساعه|ساعات))").find(s)?.let { m ->
+                val mins = when {
+                    m.value.contains("ساعتين") -> 120
+                    m.groupValues[1] == "نص" -> 30
+                    m.groupValues[1] == "ربع" -> 15
+                    m.groupValues[1].isEmpty() -> 60
+                    else -> (m.groupValues[1].toIntOrNull() ?: 0) * 60
+                }
+                if (mins > 0) {
+                    val at = now.plusMinutes(mins.toLong())
+                    date = at.toLocalDate()
+                    time = at.toLocalTime().withSecond(0).withNano(0)
+                    understood += m.value.trim()
+                    cut(m)
+                }
+            }
+        }
+
         // ٢) التاريخ
         if (date == null) {
             Regex("بعد\\s*(\\d+)\\s*(يوم|أيام|ايام)").find(s)?.let {
