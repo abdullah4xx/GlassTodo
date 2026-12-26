@@ -156,7 +156,7 @@ fun SettingsFan(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(action.icon, null, Modifier.size(22.dp), tint = scheme.onSurface)
+                        Icon(action.icon, null, Modifier.size(22.dp).opticalLift(), tint = scheme.onSurface)
                     }
                     // الاسم تحت الدايرة. requiredSize عشان الـ Box الأب مقاسه 48dp
                     // والكولوم كان بيتقصّر لـ 48 فيختفي النص (النص بياخد صفر ارتفاع).

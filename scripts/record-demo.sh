@@ -1292,6 +1292,13 @@ adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open task 
 sleep 6
 shot shot-calendar-task.png
 
+# التصحيح البصري: نفس العنصر بالقياس العادي وجنبه بعد التصحيح
+adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open optics >/dev/null 2>&1 || say "optics: the intent did not start"
+sleep 4
+shot shot-optics-pair.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+
 # الترس جوه قائمة الزرار: بنفتح القائمة، وبعدها نلمس الترس، وبعدها عموده لفوق
 adb shell am force-stop $PKG >/dev/null 2>&1
 launch >/dev/null 2>&1 || true

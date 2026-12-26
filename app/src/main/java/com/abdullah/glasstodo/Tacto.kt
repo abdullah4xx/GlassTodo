@@ -335,12 +335,13 @@ fun TaskCard(
 fun CheckRing(done: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Box(
-        Modifier.size(30.dp).clip(CircleShape)
+        // الدايرة بتتكبّر ٢٪: دايرة بنفس قُطر مربع بتتقري أصغر، والتصحيح ده بيرجّعها
+        Modifier.size(30.dp * Optics.ROUND_VS_SQUARE).clip(CircleShape)
             .border(1.5.dp, if (done) scheme.secondary else scheme.outline, CircleShape)
             .tapScale(onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (done) Icon(Icons.Outlined.Check, "Done", Modifier.size(16.dp), tint = scheme.secondary)
+        if (done) Icon(Icons.Outlined.Check, "Done", Modifier.size(16.dp).opticalLift(), tint = scheme.secondary)
     }
 }
 

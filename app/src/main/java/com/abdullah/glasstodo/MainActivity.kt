@@ -155,6 +155,11 @@ class MainActivity : ComponentActivity() {
                 focusAsk = intent?.getStringExtra("task")
                 openRequest.value = null
             }
+            if (openRequest.value == "optics") {
+                tab = 0
+                opticsAsk = true
+                openRequest.value = null
+            }
             if (openRequest.value == Updater.OPEN_UPDATES) {
                 tab = 3
                 profileOpen = 3
@@ -167,6 +172,8 @@ class MainActivity : ComponentActivity() {
         var welcomeSeen by remember { mutableStateOf(Onboarding.welcomeSeen(ctx)) }
         var notifAsk by remember { mutableStateOf(false) }
         var fanOpen by remember { mutableStateOf(false) }
+        // شاشة إثبات التصحيح البصري: بتتفتح بالـ intent بس، مش جزء من التطبيق
+        var opticsAsk by remember { mutableStateOf(false) }
         var ready by rememberSaveable { mutableStateOf(false) }
         var today by remember { mutableStateOf(LocalDate.now()) }
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -546,6 +553,10 @@ class MainActivity : ComponentActivity() {
                         onFocus = { detail = null; focusId = t.id },
                     )
                 }
+            }
+
+            if (opticsAsk) {
+                OpticsProof(onClose = { opticsAsk = false })
             }
 
             items.firstOrNull { it.id == focusId }?.let { ft ->

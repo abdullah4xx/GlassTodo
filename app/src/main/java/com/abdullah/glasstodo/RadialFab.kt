@@ -192,7 +192,7 @@ fun RadialFab(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(action.icon, null, Modifier.size(22.dp), tint = scheme.onSurface)
+                        Icon(action.icon, null, Modifier.size(22.dp).opticalLift(), tint = scheme.onSurface)
                     }
                     if (action.badge && openCount > 0) {
                         Box(
@@ -230,7 +230,8 @@ fun RadialFab(
             Icon(
                 if (expanded) Icons.Outlined.Close else Icons.Outlined.Add,
                 if (expanded) closeLabel else openLabel,
-                Modifier.size(26.dp),
+                // + بيقعد واطي شوية في نص الدايرة زي أي حرف، فبنرفعه نص dp
+                Modifier.size(26.dp).opticalLift(),
                 tint = scheme.onSecondaryContainer,
             )
         }
