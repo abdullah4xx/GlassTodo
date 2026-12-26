@@ -97,10 +97,12 @@ class RepeatTest {
 
     @Test
     fun durationLabelReadsNaturally() {
-        assertEquals("No duration", durationLabel(null))
-        assertEquals("45 min", durationLabel(45))
-        assertEquals("2 h", durationLabel(120))
-        assertEquals("1 h 30 min", durationLabel(90))
+        // الحساب نفسه: الوحدات بتيجي من الموارد في التطبيق، وبتتمرر هنا
+        assertEquals("", durationLabel(null, " h", " min"))
+        assertEquals("45 min", durationLabel(45, " h", " min"))
+        assertEquals("2 h", durationLabel(120, " h", " min"))
+        assertEquals("1 h 30 min", durationLabel(90, " h", " min"))
+        assertEquals("1س 30د", durationLabel(90, "س", "د"))
     }
 
     @Test

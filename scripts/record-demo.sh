@@ -33,6 +33,19 @@ fi
 echo "APK: $APK"
 say() { echo "[shots] $*"; }
 
+# بوابة الاختبارات: مفيش لقطات ولا إصدار من غير اختبارات ناجحة.
+# مكانها هنا لأن تعديل ملف الـ workflow محتاج صلاحية مش متاحة؛ السكربت جزء من الشغل العادي.
+say "unit tests: running"
+if ./gradlew testDebugUnitTest --no-daemon --console=plain > "$OUT/unit-tests.log" 2>&1; then
+  say "unit tests: pass ($(grep -h '<testcase' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | wc -l) cases)"
+else
+  say "unit tests: FAILED"
+  grep -E "FAILED|^e: |AssertionError" "$OUT/unit-tests.log" | head -20 || true
+  # الرسالة نفسها من تقرير الاختبار، عشان السبب يبان في اللوج مش اسم الاختبار بس
+  grep -ho '<failure message="[^"]*"' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -10 || true
+  exit 1
+fi
+
 focus_now() { adb shell dumpsys window 2>/dev/null | grep -m1 -E 'mCurrentFocus|mFocusedApp' | tr -d '\r'; }
 
 # uiautomator, not the window-focus line: focus is unreliable on a cold emulator, and the
@@ -258,6 +271,34 @@ record_fan_clip() {
   adb pull /sdcard/fan.mp4 "$OUT/fan.mp4" >/dev/null 2>&1 || say "fan clip: pull failed"
   adb shell rm -f /sdcard/fan.mp4 >/dev/null 2>&1 || true
   [ -s "$OUT/fan.mp4" ] && say "fan clip: $OUT/fan.mp4 ($(wc -c < "$OUT/fan.mp4") bytes)" || say "fan clip: missing"
+}
+
+# كليب عمود الإعدادات: بنسجّل الفتح والقفل عشان الحركة تتراجع بالإطارات،
+# مش بلقطة واحدة ساكنة. القفل بيتم بدوسة على الستارة برّه العمود.
+record_gear_clip() {
+  local focus
+  focus=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
+  case "$focus" in
+    *glasstodo*) : ;;
+    *) say "gear clip: the app is not in front, relaunching"
+       launch >/dev/null 2>&1 || true
+       sleep 4 ;;
+  esac
+  adb shell rm -f /sdcard/gear.mp4 >/dev/null 2>&1 || true
+  adb shell "screenrecord --time-limit 30 --bit-rate 6000000 /sdcard/gear.mp4" >/dev/null 2>&1 &
+  sleep 2
+  tap content-desc "افتح القائمة" || say "gear clip: the + menu did not open"
+  sleep 2
+  tap content-desc "الإعدادات" || say "gear clip: the gear item was not found"
+  sleep 3
+  # دوسة برّه العمود = قفل، ودي اللي بتشغّل حركة الخروج
+  adb shell input tap 90 700 >/dev/null 2>&1 || true
+  sleep 3
+  adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+  sleep 4
+  adb pull /sdcard/gear.mp4 "$OUT/gear-column.mp4" >/dev/null 2>&1 || say "gear clip: pull failed"
+  adb shell rm -f /sdcard/gear.mp4 >/dev/null 2>&1 || true
+  [ -s "$OUT/gear-column.mp4" ] && say "gear clip: $OUT/gear-column.mp4 ($(wc -c < "$OUT/gear-column.mp4") bytes)" || say "gear clip: missing"
 }
 
 place_widget() {
@@ -1178,16 +1219,8 @@ sleep 4
 widget_preview_shot
 widget_click_path
 
-if [ -f scripts/run-fingerprint-test ]; then
-  fingerprint_test || say "fp: test returned $?"
-fi
-
-if [ -f scripts/run-avatar-test ]; then
-  # الاسم بيتكتب مرة واحدة قبل الاختبار ده: كل لقطة في التشغيل بتشوف نفس الاسم،
-  # مش نور في لقطة وعبدالله في التانية.
-  set_lang en "Noor"
-  avatar_test || say "avatar: test returned $?"
-fi
+# اختبارات البصمة والصورة اتشالت مع الماركرز بتوعها: كانوا بيشغلوا كل مرة
+# ويزوّدوا دقايق على كل تشغيل، ومحدش بيقرا نتايجهم.
 
 # the radial menu, open: the still that shows the five items and the count badge.
 # The landscape still ends with a back press, so the app has to be brought forward again
@@ -1304,12 +1337,49 @@ adb shell am force-stop $PKG >/dev/null 2>&1
 launch >/dev/null 2>&1 || true
 wait_ui || say "WARN: app did not come up for the gear stills"
 sleep 4
+# ميزانية البلور بتحفظ قرارها: على المحاكي (GPU برمجي) بتطفي البلور أول مرة.
+# عشان اللقطة تبيّن البلور نفسه، بنمسح القرار قبل الخطوة دي، وبناخد كمان لقطة
+# متأخرة بتوضح شكل الستارة البديلة بعد ما الميزانية تسيب البلور.
+adb shell run-as $PKG rm -f shared_prefs/blur_prefs.xml >/dev/null 2>&1 || true
+# كلفة البلور: بنصفّر عدّاد الإطارات قبل الفتح، وبنقراه بعد القفل
+adb shell dumpsys gfxinfo $PKG reset >/dev/null 2>&1 || true
 tap content-desc "افتح القائمة" || say "gear: the + menu did not open"
 sleep 2
 shot shot-fab-open.png
 tap content-desc "الإعدادات" || say "gear: the gear item was not found in the + menu"
 sleep 3
 shot shot-gear-column.png
+# صفحة إعدادات: كل عنصر في العمود بيفتح صفحته لوحده
+tap content-desc "التنبيهات" || say "settings: the reminders item was not found in the column"
+sleep 3
+shot shot-settings-reminders.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+tap content-desc "افتح القائمة" || say "settings: the + menu did not open again"
+sleep 2
+tap content-desc "الإعدادات" || say "settings: the gear item was not found again"
+sleep 3
+tap content-desc "التحديث" || say "settings: the updates item was not found in the column"
+sleep 3
+shot shot-settings-updates.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+tap content-desc "افتح القائمة" || say "settings: the + menu did not open for the close check"
+sleep 2
+tap content-desc "الإعدادات" || say "settings: the gear item was not found for the close check"
+sleep 3
+
+# القفل: دوسة على الستارة، وبعدها لقطة بدل ما العمود يفضل على الشاشة
+adb shell input tap 90 700 >/dev/null 2>&1 || true
+sleep 1
+shot shot-gear-column-late.png
+shot shot-gear-closed.png
+adb shell dumpsys gfxinfo $PKG > "$OUT/gfxinfo-menu.txt" 2>/dev/null || true
+say "menu frames: $(grep -m1 -i 'Total frames' "$OUT/gfxinfo-menu.txt" | tr -s ' ')"
+say "menu janky: $(grep -m1 -i 'Janky frames' "$OUT/gfxinfo-menu.txt" | tr -s ' ')"
+say "menu p90: $(grep -m1 -i '90th percentile' "$OUT/gfxinfo-menu.txt" | tr -s ' ')"
+sleep 2
+record_gear_clip
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
 
@@ -1317,11 +1387,23 @@ sleep 2
 adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open startday >/dev/null 2>&1 || say "start day: the intent did not start"
 sleep 6
 shot shot-start-day.png
+# لازم نقفل شاشة ابدأ يومي الأول، وإلا لقطة التركيز بتطلع هي هي
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
 
-# وضع التركيز: العدّاد بيبدأ من لحظة الفتح
-adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open focus --es task d1 >/dev/null 2>&1 || say "focus: the intent did not start"
+# وضع التركيز: بنفتحه من مكانه الحقيقي (المهمة ← وضع التركيز) بدل الـ intent،
+# لأن الـ intent كان بيعدّي من غير ما يفتح الشاشة واللقطة تطلع للشاشة الرئيسية
+tap text "Buy milk and bread" || tap text "اشتري لبن وعيش" || say "focus: the first task did not open"
+sleep 3
+# الزرار تحت الشيت، فلازم ننزل فيه الأول
+adb shell input swipe 360 1250 360 650 300 >/dev/null 2>&1 || true
+sleep 2
+tap text "وضع التركيز" || tap text "Focus mode" || say "focus: the focus button was not found in the sheet"
 sleep 7
 shot shot-focus.png
+# إطار تاني بعد شوية: الرقم اتغير، والمطلوب يبان إن العمود مش بيتزحزح
+sleep 5
+shot shot-focus-2.png
 
 # مراجعة الأسبوع: زرارها يوم الجمعة بس، فبنطلبها من التطبيق نفسه
 adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open review >/dev/null 2>&1 || say "review: the intent did not start"

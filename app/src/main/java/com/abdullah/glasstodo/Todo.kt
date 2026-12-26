@@ -173,14 +173,24 @@ fun Todo.durationText(): String? = when {
 /** نص المدة: 45 min / 2 h / 1 h 30 min. */
 /** مدة مقروءة بلغة الواجهة: ٤٥ د، ١ س، ١ س ٣٠ د. */
 fun durationLabel(min: Int?): String {
-    if (min == null || min <= 0) return ""
     val ar = java.util.Locale.getDefault().language == "ar"
-    val h = Str.of(if (ar) R.string.unit_hour_ar else R.string.unit_hour_en)
-    val m = Str.of(if (ar) R.string.unit_minute_ar else R.string.unit_minute_en)
+    return durationLabel(
+        min,
+        Str.of(if (ar) R.string.unit_hour_ar else R.string.unit_hour_en),
+        Str.of(if (ar) R.string.unit_minute_ar else R.string.unit_minute_en),
+    )
+}
+
+/**
+ * نفس الحساب من غير موارد، عشان يتختبر. الوحدات بتتمرر: "h" و" min" في الإنجليزي،
+ * "س" و"د" في العربي.
+ */
+fun durationLabel(min: Int?, hour: String, minute: String): String {
+    if (min == null || min <= 0) return ""
     return when {
-        min < 60 -> "$min$m"
-        min % 60 == 0 -> "${min / 60}$h"
-        else -> "${min / 60}$h ${min % 60}$m"
+        min < 60 -> "$min$minute"
+        min % 60 == 0 -> "${min / 60}$hour"
+        else -> "${min / 60}$hour ${min % 60}$minute"
     }
 }
 

@@ -199,7 +199,7 @@ object TodoRepository {
                     val token = JSONObject(txt).optString("token", "")
                     if (token.isBlank()) SignInResult.Wrong(Str.of(R.string.err_signin_no_token))
                     else when (val saved = saveConfig(c, DEFAULT_BASE, token)) {
-                        is UrlCheck.Bad -> SignInResult.Wrong(Str.of(R.string.err_sync_bad_url, saved.reason))
+                        is UrlCheck.Bad -> SignInResult.Wrong(Str.of(R.string.err_sync_bad_url, saved.reason.text(saved.detail)))
                         is UrlCheck.Ok -> {
                             // بنحفظ الاسم (مش سر) وكلمة السر (مشفّرة في الـ Keystore)
                             // عشان شاشة الدخول تفتح باسمه، والبصمة هي اللي تكشف الباسورد
@@ -252,7 +252,7 @@ object TodoRepository {
     fun saveConfig(c: Context, url: String, token: String): UrlCheck {
         val check = SyncUrl.normalize(url)
         if (check is UrlCheck.Bad) {
-            status = status.copy(configured = isConfigured(c), error = Str.of(R.string.err_sync_bad_url, check.reason))
+            status = status.copy(configured = isConfigured(c), error = Str.of(R.string.err_sync_bad_url, check.reason.text(check.detail)))
             return check
         }
         val base = (check as UrlCheck.Ok).base
@@ -266,7 +266,7 @@ object TodoRepository {
     fun testConnection(c: Context, rawUrl: String, rawToken: String, onDone: (ConnectionResult) -> Unit) {
         val check = SyncUrl.normalize(rawUrl)
         if (check is UrlCheck.Bad) {
-            main.post { onDone(ConnectionResult.InvalidUrl(check.reason)) }
+            main.post { onDone(ConnectionResult.InvalidUrl(check.reason.text(check.detail))) }
             return
         }
         val base = (check as UrlCheck.Ok).base

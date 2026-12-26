@@ -10,7 +10,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -23,6 +30,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -132,9 +140,12 @@ class MainActivity : ComponentActivity() {
         var focusAsk by remember { mutableStateOf<String?>(null) }
         // شاشة إثبات التصحيح البصري: بتتفتح بالـ intent بس، مش جزء من التطبيق
         var opticsAsk by remember { mutableStateOf(false) }
-        var profileOpen by remember { mutableIntStateOf(-1) }
+        // صفحة الإعدادات المفتوحة: كل عنصر في عمود الترس بيفتح صفحته، -1 يعني مفيش
+        var settingsPage by remember { mutableIntStateOf(-1) }
         // الترس بقة في قائمة الزرار: من هنا بتطلع خياراته في عمود لفوق
         var gearOpen by remember { mutableStateOf(false) }
+        // العمود بيفضل مركّب لحد ما حركة القفل تخلص، وإلا كان بيختفي في لحظة القفل
+        var gearMounted by remember { mutableStateOf(false) }
         // الدوس على إشعار التحديث بيفتح لوحة التحديثات على طول (لوحة 3 في البروفايل)
         LaunchedEffect(openRequest.value) {
             if (openRequest.value == "review") {
@@ -164,7 +175,7 @@ class MainActivity : ComponentActivity() {
             }
             if (openRequest.value == Updater.OPEN_UPDATES) {
                 tab = 3
-                profileOpen = 3
+                settingsPage = PAGE_UPDATES
                 openRequest.value = null
             }
         }
@@ -324,13 +335,27 @@ class MainActivity : ComponentActivity() {
                 })
                 return@AppTheme
             }
+            // حالة البلور: المحتوى بيسجّل نفسه كمصدر، والقائمة بتسحب منه وتبلّيه
+            val hazeState = remember { HazeState() }
+            // لو الجهاز مش قادر على البلور، بنشيله ونسيب الستارة العادية
+            var blurOff by remember { mutableStateOf(BlurBudget.isOff(ctx)) }
+            LaunchedEffect(blurOff) { hazeState.blurEnabled = !blurOff }
+            LaunchedEffect(fanOpen, gearOpen) {
+                if (!(fanOpen || gearOpen) || blurOff) return@LaunchedEffect
+                val stop = BlurBudget.watch { blurOff = true; BlurBudget.turnOff(ctx) }
+                delay(1_600)   // ٣٠ إطار كفاية للحكم
+                stop()
+            }
+            // ٢٤dp كانت بتخلّي اللي ورا القائمة كتلة رمادية؛ ١٤dp بتسيب الصفحة
+            // معروفة وهي مش واضحة، وده اللي البلور المفروض يعمله
+            val menuBlurStyle = remember { HazeStyle(tints = emptyList(), blurRadius = 14.dp, noiseFactor = 0f) }
             CompositionLocalProvider(LocalNow provides rememberNow(), LocalContentReady provides (ready || !splash)) {
             // الريل بره الـ Scaffold: على الواسع بيمسك الشمال، وعلى الموبايل مفيش ريل خالص
-            Row(Modifier.fillMaxSize().background(backgroundBrushFor(theme, scheme))) {
+            Row(Modifier.fillMaxSize().hazeSource(hazeState).background(backgroundBrushFor(theme, scheme))) {
             if (wide) Box(Modifier.statusBarsPadding()) {
                 TactoNavRail(
                     tab,
-                    { tab = it; if (it != 3) profileOpen = -1 },
+                    { tab = it },
                     { tab = 0; composer = true },
                 )
             }
@@ -378,7 +403,7 @@ class MainActivity : ComponentActivity() {
                                         )
                                     },
                                     onRetry = { syncNow() },
-                                    onSetup = { profileOpen = 1; tab = 3 },
+                                    onSetup = { settingsPage = PAGE_SYNC },
                                     onSignInAgain = { signedIn = false },
                                     onRefresh = ::refresh,
                                     onToggle = ::toggle,
@@ -395,13 +420,8 @@ class MainActivity : ComponentActivity() {
                                 else -> ProfileTab(
                                     name = name,
                                     onName = { name = it; ctx.getSharedPreferences("profile_prefs", 0).edit().putString("name", it).apply() },
-                                    theme = theme,
-                                    onTheme = { theme = it; TodoStore.setTheme(ctx, it); refreshWidget() },
-                                    opacity = opacity,
-                                    onOpacity = { opacity = it; TodoStore.setOpacity(ctx, it) },
-                                    onOpacityFinished = { refreshWidget() },
                                     onSynced = { items = TodoStore.load(ctx) },
-                                    initialOpen = profileOpen,
+                                    onOpenPage = { settingsPage = it },
                                 )
                             }
                         }
@@ -451,39 +471,77 @@ class MainActivity : ComponentActivity() {
             }
             }
 
-            // على الموبايل: القائمة الدائرية في نص الشاشة تحت
-            // مرجع JellyFab: الزرار في الركن اليمين تحت الفعلي (مش End، اللي بيتقلب في العربي)
-            if (!wide) Box(Modifier.fillMaxSize(), contentAlignment = BottomRightFixed) {
-              // الستارة لوحدها: بتغطي الشاشة كلها وتقفل القائمة لما تتضغط
-              if (fanOpen || gearOpen) {
+            // البلور خلف القائمة: بيتاخد من المحتوى الحقيقي اللي وراها، وبيطلع ويختفي
+            // مع القائمة نفسها. الدوسة عليه بتقفل القائمة زي الستارة القديمة بالظبط.
+            val menuBlur by animateFloatAsState(
+                if (fanOpen || gearOpen) 1f else 0f,
+                tween(if (fanOpen || gearOpen) 180 else 220),
+                label = "menuBlur",
+            )
+            if (menuBlur > 0.01f) {
                 Box(
-                    Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
+                    Modifier.fillMaxSize()
+                        .graphicsLayer { alpha = menuBlur }
+                        .then(
+                            if (blurOff) Modifier.background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
+                            else Modifier.hazeEffect(state = hazeState, style = menuBlurStyle)
+                        )
                         .tapScale { fanOpen = false; gearOpen = false },
                 )
-              }
-              // الزرار ما بيتحركش من مكانه وهو بيفتح: العناصر هي اللي بتطلع منه
-              // في قوس لفوق وشمال، وده اللي بيخلي القائمة تبان خارجة من زرار مش دايرة حواليه
-              Box(Modifier.absolutePadding(right = 24.dp, bottom = 24.dp)) {
-                // عمود الإعدادات: بيطلع من نفس الزرار لفوق، بنفس حركة وشكل عناصر القائمة
-                if (gearOpen) {
+            }
+
+            // على الموبايل: القائمة الدائرية في نص الشاشة تحت
+            // مرجع JellyFab: الزرار في الركن اليمين تحت الفعلي (مش End، اللي بيتقلب في العربي)
+            LaunchedEffect(gearOpen) {
+                if (gearOpen) gearMounted = true
+                else {
+                    delay(360)   // مدة حركة القفل: ٤ عناصر × ١٢ms + سبرينج
+                    gearMounted = false
+                }
+            }
+
+            if (!wide) Box(Modifier.fillMaxSize(), contentAlignment = BottomRightFixed) {
+              // عمود الإعدادات فوق الزرار مش حواليه: الزرار بيفضل في ركنه بالظبط،
+              // والعمود بيقف فوقه بمسافة تسيبه ظاهر، فمفيش عنصر بيتغطى بالزرار.
+              Box(Modifier.absolutePadding(right = Dims.fabMargin, bottom = Dims.menuBottom)) {
+                if (gearMounted) {
                   SettingsFan(
                     open = gearOpen,
                     onToggle = { gearOpen = it },
-                    onPanel = { p -> tab = 3; profileOpen = p; gearOpen = false },
+                    onPanel = { p -> settingsPage = p; gearOpen = false },
                     triggerVisible = false,
                     column = true,
                   )
                 }
+              }
+              // الزرار ما بيتحركش من مكانه وهو بيفتح: العناصر هي اللي بتطلع منه
+              // في قوس لفوق وشمال، وده اللي بيخلي القائمة تبان خارجة من زرار مش دايرة حواليه
+              Box(Modifier.absolutePadding(right = Dims.fabMargin, bottom = Dims.fabMargin)) {
                 RadialFab(
                     tab = tab,
                     openCount = items.count { !it.done && it.dueDate == today.toString() },
                     open = fanOpen,
                     onToggle = { fanOpen = it },
-                    onTab = { t -> tab = t; if (t != 3) profileOpen = -1 },
+                    onTab = { t -> tab = t },
                     onAdd = { tab = 0; composer = true },
                     onGear = { fanOpen = false; gearOpen = true },
                 )
               }
+            }
+
+            // صفحة الإعدادات: فوق كل حاجة، بعنوانها وسهم رجوع، وزرار الرجوع في النظام كمان
+            if (settingsPage >= 0) {
+                BackHandler { settingsPage = -1 }
+                SettingsPage(
+                    page = settingsPage,
+                    theme = theme,
+                    onTheme = { theme = it; TodoStore.setTheme(ctx, it); refreshWidget() },
+                    opacity = opacity,
+                    onOpacity = { opacity = it; TodoStore.setOpacity(ctx, it) },
+                    onOpacityFinished = { refreshWidget() },
+                    onSynced = { items = TodoStore.load(ctx) },
+                    onBack = { settingsPage = -1 },
+                )
             }
 
             // خطوات أول تشغيل: كل خطوة على الشاشة الحقيقية، وفيها تخطي ظاهر

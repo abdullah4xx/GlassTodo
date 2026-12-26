@@ -151,9 +151,9 @@ fun GtMark(s: Dp, modifier: Modifier = Modifier) {
             path.close()
             drawPath(path, color)
         }
-        poly(Color(0xFFE0E0E0), 14f to 50f, 40f to 8f, 56f to 8f, 30f to 50f, 56f to 92f, 40f to 92f)
-        poly(Color(0xFFA0A0A0), 62f to 8f, 86f to 8f, 86f to 36f, 74f to 36f, 74f to 22f, 62f to 22f)
-        poly(Color(0xFF5F5F5F), 46f to 52f, 86f to 52f, 86f to 92f, 70f to 92f, 70f to 66f, 46f to 66f)
+        poly(MarkTone.light, 14f to 50f, 40f to 8f, 56f to 8f, 30f to 50f, 56f to 92f, 40f to 92f)
+        poly(MarkTone.mid, 62f to 8f, 86f to 8f, 86f to 36f, 74f to 36f, 74f to 22f, 62f to 22f)
+        poly(MarkTone.dark, 46f to 52f, 86f to 52f, 86f to 92f, 70f to 92f, 70f to 66f, 46f to 66f)
     }
 }
 
@@ -336,7 +336,7 @@ fun CheckRing(done: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Box(
         // الدايرة بتتكبّر ٢٪: دايرة بنفس قُطر مربع بتتقري أصغر، والتصحيح ده بيرجّعها
-        Modifier.size(30.dp * Optics.ROUND_VS_SQUARE).clip(CircleShape)
+        Modifier.size(Dims.checkRing * Optics.ROUND_VS_SQUARE).clip(CircleShape)
             .border(1.5.dp, if (done) scheme.secondary else scheme.outline, CircleShape)
             .tapScale(onClick),
         contentAlignment = Alignment.Center,

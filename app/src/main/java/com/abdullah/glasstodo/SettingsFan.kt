@@ -79,15 +79,18 @@ fun SettingsFan(
         GearAction(Icons.Outlined.SystemUpdate, stringResource(R.string.gear_updates), 3),
     )
     val progress = remember { List(actions.size) { Animatable(0f) } }
+    // الترتيب اللي العناصر بتظهر بيه: من الزرار برّه. في العمود العنصر القريب من
+    // الزرار هو الأخير في القايمة، فالترتيب بيتعكس عشان الموجة تطلع من الزرار.
+    fun revealRank(i: Int) = if (column) actions.size - 1 - i else i
     LaunchedEffect(open) {
         coroutineScope {
             actions.indices.forEach { i ->
                 launch {
                     if (open) {
-                        delay(i * 22L)
+                        delay(revealRank(i) * 22L)
                         progress[i].animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow))
                     } else {
-                        delay(i * 12L)
+                        delay(revealRank(i) * 12L)
                         progress[i].animateTo(0f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium))
                     }
                 }
@@ -100,14 +103,12 @@ fun SettingsFan(
     val item = 48f
     val u = item + gap
     val first = 24f + gap + item / 2f
-    // العمود: العناصر فوق بعضها لفوق من الزرار، بنفس المسافات
-    val columnSlots = listOf(
-        Pair(0f, -first),
-        Pair(0f, -first - u),
-        Pair(0f, -first - 2f * u),
-        Pair(0f, -first - 3f * u),
-        Pair(0f, -first - 4f * u),
-    )
+    // العمود: العناصر فوق بعضها لفوق من الزرار. المسافة هنا أوسع من القوس، لأن كل
+    // عنصر معاه اسمه تحته، ولو استخدمنا مسافة القوس الاسم بيلمس الدايرة اللي تحته.
+    // أول عنصر في القايمة فوق خالص، واللي جنب الزرار هو الأخير.
+    val cu = 66f
+    val cTop = 24f + cu * (actions.size - 1)
+    val columnSlots = actions.indices.map { i -> Pair(0f, -(cTop - i * cu)) }
     val slots = if (column) columnSlots else listOf(
         Pair(-first, 0f),
         Pair(-first / 2f, u),
@@ -120,7 +121,7 @@ fun SettingsFan(
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val dir = if (rtl) -1f else 1f
     val rootModifier = if (column) {
-        modifier.size(width = 72.dp, height = 340.dp)
+        modifier.size(width = 80.dp, height = (48f + cu * (actions.size - 1)).dp)
     } else {
         modifier.size(48.dp)
     }
@@ -169,8 +170,8 @@ fun SettingsFan(
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .absoluteOffset(y = 34.dp)
-                            .requiredSize(width = 72.dp, height = 16.dp),
+                            .absoluteOffset(y = 30.dp)
+                            .requiredSize(width = 80.dp, height = 13.dp),
                     )
                 }
             }
