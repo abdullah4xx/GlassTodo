@@ -348,7 +348,7 @@ PYG
   dump_ui gear-closed.xml >/dev/null 2>&1 || true
   shot shot-gear-closed.png
   say "gear: closed nodes: $(grep -oE 'content-desc="[^"]+"' "$OUT/gear-closed.xml" 2>/dev/null | head -12 | tr '\n' ' ')"
-  GEAR=$(UIX="$OUT/shot-gear-closed.png.xml" python3 - <<'PYG2'
+  GEAR=$(UIX="$OUT/gear-closed.xml" python3 - <<'PYG2'
 import os, re, xml.etree.ElementTree as ET
 root = ET.parse(os.environ["UIX"]).getroot()
 for n in root.iter("node"):
