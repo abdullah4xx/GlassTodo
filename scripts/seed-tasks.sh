@@ -78,6 +78,9 @@ PY
     <string name="url">http://10.0.2.2:${STUB_PORT:-8765}</string>
     <string name="token">stub-token</string>
     <string name="user">demo.noor</string>
+    <!-- تقويم للقراءة بس: ملف iCal حقيقي على https، مش سيرفر وهمي، عشان اللقطة
+         تبيّن نتيجة الاستيراد فعلًا. SecurePrefs بتقرا من العادي لو المشفّر فاضي. -->
+    <string name="ics_url">https://abdullah4xx.github.io/GlassTodo/qa-calendar.ics</string>
 </map>
 XML
   # الاسم في التحية: مش اسمه في اللقطات، ولغة الواجهة من نفس الوسيط
@@ -98,4 +101,14 @@ XML
   adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/sync_prefs.xml shared_prefs/sync_prefs.xml'" \
     || say "WARN: seeding the sync config failed"
   say "seeded sync config: $(adb shell "run-as $PKG cat shared_prefs/sync_prefs.xml" 2>/dev/null | wc -c) bytes"
+  # مهمة مربوطة بحدث من التقويم: الربط نفسه بيتحفظ في prefs عادي، فبيتكتب هنا
+  cat > /tmp/calendar_prefs.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="links">d1|qa-timed-1</string>
+</map>
+XML
+  adb push /tmp/calendar_prefs.xml /data/local/tmp/calendar_prefs.xml >/dev/null 2>&1
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/calendar_prefs.xml shared_prefs/calendar_prefs.xml'" \
+    || say "WARN: seeding the calendar link failed"
 }
