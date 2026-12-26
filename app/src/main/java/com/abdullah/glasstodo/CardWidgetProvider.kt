@@ -67,9 +67,13 @@ class CardWidgetProvider : AppWidgetProvider() {
 
         /** البطاقة كاملة: خلفية متدرجة بحلقة خفيفة، العنوان، الشبكة، والشريط. */
         private fun cardBitmap(c: Context, card: CardDemo.Card, wPx: Int, hPx: Int): Bitmap {
+            // الصفوف قد التاسكات، وبس اللي بيوصل ارتفاع الودجت
+            val rows = ((card.taskCount + COLS - 1) / COLS).coerceAtLeast(1)
+            val gridHRef = rows * REF_CELL + (rows - 1) * REF_GAP
+            val naturalRef = REF_GRID_TOP + gridHRef + REF_PILL_GAP + REF_PILL_H + REF_BOTTOM
             // البطاقة بتتحط جوه الودجت بنسبة المرجع نفسها: لو الودجت أقصر من
             // نسبة المرجع بنضغط المقاس شوية بدل ما نقص صف، وبعدين بنوسّطها.
-            val s = minOf(wPx / REF_W, hPx / REF_FULL_H)
+            val s = minOf(wPx / REF_W, hPx / naturalRef)
             val cardW = REF_W * s
             val left0 = (wPx - cardW) / 2f
             val pad = REF_PAD * s
@@ -83,14 +87,9 @@ class CardWidgetProvider : AppWidgetProvider() {
             val pillGap = REF_PILL_GAP * s
             val bottomPad = REF_BOTTOM * s
 
-            // الصفوف قد التاسكات، وبس اللي بيوصل ارتفاع الودجت
-            val fitRows = (((hPx - bottomPad - pillH - pillGap - gridTop) + gap) / (cell + gap)).toInt()
-            val needRows = ((card.taskCount + COLS - 1) / COLS)
-            val rows = needRows.coerceIn(1, fitRows.coerceAtLeast(1))
-
             val gridH = rows * cell + (rows - 1) * gap
             val natural = gridTop + gridH + pillGap + pillH + bottomPad
-            val cardH = minOf(natural, hPx.toFloat()).toInt().coerceAtLeast(1)
+            val cardH = natural.toInt().coerceAtLeast(1)
 
             val bmp = Bitmap.createBitmap(wPx, cardH, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
@@ -123,7 +122,11 @@ class CardWidgetProvider : AppWidgetProvider() {
             paint.typeface = appTypeface(c, card.title, 600)
             paint.textSize = titleSize
             paint.color = card.titleColor
+            // الخط المتغير مش بيرفع الوزن على كل الأجهزة، فبنسمّك بالحدوة شوية
+            paint.style = Paint.Style.STROKE_AND_FILL
+            paint.strokeWidth = titleSize * 0.022f
             canvas.drawText(card.title, left0 + pad, titleBaseline, paint)
+            paint.style = Paint.Style.FILL
 
             // الشبكة: مربعات مدوّرة، المتعلّم بلون البطاقة الفاتح واللي لسه بالخافت
             val cellR = cell * CELL_RADIUS_RATIO
@@ -145,6 +148,7 @@ class CardWidgetProvider : AppWidgetProvider() {
             paint.color = if (card.done) card.pillDark else card.pillLight
             canvas.drawRoundRect(pill, pillH / 2f, pillH / 2f, paint)
             paint.typeface = appTypeface(c, "Check-In", 700)
+            paint.isFakeBoldText = true
             paint.textSize = REF_PILL_TEXT * s
             if (card.done) {
                 // دايرة بضا ونص العدّاد
