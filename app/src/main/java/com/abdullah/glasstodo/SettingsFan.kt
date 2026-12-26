@@ -1,0 +1,184 @@
+package com.abdullah.glasstodo
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * قائمة الإعدادات اللي بتطلع من الترس.
+ *
+ * نفس حركة قائمة الزرار (+) بالحرف: نفس الشبكة (48dp عنصر، 8dp فراغ)، نفس
+ * السبرينج (dampingRatio 0.55f / StiffnessLow وهي بتفتح، و0.9f / StiffnessMedium
+ * وهي بتقفل)، ونفس التتابع (22ms بين كل عنصر وهي بتفتح، 12ms وهي بتقفل)، ونفس
+ * الأيقونة 22dp. الفرق الوحيد إن العنصر هنا معاه اسم قصير تحته، لأن ده إعدادات
+ * مش رموز سريعة.
+ *
+ * الترس فوق يمين، فالعنقود بيتفتح لتحت وشمال — مرآة عنقود الزرار اللي تحت يمين.
+ */
+private data class GearAction(
+    val icon: ImageVector,
+    val label: String,
+    val panel: Int,
+)
+
+@Composable
+fun SettingsFan(
+    open: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onPanel: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    triggerVisible: Boolean = true,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val actions = listOf(
+        GearAction(Icons.Outlined.Brush, stringResource(R.string.profile_appearance), 0),
+        GearAction(Icons.Outlined.Sync, stringResource(R.string.gear_sync), 1),
+        GearAction(Icons.Outlined.Notifications, stringResource(R.string.gear_reminders), 4),
+        GearAction(Icons.Outlined.Widgets, stringResource(R.string.gear_widget), 2),
+        GearAction(Icons.Outlined.SystemUpdate, stringResource(R.string.gear_updates), 3),
+    )
+    val progress = remember { List(actions.size) { Animatable(0f) } }
+    LaunchedEffect(open) {
+        coroutineScope {
+            actions.indices.forEach { i ->
+                launch {
+                    if (open) {
+                        delay(i * 22L)
+                        progress[i].animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow))
+                    } else {
+                        delay(i * 12L)
+                        progress[i].animateTo(0f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium))
+                    }
+                }
+            }
+        }
+    }
+
+    // نفس شبكة الزرار، بس معكوسة رأسياً: العنقود بيتفتح لتحت وشمال
+    val gap = 8f
+    val item = 48f
+    val u = item + gap
+    val first = 24f + gap + item / 2f
+    val slots = listOf(
+        Pair(-first, 0f),
+        Pair(-first / 2f, u),
+        Pair(-first / 2f - u, u),
+        Pair(-first, 2f * u),
+        Pair(0f, 2f * u),
+    )
+
+    // في العربي الهيدر بيتقلب فالترس بيقف شمال: العنقود لازم يطلع يمين مش شمال
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val dir = if (rtl) -1f else 1f
+    Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        actions.forEachIndexed { i, action ->
+            val p = progress[i].value
+            if (p > 0.01f) {
+                val spot = slots.getOrElse(i) { Pair(0f, 0f) }
+                Box(
+                    Modifier
+                        .align(Alignment.Center)
+                        .absoluteOffset(x = (spot.first * p * dir).dp, y = (spot.second * p).dp)
+                        .alpha(p.coerceIn(0f, 1f)),
+                ) {
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(scheme.surfaceContainerHigh)
+                            .semantics {
+                                contentDescription = action.label
+                                role = Role.Button
+                                onClick(action.label) {
+                                    onToggle(false)
+                                    onPanel(action.panel)
+                                    true
+                                }
+                            }
+                            .tapScale {
+                                onToggle(false)
+                                onPanel(action.panel)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(action.icon, null, Modifier.size(22.dp), tint = scheme.onSurface)
+                    }
+                    // الاسم تحت الدايرة. requiredSize عشان الـ Box الأب مقاسه 48dp
+                    // والكولوم كان بيتقصّر لـ 48 فيختفي النص (النص بياخد صفر ارتفاع).
+                    Text(
+                        action.label,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .absoluteOffset(y = 34.dp)
+                            .requiredSize(width = 72.dp, height = 16.dp),
+                    )
+                }
+            }
+        }
+
+        // الترس نفسه: بيفتح ويقفل زي زرار الإضافة، من غير لف.
+        // لما الترس مرسوم جوّه الهيدر، بنسيب المكان فاضي والعناصر هي اللي بتظهر.
+        if (!triggerVisible) return@Box
+        Box(
+            Modifier
+                .align(Alignment.Center)
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(scheme.surfaceContainerHigh)
+                .tapScale { onToggle(!open) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Outlined.Settings,
+                stringResource(if (open) R.string.fab_close else R.string.gear_open),
+                Modifier.size(22.dp),
+                tint = scheme.onSurface,
+            )
+        }
+    }
+}

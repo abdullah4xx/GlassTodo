@@ -351,4 +351,9 @@
     <string name="unit_minute_en">m</string>
     <string name="countdown_overdue">Overdue</string>
     <string name="update_prompt_line">Version %1$s is downloaded and ready to install.</string>
+    <string name="gear_open">Settings</string>
+    <string name="gear_sync">Sync</string>
+    <string name="gear_reminders">Reminders</string>
+    <string name="gear_widget">Widget</string>
+    <string name="gear_updates">Updates</string>
 </resources>

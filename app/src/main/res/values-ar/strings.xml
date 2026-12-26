@@ -334,4 +334,9 @@
     <string name="unit_minute_en">m</string>
     <string name="countdown_overdue">متأخر</string>
     <string name="update_prompt_line">الإصدار %1$s نزّل وجاهز للتثبيت.</string>
+    <string name="gear_open">الإعدادات</string>
+    <string name="gear_sync">المزامنة</string>
+    <string name="gear_reminders">التنبيهات</string>
+    <string name="gear_widget">الودجت</string>
+    <string name="gear_updates">التحديث</string>
 </resources>
