@@ -274,8 +274,10 @@ fun DayPickerDialog(date: LocalDate, onDismiss: () -> Unit, onSet: (LocalDate) -
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimeDialog(initial: String?, onDismiss: () -> Unit, onSet: (String) -> Unit) {
-    val h0 = initial?.substringBefore(":")?.toIntOrNull()?.coerceIn(0, 23) ?: 9
-    val m0 = initial?.substringAfter(":")?.take(2)?.toIntOrNull()?.coerceIn(0, 59) ?: 0
+    // مهمة قديمة مخزّنة بأرقام عربية-هندية: بنصلّحها قبل ما نفتح بيها المنتقي
+    val shown = initial?.let { asciiDigits(it) }
+    val h0 = shown?.substringBefore(":")?.toIntOrNull()?.coerceIn(0, 23) ?: 9
+    val m0 = shown?.substringAfter(":")?.take(2)?.toIntOrNull()?.coerceIn(0, 59) ?: 0
     val st = rememberTimePickerState(initialHour = h0, initialMinute = m0, is24Hour = false)
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -283,7 +285,7 @@ fun TimeDialog(initial: String?, onDismiss: () -> Unit, onSet: (String) -> Unit)
         title = { Text(stringResource(R.string.sched_time)) },
         text = { TimePicker(st) },
         confirmButton = {
-            TextButton(onClick = { onSet("%02d:%02d".format(st.hour, st.minute)); onDismiss() }) { Text(stringResource(R.string.common_ok)) }
+            TextButton(onClick = { onSet("%02d:%02d".format(java.util.Locale.US, st.hour, st.minute)); onDismiss() }) { Text(stringResource(R.string.common_ok)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )

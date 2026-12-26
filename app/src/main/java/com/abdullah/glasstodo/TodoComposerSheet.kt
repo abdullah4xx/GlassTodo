@@ -140,7 +140,7 @@ fun TodoComposerSheet(
                     text = { TimePicker(st) },
                     confirmButton = {
                         TextButton(onClick = {
-                            time = "%02d:%02d".format(st.hour, st.minute)
+                            time = "%02d:%02d".format(java.util.Locale.US, st.hour, st.minute)
                             showTime = false
                         }) { Text(stringResource(R.string.common_ok)) }
                     },

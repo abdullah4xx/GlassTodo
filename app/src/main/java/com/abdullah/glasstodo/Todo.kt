@@ -107,8 +107,28 @@ fun Todo.startDate(today: LocalDate = LocalDate.now()): LocalDate = parseDate(du
 fun Todo.dueAt(date: LocalDate): Long? {
     val t = time ?: return null
     return runCatching {
-        date.atTime(LocalTime.parse(t)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        date.atTime(LocalTime.parse(asciiDigits(t))).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     }.getOrNull()
+}
+
+/**
+ * الوقت بيتخزن "HH:mm" بأرقام لاتينية، لأن LocalTime.parse ما بيفهمش الأرقام
+ * العربية-الهندية. لو التطبيق بالعربي، String.format بيرجّع "١٠:٤٠" — فالمهمة
+ * بتفضل من غير معاد: مفيش تنبيه ولا عدّاد ولا "متأخر". الدالة دي بتصلّح القديم
+ * المخزّن كمان، مش بس الجديد.
+ */
+fun asciiDigits(s: String): String {
+    val sb = StringBuilder(s.length)
+    for (ch in s) {
+        sb.append(
+            when (ch) {
+                in '\u0660'..'\u0669' -> '0' + (ch - '\u0660')
+                in '\u06F0'..'\u06F9' -> '0' + (ch - '\u06F0')
+                else -> ch
+            }
+        )
+    }
+    return sb.toString()
 }
 
 /** الوقت المطلوب كـ epoch millis، أو null لو المهمة من غير وقت. */
