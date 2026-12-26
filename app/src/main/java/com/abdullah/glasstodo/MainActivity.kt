@@ -10,6 +10,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -134,7 +135,8 @@ class MainActivity : ComponentActivity() {
         var focusAsk by remember { mutableStateOf<String?>(null) }
         // شاشة إثبات التصحيح البصري: بتتفتح بالـ intent بس، مش جزء من التطبيق
         var opticsAsk by remember { mutableStateOf(false) }
-        var profileOpen by remember { mutableIntStateOf(-1) }
+        // صفحة الإعدادات المفتوحة: كل عنصر في عمود الترس بيفتح صفحته، -1 يعني مفيش
+        var settingsPage by remember { mutableIntStateOf(-1) }
         // الترس بقة في قائمة الزرار: من هنا بتطلع خياراته في عمود لفوق
         var gearOpen by remember { mutableStateOf(false) }
         // العمود بيفضل مركّب لحد ما حركة القفل تخلص، وإلا كان بيختفي في لحظة القفل
@@ -168,7 +170,7 @@ class MainActivity : ComponentActivity() {
             }
             if (openRequest.value == Updater.OPEN_UPDATES) {
                 tab = 3
-                profileOpen = 3
+                settingsPage = PAGE_UPDATES
                 openRequest.value = null
             }
         }
@@ -334,7 +336,7 @@ class MainActivity : ComponentActivity() {
             if (wide) Box(Modifier.statusBarsPadding()) {
                 TactoNavRail(
                     tab,
-                    { tab = it; if (it != 3) profileOpen = -1 },
+                    { tab = it },
                     { tab = 0; composer = true },
                 )
             }
@@ -382,7 +384,7 @@ class MainActivity : ComponentActivity() {
                                         )
                                     },
                                     onRetry = { syncNow() },
-                                    onSetup = { profileOpen = 1; tab = 3 },
+                                    onSetup = { settingsPage = PAGE_SYNC },
                                     onSignInAgain = { signedIn = false },
                                     onRefresh = ::refresh,
                                     onToggle = ::toggle,
@@ -399,13 +401,8 @@ class MainActivity : ComponentActivity() {
                                 else -> ProfileTab(
                                     name = name,
                                     onName = { name = it; ctx.getSharedPreferences("profile_prefs", 0).edit().putString("name", it).apply() },
-                                    theme = theme,
-                                    onTheme = { theme = it; TodoStore.setTheme(ctx, it); refreshWidget() },
-                                    opacity = opacity,
-                                    onOpacity = { opacity = it; TodoStore.setOpacity(ctx, it) },
-                                    onOpacityFinished = { refreshWidget() },
                                     onSynced = { items = TodoStore.load(ctx) },
-                                    initialOpen = profileOpen,
+                                    onOpenPage = { settingsPage = it },
                                 )
                             }
                         }
@@ -486,7 +483,7 @@ class MainActivity : ComponentActivity() {
                   SettingsFan(
                     open = gearOpen,
                     onToggle = { gearOpen = it },
-                    onPanel = { p -> tab = 3; profileOpen = p; gearOpen = false },
+                    onPanel = { p -> settingsPage = p; gearOpen = false },
                     triggerVisible = false,
                     column = true,
                   )
@@ -500,11 +497,26 @@ class MainActivity : ComponentActivity() {
                     openCount = items.count { !it.done && it.dueDate == today.toString() },
                     open = fanOpen,
                     onToggle = { fanOpen = it },
-                    onTab = { t -> tab = t; if (t != 3) profileOpen = -1 },
+                    onTab = { t -> tab = t },
                     onAdd = { tab = 0; composer = true },
                     onGear = { fanOpen = false; gearOpen = true },
                 )
               }
+            }
+
+            // صفحة الإعدادات: فوق كل حاجة، بعنوانها وسهم رجوع، وزرار الرجوع في النظام كمان
+            if (settingsPage >= 0) {
+                BackHandler { settingsPage = -1 }
+                SettingsPage(
+                    page = settingsPage,
+                    theme = theme,
+                    onTheme = { theme = it; TodoStore.setTheme(ctx, it); refreshWidget() },
+                    opacity = opacity,
+                    onOpacity = { opacity = it; TodoStore.setOpacity(ctx, it) },
+                    onOpacityFinished = { refreshWidget() },
+                    onSynced = { items = TodoStore.load(ctx) },
+                    onBack = { settingsPage = -1 },
+                )
             }
 
             // خطوات أول تشغيل: كل خطوة على الشاشة الحقيقية، وفيها تخطي ظاهر

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
@@ -59,16 +60,11 @@ import kotlin.math.roundToInt
 fun ProfileTab(
     name: String,
     onName: (String) -> Unit,
-    theme: ThemeType,
-    onTheme: (ThemeType) -> Unit,
-    opacity: Int?,
-    onOpacity: (Int?) -> Unit,
-    onOpacityFinished: () -> Unit,
     onSynced: () -> Unit,
-    initialOpen: Int = -1,
+    onOpenPage: (Int) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    var open by remember(initialOpen) { mutableIntStateOf(initialOpen) }
+    var open by remember { mutableIntStateOf(-1) }
     var editName by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // صورة البروفايل بتتختار من معرض الجهاز وبتتخزن جوه التطبيق، ومش بتتبعت للمزامنة
@@ -90,8 +86,23 @@ fun ProfileTab(
         }
     }
 
+    // صف بيفتح صفحته لوحده، بدل ما يفتح لوحة جوه الشاشة دي
     @Composable
-    fun Panel(idx: Int, icon: ImageVector, title: String, body: @Composable ColumnScope.() -> Unit) {
+    fun PageRow(idx: Int, icon: ImageVector, title: String) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow)
+                .tapScale { onOpenPage(idx) }.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Icon(icon, null, tint = scheme.onSurfaceVariant)
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+            Icon(Icons.Outlined.ChevronRight, null, tint = scheme.outline)
+        }
+    }
+
+    // فاضل واحد بس بيفتح جوه الشاشة: الدعوات، وهي مش من عناصر عمود الترس
+    @Composable
+    fun Expander(idx: Int, icon: ImageVector, title: String, body: @Composable ColumnScope.() -> Unit) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow)) {
             Row(
                 Modifier.fillMaxWidth().tapScale { open = if (open == idx) -1 else idx }.padding(16.dp),
@@ -163,42 +174,9 @@ fun ProfileTab(
         // بيظهر بس لما يكون فيه كراش متسجل
         item { CrashRow() }
         item { Text(stringResource(R.string.profile_customize), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface) }
-        item {
-            Panel(0, Icons.Outlined.Brush, stringResource(R.string.profile_appearance)) {
-                // اللغة: إنجليزي افتراضي، وعربي بيحوّل الواجهة كلها RTL
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(LocalePrefs.EN to stringResource(R.string.profile_language_english),
-                           LocalePrefs.AR to stringResource(R.string.profile_language_arabic)).forEach { (code, label) ->
-                        val on = LocalePrefs.language(ctx) == code
-                        Text(
-                            label,
-                            Modifier.clip(RoundedCornerShape(50)).background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
-                                .border(1.dp, if (on) Color.Transparent else scheme.outlineVariant, RoundedCornerShape(50))
-                                .tapScale {
-                                    if (LocalePrefs.language(ctx) != code) {
-                                        LocalePrefs.set(ctx, code)
-                                        (ctx as? android.app.Activity)?.recreate()
-                                    }
-                                }.padding(horizontal = 14.dp, vertical = 8.dp),
-                            style = MaterialTheme.typography.labelLarge, color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeType.entries.forEach { t ->
-                        val on = t == theme
-                        Text(
-                            t.label,
-                            Modifier.clip(RoundedCornerShape(50)).background(if (on) scheme.surfaceContainerHigh else Color.Transparent)
-                                .border(1.dp, if (on) Color.Transparent else scheme.outlineVariant, RoundedCornerShape(50))
-                                .tapScale { onTheme(t) }.semantics { selected = on }.padding(horizontal = 14.dp, vertical = 8.dp),
-                            style = MaterialTheme.typography.labelLarge, color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-        item { Panel(1, Icons.Outlined.Sync, stringResource(R.string.profile_sync)) { SyncSettings(onSynced = onSynced) } }
+        item { PageRow(PAGE_APPEARANCE, Icons.Outlined.Brush, stringResource(R.string.profile_appearance)) }
+        item { PageRow(PAGE_SYNC, Icons.Outlined.Sync, stringResource(R.string.profile_sync)) }
+
         // نفس شكل اللوحات التانية، بس بيفتح الموقع في المتصفح بدل ما يتفتح
         item {
             Row(
@@ -214,27 +192,12 @@ fun ProfileTab(
         // الدعوات لصاحب الحساب بس، وده حكم السيرفر كمان مش إخفاء هنا وبس
         item {
             if (Invites.isOwner(ctx)) {
-                Panel(5, Icons.Outlined.ConfirmationNumber, stringResource(R.string.profile_invites)) { InvitesPanel() }
+                Expander(5, Icons.Outlined.ConfirmationNumber, stringResource(R.string.profile_invites)) { InvitesPanel() }
             }
         }
-        item { Panel(3, Icons.Outlined.SystemUpdate, stringResource(R.string.profile_updates)) { UpdateSettings() } }
-        item { Panel(4, Icons.Outlined.Notifications, stringResource(R.string.profile_reminders)) { ReminderHealthPanel() } }
-        item {
-            Panel(2, Icons.Outlined.Notifications, stringResource(R.string.profile_widget)) {
-                val eff = opacity ?: paletteOf(theme).widgetOpacityPct()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Widget transparency ${100 - eff}%", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
-                    if (opacity != null) TextButton(onClick = { onOpacity(null); onOpacityFinished() }) { Text("Reset") }
-                }
-                Slider(
-                    value = (100 - eff) / 100f,
-                    onValueChange = { onOpacity(((1f - it) * 100).roundToInt()) },
-                    onValueChangeFinished = onOpacityFinished,
-                    colors = SliderDefaults.colors(thumbColor = scheme.onSurface, activeTrackColor = scheme.onSurface, inactiveTrackColor = scheme.surfaceContainerHigh),
-                    modifier = Modifier.semantics { contentDescription = "Widget transparency" },
-                )
-            }
-        }
+        item { PageRow(PAGE_UPDATES, Icons.Outlined.SystemUpdate, stringResource(R.string.profile_updates)) }
+        item { PageRow(PAGE_REMINDERS, Icons.Outlined.Notifications, stringResource(R.string.profile_reminders)) }
+        item { PageRow(PAGE_WIDGET, Icons.Outlined.Widgets, stringResource(R.string.profile_widget)) }
     }
 
     if (editName) {

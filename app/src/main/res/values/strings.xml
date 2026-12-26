@@ -356,4 +356,9 @@
     <string name="gear_reminders">Reminders</string>
     <string name="gear_widget">Widget</string>
     <string name="gear_updates">Updates</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_language">Language</string>
+    <string name="widget_transparency_fmt">Widget transparency %1$d%%</string>
+    <string name="widget_reset">Reset</string>
 </resources>

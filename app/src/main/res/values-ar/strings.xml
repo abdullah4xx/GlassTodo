@@ -339,4 +339,9 @@
     <string name="gear_reminders">التنبيهات</string>
     <string name="gear_widget">الودجت</string>
     <string name="gear_updates">التحديث</string>
+    <string name="settings_back">رجوع</string>
+    <string name="settings_theme">الثيم</string>
+    <string name="settings_language">اللغة</string>
+    <string name="widget_transparency_fmt">شفافية الودجت %1$d%%</string>
+    <string name="widget_reset">إرجاع</string>
 </resources>
