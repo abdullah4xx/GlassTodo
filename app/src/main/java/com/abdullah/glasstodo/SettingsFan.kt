@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -120,39 +121,42 @@ fun SettingsFan(
                         .absoluteOffset(x = (spot.first * p * dir).dp, y = (spot.second * p).dp)
                         .alpha(p.coerceIn(0f, 1f)),
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(scheme.surfaceContainerHigh)
-                                .semantics {
-                                    contentDescription = action.label
-                                    role = Role.Button
-                                    onClick(action.label) {
-                                        onToggle(false)
-                                        onPanel(action.panel)
-                                        true
-                                    }
-                                }
-                                .tapScale {
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(scheme.surfaceContainerHigh)
+                            .semantics {
+                                contentDescription = action.label
+                                role = Role.Button
+                                onClick(action.label) {
                                     onToggle(false)
                                     onPanel(action.panel)
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(action.icon, null, Modifier.size(22.dp), tint = scheme.onSurface)
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            action.label,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = scheme.onSurface,
-                            maxLines = 1,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.width(64.dp),
-                        )
+                                    true
+                                }
+                            }
+                            .tapScale {
+                                onToggle(false)
+                                onPanel(action.panel)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(action.icon, null, Modifier.size(22.dp), tint = scheme.onSurface)
                     }
+                    // الاسم تحت الدايرة. requiredSize عشان الـ Box الأب مقاسه 48dp
+                    // والكولوم كان بيتقصّر لـ 48 فيختفي النص (النص بياخد صفر ارتفاع).
+                    Text(
+                        action.label,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .absoluteOffset(y = 34.dp)
+                            .requiredSize(width = 72.dp, height = 16.dp),
+                    )
                 }
             }
         }

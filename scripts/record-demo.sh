@@ -361,7 +361,7 @@ PYG2
   say "gear: gear button at ${GEAR:-not found}"
   if [ -n "${GEAR:-}" ]; then
     adb shell rm -f /sdcard/gear-fan.mp4 >/dev/null 2>&1 || true
-    adb shell screenrecord --time-limit 14 --bit-rate 4000000 /sdcard/gear-fan.mp4 &
+    adb shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/gear-fan.mp4 &
     REC=$!
     sleep 1
     adb shell input tap $GEAR
@@ -384,6 +384,19 @@ if best is not None:
     print((x1+x2)//2, (y1+y2)//2)
 PYG3
 )
+    if [ -z "${ITEM:-}" ] && [ -n "${GEAR:-}" ]; then
+      # مش لاقي العنصر في الدامب: نضرب نقطة محسوبة من مكان الترس نفسه
+      DENS=$(adb shell wm density | tr -d '\r' | awk -F': ' '{print $2}' | head -1)
+      DENS=${DENS:-440}
+      ITEM=$(GEAR="$GEAR" DENS="$DENS" python3 - <<'PYG4'
+import os
+gx, gy = map(int, os.environ["GEAR"].split())
+scale = float(os.environ["DENS"]) / 160.0
+print(int(gx + 56 * scale), gy)   # أول عنصر في الصف بتاع الترس، الاتجاه معكوس في العربي
+PYG4
+)
+      say "gear: item computed at ${ITEM:-none}"
+    fi
     say "gear: item to tap ${ITEM:-not found}"
     [ -n "${ITEM:-}" ] && adb shell input tap $ITEM
     sleep 4
