@@ -535,7 +535,8 @@ PYBOX
               MCX=$(( ($1 + $3) / 2 )); MCY=$(( ($2 + $4) / 2 ))
               adb shell input swipe $MCX $MCY $MCX $MCY 1200
               sleep 2
-              adb shell input swipe $(( $3 - 10 )) $(( $4 - 10 )) $(( $3 + 240 )) $(( $4 + 120 )) 1500
+              # العرض وصل لآخره عند ٣ خلايا، فالمقاس التالت بيجي من الطول
+              adb shell input swipe $(( $3 - 10 )) $(( $4 - 10 )) $(( $3 - 10 )) $(( $4 + 170 )) 1500
               sleep 2
               adb shell input tap 540 2050 >/dev/null 2>&1 || true
               sleep 2
