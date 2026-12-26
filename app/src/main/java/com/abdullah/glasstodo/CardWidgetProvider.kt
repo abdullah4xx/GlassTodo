@@ -53,12 +53,8 @@ class CardWidgetProvider : AppWidgetProvider() {
         fun build(c: Context, opts: android.os.Bundle? = null): RemoteViews {
             val card = CardDemo.card
             val density = c.resources.displayMetrics.density
-            // بنرسم على أكبر مقاس ممكن للخانة الحالية، والصورة بتتمط على قد الودجت
-            // بالظبط، عشان البطاقة تملأ الصندوق مهما اتكبرت
-            val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 }
-                ?: opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180) ?: 180
-            val hDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)?.takeIf { it > 0 }
-                ?: opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200) ?: 200
+            val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180) ?: 180
+            val hDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200) ?: 200
             val wPx = (wDp * density).toInt().coerceAtLeast(1)
             val hPx = (hDp * density).toInt().coerceAtLeast(1)
             val rv = RemoteViews(c.packageName, R.layout.widget_card)
@@ -85,9 +81,9 @@ class CardWidgetProvider : AppWidgetProvider() {
             val gridW = cols * cell + (cols - 1) * gap
             val gridH = rows * cell + (rows - 1) * gap
             val left0 = (wPx - gridW) / 2f
-            // البطاقة بتملا صندوق الودجت بالكامل، والشبكة بتتقفل في نصه رأسياً
-            val top0 = ((hPx - gridH) / 2f).coerceAtLeast(pad)
-            val cardH = hPx
+            // البطاقة قد محتواها بالظبط: الشبكة + الحشو. الزيادة في خانة الودجت تفضل شفافة.
+            val top0 = pad
+            val cardH = (top0 * 2 + gridH).toInt().coerceAtLeast(1)
             val radius = wPx * RADIUS_RATIO
 
             val bmp = Bitmap.createBitmap(wPx, cardH, Bitmap.Config.ARGB_8888)
