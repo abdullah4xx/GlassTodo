@@ -593,6 +593,198 @@ if [ -f scripts/card-only ]; then
   exit 0
 fi
 
+# جدول الفهم + لقطة الكومبوزر بعد الفهم (العبارات الحقيقية اللي بنقيسها)
+# =====================================================================
+# =====================================================================
+# قائمة الترس: مقفولة، مفتوحة، وفيديو للحركة
+# =====================================================================
+if [ -f scripts/gear-fan ]; then
+  say "gear-fan marker present: settings fan from the gear"
+  adb shell svc power stayon true >/dev/null 2>&1 || true
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  adb install -r "$APK" >/dev/null 2>&1 || say "gear: install failed"
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+  seed ar
+  adb logcat -c >/dev/null 2>&1 || true
+  launch >/dev/null 2>&1 || say "gear: launch failed"
+  wait_ui || say "gear: app UI did not appear"
+  sleep 4
+  dump_ui gear-home.xml >/dev/null 2>&1 || true
+  for t in "تخطي" "Skip"; do
+    XY=$(UIX="$OUT/gear-home.xml" TEXT="$t" python3 - <<'PYG'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+want = os.environ["TEXT"]
+for n in root.iter("node"):
+    if want in ((n.get("text") or "") + (n.get("content-desc") or "")) and n.get("bounds"):
+        x1,y1,x2,y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
+        print((x1+x2)//2, (y1+y2)//2); break
+PYG
+) && { say "gear: skipping onboarding at $XY"; adb shell input tap $XY; sleep 2; }
+  done
+  dump_ui gear-closed.xml >/dev/null 2>&1 || true
+  shot shot-gear-closed.png
+  say "gear: closed nodes: $(grep -oE 'content-desc="[^"]+"' "$OUT/gear-closed.xml" 2>/dev/null | head -12 | tr '\n' ' ')"
+  GEAR=$(UIX="$OUT/gear-closed.xml" python3 - <<'PYG2'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+for n in root.iter("node"):
+    d = n.get("content-desc") or ""
+    if "الإعدادات" in d or "Settings" in d:
+        x1,y1,x2,y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
+        print((x1+x2)//2, (y1+y2)//2); break
+PYG2
+)
+  say "gear: gear button at ${GEAR:-not found}"
+  if [ -n "${GEAR:-}" ]; then
+    adb shell rm -f /sdcard/gear-fan.mp4 >/dev/null 2>&1 || true
+    adb shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/gear-fan.mp4 &
+    REC=$!
+    sleep 1
+    adb shell input tap $GEAR
+    sleep 1
+    shot shot-gear-open.png
+    dump_ui gear-open.xml >/dev/null 2>&1 || true
+    say "gear: open nodes: $(grep -oE 'content-desc="[^"]+"|text="[^"]+"' "$OUT/gear-open.xml" 2>/dev/null | head -16 | tr '\n' ' ')"
+    # نلمس عنصر من القائمة عشان الفيديو يوري الفتح والاختيار والقفل.
+    # بنحسب النقط من مكان الترس ومقاسه في الشجرة: عرض الترس 48dp فبنطلع مقياس البكسل منه.
+    sleep 2
+    GEARBOX=$(UIX="$OUT/gear-closed.xml" python3 - <<'PYGB'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+for n in root.iter("node"):
+    d = n.get("content-desc") or ""
+    if "الإعدادات" in d or "Settings" in d:
+        m = re.findall(r"-?\d+", n.get("bounds") or "")
+        if len(m) == 4:
+            print(*map(int, m)); break
+PYGB
+)
+    say "gear: gear box ${GEARBOX:-not found}"
+    TAPPED=""
+    if [ -n "${GEARBOX:-}" ]; then
+      # حساب النقط بحساب شل عادي: عرض الترس 48dp فبنطلع منه مقياس البكسل للـ dp
+      set -- $GEARBOX
+      GW=$(( $3 - $1 )); CX=$(( ($1 + $3) / 2 )); CY=$(( ($2 + $4) / 2 ))
+      say "gear: gear centre $CX $CY, 48dp = ${GW}px"
+      for SLOT in "28 56" "56 0" "90 56" "56 112" "0 112" "-28 56"; do
+        set -- $SLOT
+        TX=$(( CX + $1 * GW / 48 )); TY=$(( CY + $2 * GW / 48 ))
+        say "gear: tapping $TX $TY"
+        adb shell input tap $TX $TY
+        sleep 2
+        shot shot-gear-tap.png
+        TAPPED="$TX $TY"
+        break
+      done
+    fi
+    ITEM="$TAPPED"
+    sleep 4
+    wait $REC 2>/dev/null || true
+    adb pull /sdcard/gear-fan.mp4 "$OUT/gear-fan.mp4" >/dev/null 2>&1 && say "gear: recording $(wc -c < "$OUT/gear-fan.mp4") bytes" || say "gear: recording pull failed"
+  fi
+  say "gear: fatal exceptions: $(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION')"
+  say "gear: done"
+  exit 0
+fi
+
+if [ -f scripts/quickadd-only ]; then
+  say "quickadd-only marker present: parser table and composer stills"
+  adb shell svc power stayon true >/dev/null 2>&1 || true
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  say "quickadd: device date $(adb shell date +%F | tr -d '\r') time $(adb shell date +%H:%M | tr -d '\r')"
+  adb install -r "$APK" >/dev/null 2>&1 || say "quickadd: install failed"
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+  seed ar
+  launch >/dev/null 2>&1 || say "quickadd: launch failed"
+  sleep 3
+  adb logcat -c >/dev/null 2>&1 || true
+  PHRASES="بكرة الساعة ٥ اتصل بأحمد,النهارده ٣ العصر رن على ماما,الجمعة الجاية الساعة ١٠ الصبح اجتماع,بعد بكرة اشتري لبن وعيش,السبت ٧ بالليل عشاء مع العيلة,بعد ٣ ايام جدد البطاقة,الخميس الساعة ٢ الضهر مقابلة الشغل,بكره الصبح أروح الدكتور,الاحد الجاي الساعة ٩ الصبح محاضرة,الليلة الساعة ١٠ مكالمة مع سارة,بعد ساعة أكلم المطعم,بعد نص ساعة رن على المطعم,الساعة ٦ الجيم,كل يوم الساعة ٨ رياضة,كل اتنين اجتماع الفريق,يوم ٢٥ يناير عيد ميلاد ماما,الصبح اشتري فطار,اشتري لبن وعيش,اكتب التقرير,الجمعة ٥ بالليل أدفع الكهربا,مساء أدفع الفاتورة,بالليل أذاكر,بكرة مساء اجتماع,كل جمعة الساعة ٧ بالليل,كل اسبوع مراجعة,بعد ربع ساعة اطلع من البيت,بعد ٣ ساعات راجع التقرير,بعد ساعتين أشوف الفيلم,٢٥/١ مراجعة الحسابات,يوم ١٠ أجدد الرخص,٥ فبراير مقابلة"
+  adb shell "am broadcast --include-stopped-packages -a com.abdullah.glasstodo.QUICKADD_PROBE -n $PKG/.QuickAddProbeReceiver --esa phrases '$PHRASES'" >/dev/null 2>&1 || say "quickadd: broadcast failed"
+  sleep 5
+  adb logcat -d -s GT_QUICKADD:I | tr -d '\r' | grep GT_QUICKADD | while read -r l; do say "PARSE $l"; done
+  quickadd_shot() { # $1 = العبارة، $2 = اسم اللقطة
+    adb shell am force-stop $PKG >/dev/null 2>&1
+    sleep 2
+    adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '$1' -n $PKG/.IconGt" >/dev/null 2>&1 || say "quickadd: send intent failed"
+    adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+    adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+    sleep 7
+    shot "$2"
+    if [ "$(wc -c < "$OUT/$2" 2>/dev/null || echo 0)" -lt 40000 ]; then
+      say "quickadd: $2 looks black, waking and retrying once"
+      adb shell svc power stayon true >/dev/null 2>&1 || true
+      adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+      adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+      sleep 5
+      shot "$2"
+    fi
+    say "quickadd: fatal exceptions in logcat so far: $(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION')"
+    dump_ui "$2.xml" >/dev/null 2>&1 || true
+    # سطر "فهمت" بيظهر بأنيميشن بعد الفتح، وبيحصل إن اللقطة تسبقه. بنستنى لحد ما
+    # يكون في الشجرة فعلاً وبعدين نصوّر تاني، عشان اللقطة توري اللي بنتكلم عنه.
+    local try
+    for try in 1 2 3; do
+      grep -q "فهمت" "$OUT/$2.xml" 2>/dev/null && break
+      say "quickadd: the فهمت line is not in the hierarchy yet, waiting ($try)"
+      sleep 3
+      dump_ui "$2.xml" >/dev/null 2>&1 || true
+    done
+    shot "$2"
+    say "quickadd: on screen: $(grep -oE 'text="[^"]+"' "$OUT/$2.xml" 2>/dev/null | head -14 | tr '\n' ' ')"
+  }
+  quickadd_shot "الليلة الساعة ١٠ مكالمة مع سارة" shot-quickadd-tonight.png
+  quickadd_shot "كل اتنين الساعة ١٠ الصبح اجتماع الفريق" shot-quickadd-weekly.png
+  quickadd_shot "كل جمعة الساعة ٧ بالليل" shot-quickadd-notitle.png
+  quickadd_shot "بعد نص ساعة رن على المطعم" shot-quickadd-relative.png
+  quickadd_shot "٢٥ يناير عيد ميلاد ماما" shot-quickadd-absolute.png
+  quickadd_add_later() {
+    adb shell am force-stop $PKG >/dev/null 2>&1
+    sleep 2
+    adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'بعد نص ساعة رن على المطعم' -n $PKG/.IconGt" >/dev/null 2>&1 || say "quickadd: send intent failed"
+    adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+    sleep 8
+    dump_ui ui-later-before.xml >/dev/null 2>&1 || true
+    say "quickadd: opened at device time $(adb shell date +%H:%M:%S | tr -d '\r')"
+    say "quickadd: chips on open: $(grep -oE 'text="[^"]+"' "$OUT/ui-later-before.xml" 2>/dev/null | head -8 | tr '\n' ' ')"
+    local XY
+    XY=$(UIX="$OUT/ui-later-before.xml" python3 - <<'PYPICK'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+hit = None
+for n in root.iter("node"):
+    d = (n.get("content-desc") or "")
+    if "مهمة" in d or "task" in d.lower():
+        hit = n
+        break
+if hit is not None and hit.get("bounds"):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", hit.get("bounds")))
+    print((x1 + x2) // 2, (y1 + y2) // 2)
+PYPICK
+)
+    say "quickadd: add button at ${XY:-not found}"
+    say "quickadd: waiting 130 seconds before adding"
+    sleep 130
+    say "quickadd: tapping add at device time $(adb shell date +%H:%M:%S | tr -d '\r')"
+    [ -n "${XY:-}" ] && adb shell input tap $XY
+    sleep 5
+    shot shot-quickadd-later.png
+    adb shell "run-as $PKG cat shared_prefs/todo_prefs.xml" > /tmp/qa_prefs.xml 2>/dev/null
+    say "quickadd: saved task: $(python3 - <<'PYX'
+import html, re
+raw = open('/tmp/qa_prefs.xml', encoding='utf-8').read()
+j = html.unescape(raw)
+m = re.search(r'\{[^{}]*"text":"رن على المطعم"[^{}]*\}', j)
+print(m.group(0) if m else "not found")
+PYX
+)"
+  }
+  quickadd_add_later
+  say "quickadd: done"
+  exit 0
+fi
+
+
 if [ -f scripts/verify-only ]; then
   say "verify-only marker present: running the bug checks and stopping"
   launch || { echo "app did not start in verify-only mode"; exit 1; }

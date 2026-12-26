@@ -25,9 +25,13 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +71,8 @@ fun HomeTab(
     onDelete: (Todo) -> Unit,
     onOpen: (Todo) -> Unit,
     onViewAll: () -> Unit,
+    onGear: () -> Unit = {},
+    onGearBounds: (IntOffset) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     var selected by remember(today) { mutableStateOf(today) }
@@ -119,6 +125,20 @@ fun HomeTab(
                 }
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                     Icon(Icons.Outlined.Search, "Search", tint = scheme.onSurface)
+                }
+                // الترس: منه بتطلع قائمة الإعدادات زي ما الزرار بيطلّع قائمته
+                IconButton(
+                    onClick = onGear,
+                    modifier = Modifier.onGloballyPositioned { c ->
+                        val p = c.positionInRoot()
+                        onGearBounds(IntOffset(p.x.toInt(), p.y.toInt()))
+                    },
+                ) {
+                    Icon(
+                        Icons.Outlined.Settings,
+                        stringResource(R.string.gear_open),
+                        tint = scheme.onSurface,
+                    )
                 }
             }
         }

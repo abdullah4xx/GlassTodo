@@ -40,6 +40,12 @@ object QuickAdd {
         "الجمعة" to DayOfWeek.FRIDAY, "جمعة" to DayOfWeek.FRIDAY,
     )
 
+    private val MONTHS = mapOf(
+        "يناير" to 1, "فبراير" to 2, "مارس" to 3, "ابريل" to 4, "أبريل" to 4,
+        "مايو" to 5, "يونيو" to 6, "يوليو" to 7, "اغسطس" to 8, "أغسطس" to 8,
+        "سبتمبر" to 9, "اكتوبر" to 10, "أكتوبر" to 10, "نوفمبر" to 11, "ديسمبر" to 12,
+    )
+
     private const val AR = "[\u0621-\u064A]"
 
     fun parse(input: String, now: LocalDateTime = LocalDateTime.now()): Parsed {
@@ -75,6 +81,69 @@ object QuickAdd {
         // "كل أسبوع" من غير يوم محدد: نفس اليوم اللي هو بيكتب فيه
         if (repeat == null) Regex("كل اسبوع|كل أسبوع").find(s)?.let {
             repeat = Repeat.days(listOf(now.dayOfWeek.value)); understood += "كل أسبوع"; cut(it)
+        }
+
+        // ٢أ) وقت نسبي من دلوقتي: "بعد ساعة" و"بعد نص ساعة" و"بعد ربع ساعة"
+        // و"بعد ٣ ساعات" و"بعد ساعتين". الناتج تاريخ + وقت، والكلمات بتتشال من العنوان.
+        if (date == null && time == null) {
+            Regex("بعد\\s*(?:ساعتين|(نص|ربع|\\d+)?\\s*(?:ساعة|ساعه|ساعات))").find(s)?.let { m ->
+                val mins = when {
+                    m.value.contains("ساعتين") -> 120
+                    m.groupValues[1] == "نص" -> 30
+                    m.groupValues[1] == "ربع" -> 15
+                    m.groupValues[1].isEmpty() -> 60
+                    else -> (m.groupValues[1].toIntOrNull() ?: 0) * 60
+                }
+                if (mins > 0) {
+                    val at = now.plusMinutes(mins.toLong())
+                    date = at.toLocalDate()
+                    time = at.toLocalTime().withSecond(0).withNano(0)
+                    understood += m.value.trim()
+                    cut(m)
+                }
+            }
+        }
+
+        // ٢ب) تاريخ مطلق: "٢٥ يناير" و"٢٥/١" و"يوم ٢٥". لو اليوم عدّى في السنة دي،
+        // بناخد السنة الجاية؛ و"يوم ٢٥" لو عدّى الشهر ده بناخد الشهر الجاي.
+        if (date == null && repeat == null) {
+            fun pick(day: Int, month: Int): LocalDate? {
+                if (day !in 1..31 || month !in 1..12) return null
+                val thisYear = runCatching { LocalDate.of(now.year, month, day) }.getOrNull() ?: return null
+                return if (thisYear.isBefore(now.toLocalDate())) {
+                    runCatching { LocalDate.of(now.year + 1, month, day) }.getOrNull()
+                } else {
+                    thisYear
+                }
+            }
+            Regex("(?:يوم\\s*)?(\\d{1,2})\\s*($AR+)")
+                .findAll(s)
+                .firstOrNull { MONTHS[it.groupValues[2]] != null }
+                ?.let { m ->
+                    pick(m.groupValues[1].toIntOrNull() ?: 0, MONTHS[m.groupValues[2]]!!)?.let { d ->
+                        date = d; understood += m.value.trim(); cut(m)
+                    }
+                }
+            if (date == null) {
+                Regex("(?:يوم\\s*)?(\\d{1,2})\\s*/\\s*(\\d{1,2})").find(s)?.let { m ->
+                    pick(m.groupValues[1].toIntOrNull() ?: 0, m.groupValues[2].toIntOrNull() ?: 0)?.let { d ->
+                        date = d; understood += m.value.trim(); cut(m)
+                    }
+                }
+            }
+            if (date == null) {
+                Regex("يوم\\s*(\\d{1,2})").find(s)?.let { m ->
+                    val day = m.groupValues[1].toIntOrNull() ?: 0
+                    if (day in 1..31) {
+                        var d = runCatching { LocalDate.of(now.year, now.monthValue, day) }.getOrNull()
+                        if (d == null || d.isBefore(now.toLocalDate())) {
+                            val nextMonth = now.toLocalDate().plusMonths(1)
+                            d = runCatching { LocalDate.of(nextMonth.year, nextMonth.monthValue, day) }.getOrNull()
+                        }
+                        if (d != null) { date = d; understood += m.value.trim(); cut(m) }
+                    }
+                }
+            }
         }
 
         // ٢) التاريخ
