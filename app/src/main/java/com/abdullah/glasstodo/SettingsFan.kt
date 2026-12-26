@@ -106,7 +106,7 @@ fun SettingsFan(
     // العمود: العناصر فوق بعضها لفوق من الزرار. المسافة هنا أوسع من القوس، لأن كل
     // عنصر معاه اسمه تحته، ولو استخدمنا مسافة القوس الاسم بيلمس الدايرة اللي تحته.
     // أول عنصر في القايمة فوق خالص، واللي جنب الزرار هو الأخير.
-    val cu = 68f
+    val cu = 66f
     val cTop = 24f + cu * (actions.size - 1)
     val columnSlots = actions.indices.map { i -> Pair(0f, -(cTop - i * cu)) }
     val slots = if (column) columnSlots else listOf(
@@ -170,8 +170,8 @@ fun SettingsFan(
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .absoluteOffset(y = 32.dp)
-                            .requiredSize(width = 80.dp, height = 14.dp),
+                            .absoluteOffset(y = 30.dp)
+                            .requiredSize(width = 80.dp, height = 13.dp),
                     )
                 }
             }

@@ -158,7 +158,7 @@ fun RadialFab(
         Pair(0f, -2f * u),
     )
     val spots = remember(reach) { slots }
-    Box(modifier.size(72.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.size(Dims.fab), contentAlignment = Alignment.Center) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
@@ -221,7 +221,7 @@ fun RadialFab(
         Box(
             Modifier
                 .align(Alignment.Center)
-                .size(72.dp)
+                .size(Dims.fab)
                 .clip(CircleShape)
                 .background(scheme.secondaryContainer)
                 .tapScale { onToggle(!expanded) },

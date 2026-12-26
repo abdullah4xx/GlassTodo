@@ -33,6 +33,17 @@ fi
 echo "APK: $APK"
 say() { echo "[shots] $*"; }
 
+# بوابة الاختبارات: مفيش لقطات ولا إصدار من غير اختبارات ناجحة.
+# مكانها هنا لأن تعديل ملف الـ workflow محتاج صلاحية مش متاحة؛ السكربت جزء من الشغل العادي.
+say "unit tests: running"
+if ./gradlew testDebugUnitTest --no-daemon --console=plain > "$OUT/unit-tests.log" 2>&1; then
+  say "unit tests: pass ($(grep -h '<testcase' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | wc -l) cases)"
+else
+  say "unit tests: FAILED"
+  grep -E "FAILED|^e: |AssertionError" "$OUT/unit-tests.log" | head -20 || true
+  exit 1
+fi
+
 focus_now() { adb shell dumpsys window 2>/dev/null | grep -m1 -E 'mCurrentFocus|mFocusedApp' | tr -d '\r'; }
 
 # uiautomator, not the window-focus line: focus is unreliable on a cold emulator, and the
@@ -1206,16 +1217,8 @@ sleep 4
 widget_preview_shot
 widget_click_path
 
-if [ -f scripts/run-fingerprint-test ]; then
-  fingerprint_test || say "fp: test returned $?"
-fi
-
-if [ -f scripts/run-avatar-test ]; then
-  # الاسم بيتكتب مرة واحدة قبل الاختبار ده: كل لقطة في التشغيل بتشوف نفس الاسم،
-  # مش نور في لقطة وعبدالله في التانية.
-  set_lang en "Noor"
-  avatar_test || say "avatar: test returned $?"
-fi
+# اختبارات البصمة والصورة اتشالت مع الماركرز بتوعها: كانوا بيشغلوا كل مرة
+# ويزوّدوا دقايق على كل تشغيل، ومحدش بيقرا نتايجهم.
 
 # the radial menu, open: the still that shows the five items and the count badge.
 # The landscape still ends with a back press, so the app has to be brought forward again

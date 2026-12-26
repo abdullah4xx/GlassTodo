@@ -489,7 +489,7 @@ class MainActivity : ComponentActivity() {
             if (!wide) Box(Modifier.fillMaxSize(), contentAlignment = BottomRightFixed) {
               // عمود الإعدادات فوق الزرار مش حواليه: الزرار بيفضل في ركنه بالظبط،
               // والعمود بيقف فوقه بمسافة تسيبه ظاهر، فمفيش عنصر بيتغطى بالزرار.
-              Box(Modifier.absolutePadding(right = 24.dp, bottom = 24.dp + 64.dp + 12.dp)) {
+              Box(Modifier.absolutePadding(right = Dims.fabMargin, bottom = Dims.menuBottom)) {
                 if (gearMounted) {
                   SettingsFan(
                     open = gearOpen,
@@ -502,7 +502,7 @@ class MainActivity : ComponentActivity() {
               }
               // الزرار ما بيتحركش من مكانه وهو بيفتح: العناصر هي اللي بتطلع منه
               // في قوس لفوق وشمال، وده اللي بيخلي القائمة تبان خارجة من زرار مش دايرة حواليه
-              Box(Modifier.absolutePadding(right = 24.dp, bottom = 24.dp)) {
+              Box(Modifier.absolutePadding(right = Dims.fabMargin, bottom = Dims.fabMargin)) {
                 RadialFab(
                     tab = tab,
                     openCount = items.count { !it.done && it.dueDate == today.toString() },
