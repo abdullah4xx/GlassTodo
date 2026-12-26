@@ -274,8 +274,10 @@ fun DayPickerDialog(date: LocalDate, onDismiss: () -> Unit, onSet: (LocalDate) -
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimeDialog(initial: String?, onDismiss: () -> Unit, onSet: (String) -> Unit) {
-    val h0 = initial?.substringBefore(":")?.toIntOrNull()?.coerceIn(0, 23) ?: 9
-    val m0 = initial?.substringAfter(":")?.take(2)?.toIntOrNull()?.coerceIn(0, 59) ?: 0
+    // مهمة قديمة مخزّنة بأرقام عربية-هندية: بنصلّحها قبل ما نفتح بيها المنتقي
+    val shown = initial?.let { asciiDigits(it) }
+    val h0 = shown?.substringBefore(":")?.toIntOrNull()?.coerceIn(0, 23) ?: 9
+    val m0 = shown?.substringAfter(":")?.take(2)?.toIntOrNull()?.coerceIn(0, 59) ?: 0
     val st = rememberTimePickerState(initialHour = h0, initialMinute = m0, is24Hour = false)
     AlertDialog(
         onDismissRequest = onDismiss,

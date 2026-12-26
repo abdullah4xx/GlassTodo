@@ -9,7 +9,8 @@ import java.util.Locale
  */
 fun prettyTime(hhmm: String?): String? {
     if (hhmm.isNullOrBlank()) return null
-    val parts = hhmm.split(":")
+    // مهمة قديمة مخزّنة بأرقام عربية-هندية ("١١:٠٣"): بنصلّحها قبل القراءة
+    val parts = asciiDigits(hhmm).split(":")
     val h = parts.getOrNull(0)?.toIntOrNull() ?: return hhmm
     val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
     val pm = h >= 12
