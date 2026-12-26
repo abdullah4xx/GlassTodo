@@ -71,6 +71,11 @@
     <string name="profile_add_photo">Add photo</string>
     <string name="profile_change_photo">Change photo</string>
     <string name="profile_remove_photo">Remove</string>
+    <string name="gear_open">Settings</string>
+    <string name="gear_sync">Sync</string>
+    <string name="gear_reminders">Reminders</string>
+    <string name="gear_widget">Widget</string>
+    <string name="gear_updates">Updates</string>
     <string name="profile_customize">Customize</string>
     <string name="profile_appearance">Appearance</string>
     <string name="profile_sync">Sync &amp; Account</string>

@@ -318,6 +318,65 @@ say "launcher has the widget's plus: $(grep -c 'text="+"' "$OUT/ui-launcher.xml"
 # =====================================================================
 # جدول الفهم + لقطة الكومبوزر بعد الفهم (العبارات الحقيقية اللي بنقيسها)
 # =====================================================================
+# =====================================================================
+# قائمة الترس: مقفولة، مفتوحة، وفيديو للحركة
+# =====================================================================
+if [ -f scripts/gear-fan ]; then
+  say "gear-fan marker present: settings fan from the gear"
+  adb shell svc power stayon true >/dev/null 2>&1 || true
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  adb install -r "$APK" >/dev/null 2>&1 || say "gear: install failed"
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+  seed ar
+  adb logcat -c >/dev/null 2>&1 || true
+  launch >/dev/null 2>&1 || say "gear: launch failed"
+  wait_ui || say "gear: app UI did not appear"
+  sleep 4
+  dump_ui gear-home.xml >/dev/null 2>&1 || true
+  for t in "تخطي" "Skip"; do
+    XY=$(UIX="$OUT/gear-home.xml" TEXT="$t" python3 - <<'PYG'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+want = os.environ["TEXT"]
+for n in root.iter("node"):
+    if want in ((n.get("text") or "") + (n.get("content-desc") or "")) and n.get("bounds"):
+        x1,y1,x2,y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
+        print((x1+x2)//2, (y1+y2)//2); break
+PYG
+) && { say "gear: skipping onboarding at $XY"; adb shell input tap $XY; sleep 2; }
+  done
+  shot shot-gear-closed.png
+  say "gear: closed nodes: $(grep -oE 'content-desc="[^"]+"' "$OUT/shot-gear-closed.png.xml" 2>/dev/null | head -12 | tr '\n' ' ')"
+  GEAR=$(UIX="$OUT/shot-gear-closed.png.xml" python3 - <<'PYG2'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+for n in root.iter("node"):
+    d = n.get("content-desc") or ""
+    if "الإعدادات" in d or "Settings" in d:
+        x1,y1,x2,y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
+        print((x1+x2)//2, (y1+y2)//2); break
+PYG2
+)
+  say "gear: gear button at ${GEAR:-not found}"
+  if [ -n "${GEAR:-}" ]; then
+    adb shell rm -f /sdcard/gear-fan.mp4 >/dev/null 2>&1 || true
+    adb shell screenrecord --time-limit 9 --bit-rate 4000000 /sdcard/gear-fan.mp4 &
+    REC=$!
+    sleep 1
+    adb shell input tap $GEAR
+    sleep 1
+    shot shot-gear-open.png
+    dump_ui gear-open.xml >/dev/null 2>&1 || true
+    say "gear: open nodes: $(grep -oE 'content-desc="[^"]+"|text="[^"]+"' "$OUT/gear-open.xml" 2>/dev/null | head -16 | tr '\n' ' ')"
+    sleep 9
+    wait $REC 2>/dev/null || true
+    adb pull /sdcard/gear-fan.mp4 "$OUT/gear-fan.mp4" >/dev/null 2>&1 && say "gear: recording $(wc -c < "$OUT/gear-fan.mp4") bytes" || say "gear: recording pull failed"
+  fi
+  say "gear: fatal exceptions: $(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION')"
+  say "gear: done"
+  exit 0
+fi
+
 if [ -f scripts/quickadd-only ]; then
   say "quickadd-only marker present: parser table and composer stills"
   adb shell svc power stayon true >/dev/null 2>&1 || true

@@ -140,6 +140,7 @@ class MainActivity : ComponentActivity() {
         var welcomeSeen by remember { mutableStateOf(Onboarding.welcomeSeen(ctx)) }
         var notifAsk by remember { mutableStateOf(false) }
         var fanOpen by remember { mutableStateOf(false) }
+        var gearOpen by remember { mutableStateOf(false) }
         var ready by rememberSaveable { mutableStateOf(false) }
         var today by remember { mutableStateOf(LocalDate.now()) }
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -295,6 +296,22 @@ class MainActivity : ComponentActivity() {
                 bottomBar = {},
             ) { _ ->
                 Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                    // ستارة الترس + العناصر اللي بتطلع منه، فوق يمين في نفس مكان الزرار
+                    if (gearOpen) {
+                        Box(
+                            Modifier.fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.55f))
+                                .tapScale { gearOpen = false },
+                        )
+                    }
+                    Box(Modifier.align(Alignment.TopEnd).absolutePadding(top = 8.dp, right = 24.dp)) {
+                        SettingsFan(
+                            open = gearOpen,
+                            onToggle = { gearOpen = it },
+                            onPanel = { p -> tab = 3; profileOpen = p; gearOpen = false },
+                            triggerVisible = false,
+                        )
+                    }
                     Row(Modifier.fillMaxSize()) {
                         // ---- pane 1: the list ----
                         // على الواسع القائمة بتبقى عمود ليه سطحه الهادي، والكانفاس اللي جنبه أفتح درجة
@@ -338,6 +355,7 @@ class MainActivity : ComponentActivity() {
                                     onDelete = ::delete,
                                     onOpen = { detail = it.id },
                                     onViewAll = { tab = 1 },
+                                    onGear = { gearOpen = true },
                                 )
                                 1 -> AllListsTab(items, today, ::refresh, onOpen = { detail = it.id }, onToggle = ::toggle, onDelete = ::delete)
                                 2 -> NotificationsTab(items, today, ::refresh)

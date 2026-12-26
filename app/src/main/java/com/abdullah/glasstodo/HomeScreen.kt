@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asImageBitmap
@@ -67,6 +68,7 @@ fun HomeTab(
     onDelete: (Todo) -> Unit,
     onOpen: (Todo) -> Unit,
     onViewAll: () -> Unit,
+    onGear: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     var selected by remember(today) { mutableStateOf(today) }
@@ -119,6 +121,14 @@ fun HomeTab(
                 }
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                     Icon(Icons.Outlined.Search, "Search", tint = scheme.onSurface)
+                }
+                // الترس: منه بتطلع قائمة الإعدادات زي ما الزرار بيطلّع قائمته
+                IconButton(onClick = onGear) {
+                    Icon(
+                        Icons.Outlined.Settings,
+                        stringResource(R.string.gear_open),
+                        tint = scheme.onSurface,
+                    )
                 }
             }
         }

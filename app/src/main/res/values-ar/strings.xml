@@ -61,6 +61,11 @@
     <string name="profile_add_photo">ضيف صورة</string>
     <string name="profile_change_photo">غيّر الصورة</string>
     <string name="profile_remove_photo">شيلها</string>
+    <string name="gear_open">الإعدادات</string>
+    <string name="gear_sync">المزامنة</string>
+    <string name="gear_reminders">التنبيهات</string>
+    <string name="gear_widget">الودجت</string>
+    <string name="gear_updates">التحديث</string>
     <string name="profile_customize">خصّص</string>
     <string name="profile_appearance">الشكل</string>
     <string name="profile_sync">المزامنة والحساب</string>
