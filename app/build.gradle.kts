@@ -52,6 +52,6 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.work.runtime.ktx)
     // بلور حقيقي للمحتوى اللي ورا القائمة، من مكتبة haze
-    implementation("dev.chrisbanes.haze:haze:1.7.3")
+    implementation("dev.chrisbanes.haze:haze:1.6.10")
     testImplementation(libs.junit)
 }
