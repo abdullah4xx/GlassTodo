@@ -315,6 +315,38 @@ say "launcher has the widget's plus: $(grep -c 'text="+"' "$OUT/ui-launcher.xml"
 }
 
 
+# =====================================================================
+# جدول الفهم + لقطة الكومبوزر بعد الفهم (العبارات الحقيقية اللي بنقيسها)
+# =====================================================================
+if [ -f scripts/quickadd-only ]; then
+  say "quickadd-only marker present: parser table and composer stills"
+  say "quickadd: device date $(adb shell date +%F | tr -d '\r') time $(adb shell date +%H:%M | tr -d '\r')"
+  adb install -r "$APK" >/dev/null 2>&1 || say "quickadd: install failed"
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+  seed ar
+  launch >/dev/null 2>&1 || say "quickadd: launch failed"
+  sleep 3
+  adb logcat -c >/dev/null 2>&1 || true
+  PHRASES="بكرة الساعة ٥ اتصل بأحمد,النهارده ٣ العصر رن على ماما,الجمعة الجاية الساعة ١٠ الصبح اجتماع,بعد بكرة اشتري لبن وعيش,السبت ٧ بالليل عشاء مع العيلة,بعد ٣ ايام جدد البطاقة,الخميس الساعة ٢ الضهر مقابلة الشغل,بكره الصبح أروح الدكتور,الاحد الجاي الساعة ٩ الصبح محاضرة,الليلة الساعة ١٠ مكالمة مع سارة,بعد ساعة أكلم المطعم,بعد نص ساعة رن على المطعم,الساعة ٦ الجيم,كل يوم الساعة ٨ رياضة,كل اتنين اجتماع الفريق,يوم ٢٥ يناير عيد ميلاد ماما,الصبح اشتري فطار,اشتري لبن وعيش,اكتب التقرير,الجمعة ٥ بالليل أدفع الكهربا,مساء أدفع الفاتورة,بالليل أذاكر,بكرة مساء اجتماع"
+  adb shell "am broadcast --include-stopped-packages -a com.abdullah.glasstodo.QUICKADD_PROBE -n $PKG/.QuickAddProbeReceiver --esa phrases '$PHRASES'" >/dev/null 2>&1 || say "quickadd: broadcast failed"
+  sleep 5
+  adb logcat -d -s GT_QUICKADD:I | tr -d '\r' | grep GT_QUICKADD | while read -r l; do say "PARSE $l"; done
+  quickadd_shot() { # $1 = العبارة، $2 = اسم اللقطة
+    adb shell am force-stop $PKG >/dev/null 2>&1
+    sleep 2
+    adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '$1' -n $PKG/.IconGt" >/dev/null 2>&1 || say "quickadd: send intent failed"
+    sleep 5
+    shot "$2"
+    dump_ui "$2.xml" >/dev/null 2>&1 || true
+    say "quickadd: on screen: $(grep -oE 'text="[^"]+"' "$OUT/$2.xml" 2>/dev/null | head -14 | tr '\n' ' ')"
+  }
+  quickadd_shot "الليلة الساعة ١٠ مكالمة مع سارة" shot-quickadd-tonight.png
+  quickadd_shot "كل اتنين الساعة ١٠ الصبح اجتماع الفريق" shot-quickadd-weekly.png
+  say "quickadd: done"
+  exit 0
+fi
+
+
 if [ -f scripts/verify-only ]; then
   say "verify-only marker present: running the bug checks and stopping"
   launch || { echo "app did not start in verify-only mode"; exit 1; }

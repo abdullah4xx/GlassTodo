@@ -48,6 +48,7 @@ object QuickAdd {
         val understood = mutableListOf<String>()
         var date: LocalDate? = null
         var time: LocalTime? = null
+        var tonight = false
         var repeat: String? = null
         val used = StringBuilder(s)
 
@@ -55,12 +56,15 @@ object QuickAdd {
             for (i in match.range) used.setCharAt(i, ' ')
         }
 
-        // ١) التكرار
-        Regex("كل يوم\\s*($AR+)").find(s)?.let { m ->
+        // ١) التكرار: "كل يوم" يومي، و"كل <يوم في الأسبوع>" أسبوعي.
+        // بنقرا الاسم اللي بعد "كل" الأول: لو اسم يوم يبقى أسبوعي، ولو "يوم" بنسيبها
+        // للقاعدة اللي تحت (يومي). قبل كده كانت "كل اتنين" بتضيع: التكرار مش بيتحط
+        // و"كل" بتفضل في العنوان.
+        Regex("كل\\s+($AR+)").find(s)?.let { m ->
             val day = WEEKDAYS[m.groupValues[1]]
             if (day != null) {
                 repeat = "weekly:$day"; date = nextWeekday(now.toLocalDate(), day, strictlyAfter = false)
-                understood += "كل ${m.groupValues[1]}"
+                understood += m.value.trim()
                 cut(m)
             }
         }
@@ -77,6 +81,12 @@ object QuickAdd {
         }
         if (date == null) {
             Regex("بعد\\s*بكرة|بعد\\s*بكره").find(s)?.let { date = now.toLocalDate().plusDays(2); understood += it.value; cut(it) }
+        }
+        // "الليلة" = النهاردة بالليل: تاريخ النهاردة، ووقت مسائي افتراضي لو مفيش ساعة
+        if (date == null) {
+            Regex("الليلة|الليله").find(s)?.let {
+                date = now.toLocalDate(); tonight = true; understood += it.value; cut(it)
+            }
         }
         if (date == null) {
             Regex("النهاردة|النهارده|اليوم").find(s)?.let { date = now.toLocalDate(); understood += it.value; cut(it) }
@@ -131,6 +141,23 @@ object QuickAdd {
                 understood += m.value.trim()
                 cut(m)
             }
+        }
+
+        // جزء اليوم من غير ساعة: "الصبح" و"بالليل" و"الضهر" لوحدهم. الشيبس لازم يكون
+        // فيها وقت، فبنحط ساعة افتراضية للجزء ده، والكلمة بتتشال من العنوان.
+        if (time == null && tonight) time = LocalTime.of(20, 0)
+        if (time == null) {
+            Regex("بعد\\s+الضهر|بعد\\s+الظهر|الصبح|صباحا|صباحاً|مساء|مساءً|بالليل|بالعشى|بالعشي|الضهر|الظهر")
+                .find(s)?.let { m ->
+                    val v = m.value
+                    time = when {
+                        v.contains("صبح") || v.contains("صباح") -> LocalTime.of(9, 0)
+                        v.contains("الضهر") || v.contains("الظهر") -> LocalTime.of(14, 0)
+                        else -> LocalTime.of(20, 0)
+                    }
+                    understood += v.trim()
+                    cut(m)
+                }
         }
 
         // "كل يوم" من غير تاريخ بيبدأ من النهاردة. برضه قرار صاحب التطبيق.
