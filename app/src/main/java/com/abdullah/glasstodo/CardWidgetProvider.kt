@@ -53,8 +53,12 @@ class CardWidgetProvider : AppWidgetProvider() {
         fun build(c: Context, opts: android.os.Bundle? = null): RemoteViews {
             val card = CardDemo.card
             val density = c.resources.displayMetrics.density
-            val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180) ?: 180
-            val hDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200) ?: 200
+            // بنرسم على أكبر مقاس ممكن للخانة الحالية، والصورة بتتمط على قد الودجت
+            // بالظبط، عشان البطاقة تملأ الصندوق مهما اتكبرت
+            val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 }
+                ?: opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180) ?: 180
+            val hDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)?.takeIf { it > 0 }
+                ?: opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200) ?: 200
             val wPx = (wDp * density).toInt().coerceAtLeast(1)
             val hPx = (hDp * density).toInt().coerceAtLeast(1)
             val rv = RemoteViews(c.packageName, R.layout.widget_card)

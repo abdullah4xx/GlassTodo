@@ -520,14 +520,29 @@ PYBOX
             sleep 2
             dump_ui resize1.xml >/dev/null 2>&1 || true
             shot shot-launcher-5-resize.png
-            # أكبر مقاس: نسحب مقبض الركن اليمين تحت لبره، وبعدها نخرج من إطار التحجيم
-            adb shell input swipe $(( $3 - 10 )) $(( $4 - 10 )) $(( $3 + 220 )) $(( $4 + 120 )) 1500
+            # وسط: خطوة صغيرة لبره من ٢×٢
+            set -- $(widget_box "$DUMPFILE")
+            adb shell input swipe $(( $3 - 10 )) $(( $4 - 10 )) $(( $3 + 110 )) $(( $4 + 55 )) 1500
             sleep 2
             adb shell input tap 540 2050 >/dev/null 2>&1 || true
             sleep 2
-            dump_ui big.xml >/dev/null 2>&1 || true
-            shot shot-launcher-6-big.png
-            say "launcher: box after grow: $(widget_box big.xml)"
+            dump_ui mid.xml >/dev/null 2>&1 || true
+            shot shot-launcher-6-mid.png
+            say "launcher: box at middle: $(widget_box mid.xml)"
+            BOXM=$(widget_box mid.xml)
+            if [ -n "${BOXM:-}" ]; then
+              set -- $BOXM
+              MCX=$(( ($1 + $3) / 2 )); MCY=$(( ($2 + $4) / 2 ))
+              adb shell input swipe $MCX $MCY $MCX $MCY 1200
+              sleep 2
+              adb shell input swipe $(( $3 - 10 )) $(( $4 - 10 )) $(( $3 + 240 )) $(( $4 + 120 )) 1500
+              sleep 2
+              adb shell input tap 540 2050 >/dev/null 2>&1 || true
+              sleep 2
+              dump_ui max.xml >/dev/null 2>&1 || true
+              shot shot-launcher-7-max.png
+              say "launcher: box at max: $(widget_box max.xml)"
+            fi
             # أصغر مقاس: ضغطة طويلة تاني وبعدها المقبض لجوه
             BOXB=$(widget_box big.xml)
             if [ -n "${BOXB:-}" ]; then
