@@ -1292,6 +1292,20 @@ adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open task 
 sleep 6
 shot shot-calendar-task.png
 
+# الترس جوه قائمة الزرار: بنفتح القائمة، وبعدها نلمس الترس، وبعدها عموده لفوق
+adb shell am force-stop $PKG >/dev/null 2>&1
+launch >/dev/null 2>&1 || true
+wait_ui || say "WARN: app did not come up for the gear stills"
+sleep 4
+tap content-desc "افتح القائمة" || say "gear: the + menu did not open"
+sleep 2
+shot shot-fab-open.png
+tap content-desc "الإعدادات" || say "gear: the gear item was not found in the + menu"
+sleep 3
+shot shot-gear-column.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+
 # ابدأ يومي
 adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open startday >/dev/null 2>&1 || say "start day: the intent did not start"
 sleep 6
