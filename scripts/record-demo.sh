@@ -432,7 +432,14 @@ if [ -f scripts/verify-only ]; then
 fi
 
 seed
-launch || { echo "app did not start after seeding; aborting"; exit 1; }
+# am start -W بيرجّع كود فشل أحيانًا على إقلاع بارد رغم إن التطبيق فتح فعلًا،
+# والسكربت كان بيقف هنا فيضيع كل اللقطات اللي بعده (شوف ui.xml: التطبيق على الشاشة
+# الرئيسية والسكربت بيقول إنه ما فتحش). بنسأل واجهة التطبيق نفسها قبل الحكم.
+launch >/dev/null 2>&1 || true
+wait_ui || {
+  launch >/dev/null 2>&1 || true
+  wait_ui || { echo "app did not start after seeding; aborting"; exit 1; }
+}
 sleep 5
 
 # خطوة أول تشغيل على الشاشة الحقيقية: بنكتب حالة الخطوة في الـ prefs وبعدين نفتح.
