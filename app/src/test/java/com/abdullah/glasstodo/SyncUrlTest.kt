@@ -12,7 +12,7 @@ class SyncUrlTest {
         return (check as UrlCheck.Ok).base
     }
 
-    private fun bad(raw: String): String {
+    private fun bad(raw: String): UrlReason {
         val check = SyncUrl.normalize(raw)
         assertTrue("expected Bad for <$raw> but was $check", check is UrlCheck.Bad)
         return (check as UrlCheck.Bad).reason
@@ -55,7 +55,7 @@ class SyncUrlTest {
 
     @Test
     fun httpIsRejectedWithReason() {
-        assertTrue(bad("http://glasstodo.abdullah684u.workers.dev").contains("https"))
+        assertEquals(UrlReason.HTTP, bad("http://glasstodo.abdullah684u.workers.dev"))
     }
 
     @Test
@@ -77,7 +77,11 @@ class SyncUrlTest {
 
     @Test
     fun extraPathIsRejectedNotSilentlyDropped() {
-        assertTrue(bad("https://glasstodo.abdullah684u.workers.dev/api").contains("/api"))
+        val check = SyncUrl.normalize("https://glasstodo.abdullah684u.workers.dev/api")
+        assertTrue("expected Bad for the extra path but was $check", check is UrlCheck.Bad)
+        check as UrlCheck.Bad
+        assertEquals(UrlReason.PATH, check.reason)
+        assertEquals("/api", check.detail)
     }
 
     @Test

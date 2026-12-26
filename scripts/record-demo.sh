@@ -41,6 +41,8 @@ if ./gradlew testDebugUnitTest --no-daemon --console=plain > "$OUT/unit-tests.lo
 else
   say "unit tests: FAILED"
   grep -E "FAILED|^e: |AssertionError" "$OUT/unit-tests.log" | head -20 || true
+  # الرسالة نفسها من تقرير الاختبار، عشان السبب يبان في اللوج مش اسم الاختبار بس
+  grep -ho '<failure message="[^"]*"' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -10 || true
   exit 1
 fi
 
