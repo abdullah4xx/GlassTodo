@@ -401,11 +401,51 @@ PYTAP
       dump_ui picker1.xml >/dev/null 2>&1 || true
       shot shot-launcher-2-picker.png
       say "launcher: picker nodes: $(grep -oE 'text="[^"]+"' "$OUT/picker1.xml" 2>/dev/null | head -20 | tr '\n' ' ')"
+      # البحث في المنتقي أسرع من التمرير: بنكتب Tend
+      XY=$(tap_text "Search" picker1.xml 2>/dev/null) && {
+        say "launcher: tapping the picker search at $XY"; adb shell input tap $XY; sleep 1
+        adb shell input text "Tend"; sleep 2
+        dump_ui picker1b.xml >/dev/null 2>&1 || true
+        say "launcher: search results: $(grep -oE 'text="[^"]+"' "$OUT/picker1b.xml" 2>/dev/null | head -12 | tr '\n' ' ')"
+        picker1.xml=picker1b.xml
+      }
       XY=$(tap_text "Tend" picker1.xml 2>/dev/null) && {
         say "launcher: tapping the app section at $XY"; adb shell input tap $XY; sleep 3
         dump_ui picker2.xml >/dev/null 2>&1 || true
         shot shot-launcher-3-widgets.png
         say "launcher: widget page nodes: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/picker2.xml" 2>/dev/null | head -24 | tr '\n' ' ')"
+        # معاينات الودجت: بنلاقي أكبر عنصرين قابلين للضغط ونمشي على التاني (شبكة المهام)
+        read -r PX1 PY1 PX2 PY2 <<< "$(UIX="$OUT/picker2.xml" python3 - <<'PYPV'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+cands = []
+for n in root.iter("node"):
+    b = n.get("bounds") or ""
+    m = re.findall(r"-?\d+", b)
+    if len(m) != 4: continue
+    x1, y1, x2, y2 = map(int, m)
+    w, h = x2 - x1, y2 - y1
+    if w > 200 and h > 200:
+        cands.append((y1, x1, x2, y2, w, h))
+cands.sort()
+if len(cands) >= 2:
+    print(cands[0][1], cands[0][0], cands[1][1], cands[1][0])
+elif cands:
+    print(cands[0][1], cands[0][0], cands[0][1], cands[0][0])
+PYPV
+)"
+        say "launcher: preview centres ${PX1:-none} ${PY1:-none} / ${PX2:-none} ${PY2:-none}"
+        if [ -n "${PX1:-}" ]; then
+          say "launcher: dragging the widget onto the home screen"
+          adb shell input draganddrop $PX2 $PY2 540 1200 1800 2>/dev/null || adb shell input swipe $PX2 $PY2 540 1200 1800
+          sleep 3
+          adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+          sleep 3
+          dump_ui placed1.xml >/dev/null 2>&1 || true
+          shot shot-launcher-4-placed.png
+          say "launcher: home after drop: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/placed1.xml" 2>/dev/null | head -16 | tr '\n' ' ')"
+          say "launcher: glasstodo widget lines in dumpsys: $(adb shell dumpsys appwidget 2>/dev/null | tr -d '\r' | grep -c 'com.abdullah.glasstodo')"
+        fi
       }
     }
   fi
