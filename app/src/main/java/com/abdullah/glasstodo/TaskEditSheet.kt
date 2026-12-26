@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,6 +96,7 @@ fun TaskEditPanel(
     onFocus: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
     var text by remember(t.id) { mutableStateOf(t.text) }
     var tag by remember(t.id) { mutableStateOf(t.tag) }
     var schedule by remember(t.id) { mutableStateOf(t.toSchedule()) }
@@ -149,6 +151,14 @@ fun TaskEditPanel(
         PriorityPicker(priority, onChange = { priority = it })
 
         ScheduleEditor(schedule) { schedule = it }
+
+        SectionLabel(stringResource(R.string.calendar_title))
+        CalendarStrip(
+            date = runCatching { java.time.LocalDate.parse(t.dueDate ?: java.time.LocalDate.now().toString()) }
+                .getOrDefault(java.time.LocalDate.now()),
+            taskId = t.id,
+            onLink = { uid -> CalendarFeed.setLink(ctx, t.id, uid) },
+        )
 
         if (!t.repeat.isNullOrBlank()) {
             SectionLabel(stringResource(R.string.streak_title))

@@ -24,6 +24,15 @@
     <string name="focus_title">Focus mode</string>
     <string name="streak_title">Streak</string>
     <string name="review_title">Weekly review</string>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_connect">Connect Google Calendar (read only)</string>
+    <string name="calendar_url_title">Calendar address</string>
+    <string name="calendar_url_body">Paste the secret iCal address from Google Calendar settings. It can only be read from, never written to.</string>
+    <string name="calendar_save">Save</string>
+    <string name="calendar_cancel">Cancel</string>
+    <string name="calendar_none">No events today</string>
+    <string name="calendar_all_day">All day</string>
+    <string name="calendar_linked">Linked</string>
     <string name="review_open">Open</string>
     <string name="review_finished">%d finished</string>
     <string name="review_finished_none">Nothing finished this week</string>

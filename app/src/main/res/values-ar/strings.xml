@@ -17,6 +17,15 @@
     <string name="focus_title">وضع التركيز</string>
     <string name="streak_title">السلسلة</string>
     <string name="review_title">مراجعة الأسبوع</string>
+    <string name="calendar_title">التقويم</string>
+    <string name="calendar_connect">اربط تقويم جوجل (قراءة بس)</string>
+    <string name="calendar_url_title">عنوان التقويم</string>
+    <string name="calendar_url_body">الصق عنوان الـ iCal السرّي من إعدادات تقويم جوجل. بيتقرا منه بس، ومستحيل يتكتب فيه.</string>
+    <string name="calendar_save">حفظ</string>
+    <string name="calendar_cancel">إلغاء</string>
+    <string name="calendar_none">مفيش أحداث النهاردة</string>
+    <string name="calendar_all_day">اليوم كله</string>
+    <string name="calendar_linked">مربوط</string>
     <string name="review_open">افتح</string>
     <string name="review_finished">%d خلصوا</string>
     <string name="review_finished_none">مفيش حاجة خلصت الأسبوع ده</string>

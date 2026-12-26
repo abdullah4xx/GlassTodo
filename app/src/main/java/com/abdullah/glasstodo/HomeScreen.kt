@@ -192,6 +192,8 @@ fun HomeTab(
         }
         item { WeekStrip(today, selected) { selected = it } }
         item { StartDayButton { startDay = true } }
+        // تقويم جوجل للقراءة بس: أحداث اليوم المختار، تحت الأسبوع على طول
+        item { CalendarStrip(date = selected) }
         if (today.dayOfWeek == java.time.DayOfWeek.FRIDAY) item { WeeklyReviewButton { review = true } }
         item {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
