@@ -104,6 +104,19 @@ object QuickAdd {
             }
         }
 
+        // ٢أ-٢) "بعد شوية" و"بعد لحظة": أقرب صيغة غامضة في الكلام المصري.
+        // مش دقيقة بالظبط، فبناخد نص ساعة من دلوقتي: قريب كفاية إنه يعني "حالًا"،
+        // ومش صفر عشان يبقى ليه وقت فعلي في الشيبس.
+        if (date == null && time == null) {
+            Regex("بعد\\s*(?:شوية|شويّة|شويه|شوي|لحظة|لحظه)").find(s)?.let { m ->
+                val at = now.plusMinutes(30)
+                date = at.toLocalDate()
+                time = at.toLocalTime().withSecond(0).withNano(0)
+                understood += m.value.trim()
+                cut(m)
+            }
+        }
+
         // ٢ب) تاريخ مطلق: "٢٥ يناير" و"٢٥/١" و"يوم ٢٥". لو اليوم عدّى في السنة دي،
         // بناخد السنة الجاية؛ و"يوم ٢٥" لو عدّى الشهر ده بناخد الشهر الجاي.
         if (date == null && repeat == null) {
@@ -238,6 +251,13 @@ object QuickAdd {
         if (date == null && repeat == Repeat.ALL) date = now.toLocalDate()
 
         val title = used.toString().replace(Regex("\\s+"), " ").trim().trim(',', '،', '.', '-')
+
+        // لو كل اللي فهمناه كان توقيت ومفيش عنوان فاضل ("الساعة ٧" أو "بكرة" لوحدهم)،
+        // مبنعملش مهمة فاضية مش قابلة للحفظ: بنرجّع العبارة زي ما كتبها مهمة عادية،
+        // ومن غير تاريخ ولا وقت. يعني اللي كتبه بيفضل عنوان، ومفيش حاجة بتختفي.
+        if (title.isBlank() && (date != null || time != null || repeat != null)) {
+            return Parsed(title = input.trim(), date = null, time = null, repeat = null, understood = emptyList())
+        }
         return Parsed(title = title, date = date, time = time, repeat = repeat, understood = understood)
     }
 
