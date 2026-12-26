@@ -48,6 +48,7 @@ object QuickAdd {
         val understood = mutableListOf<String>()
         var date: LocalDate? = null
         var time: LocalTime? = null
+        var tonight = false
         var repeat: String? = null
         val used = StringBuilder(s)
 
@@ -55,18 +56,26 @@ object QuickAdd {
             for (i in match.range) used.setCharAt(i, ' ')
         }
 
-        // ١) التكرار
-        Regex("كل يوم\\s*($AR+)").find(s)?.let { m ->
+        // ١) التكرار: "كل يوم" يومي، و"كل <يوم في الأسبوع>" أسبوعي.
+        // بنقرا الاسم اللي بعد "كل" الأول: لو اسم يوم يبقى أسبوعي، ولو "يوم" بنسيبها
+        // للقاعدة اللي تحت (يومي). قبل كده كانت "كل اتنين" بتضيع: التكرار مش بيتحط
+        // و"كل" بتفضل في العنوان.
+        Regex("كل\\s+($AR+)").find(s)?.let { m ->
             val day = WEEKDAYS[m.groupValues[1]]
             if (day != null) {
-                repeat = "weekly:$day"; date = nextWeekday(now.toLocalDate(), day, strictlyAfter = false)
-                understood += "كل ${m.groupValues[1]}"
+                // صيغة التطبيق نفسه (Repeat.days): "dow:1" والاتنين = 1 … الحد = 7.
+                // قبل كده كان "weekly:MONDAY" وده مش صيغة التطبيق، فالشيبس كانت بتقول
+                // "من غير تكرار" والمهمة مكانت بتتكرر خالص.
+                repeat = Repeat.days(listOf(day.value)); date = nextWeekday(now.toLocalDate(), day, strictlyAfter = false)
+                understood += m.value.trim()
                 cut(m)
             }
         }
-        if (repeat == null) Regex("كل يوم").find(s)?.let { repeat = "daily"; understood += "كل يوم"; cut(it) }
-        if (repeat == null) Regex("كل اسبوع|كل أسبوع").find(s)?.let { repeat = "weekly"; understood += "كل أسبوع"; cut(it) }
-        if (repeat == null) Regex("كل شهر").find(s)?.let { repeat = "monthly"; understood += "كل شهر"; cut(it) }
+        if (repeat == null) Regex("كل يوم").find(s)?.let { repeat = Repeat.ALL; understood += "كل يوم"; cut(it) }
+        // "كل أسبوع" من غير يوم محدد: نفس اليوم اللي هو بيكتب فيه
+        if (repeat == null) Regex("كل اسبوع|كل أسبوع").find(s)?.let {
+            repeat = Repeat.days(listOf(now.dayOfWeek.value)); understood += "كل أسبوع"; cut(it)
+        }
 
         // ٢) التاريخ
         if (date == null) {
@@ -77,6 +86,12 @@ object QuickAdd {
         }
         if (date == null) {
             Regex("بعد\\s*بكرة|بعد\\s*بكره").find(s)?.let { date = now.toLocalDate().plusDays(2); understood += it.value; cut(it) }
+        }
+        // "الليلة" = النهاردة بالليل: تاريخ النهاردة، ووقت مسائي افتراضي لو مفيش ساعة
+        if (date == null) {
+            Regex("الليلة|الليله").find(s)?.let {
+                date = now.toLocalDate(); tonight = true; understood += it.value; cut(it)
+            }
         }
         if (date == null) {
             Regex("النهاردة|النهارده|اليوم").find(s)?.let { date = now.toLocalDate(); understood += it.value; cut(it) }
@@ -133,8 +148,25 @@ object QuickAdd {
             }
         }
 
+        // جزء اليوم من غير ساعة: "الصبح" و"بالليل" و"الضهر" لوحدهم. الشيبس لازم يكون
+        // فيها وقت، فبنحط ساعة افتراضية للجزء ده، والكلمة بتتشال من العنوان.
+        if (time == null && tonight) time = LocalTime.of(20, 0)
+        if (time == null) {
+            Regex("بعد\\s+الضهر|بعد\\s+الظهر|الصبح|صباحا|صباحاً|مساء|مساءً|بالليل|بالعشى|بالعشي|الضهر|الظهر")
+                .find(s)?.let { m ->
+                    val v = m.value
+                    time = when {
+                        v.contains("صبح") || v.contains("صباح") -> LocalTime.of(9, 0)
+                        v.contains("الضهر") || v.contains("الظهر") -> LocalTime.of(14, 0)
+                        else -> LocalTime.of(20, 0)
+                    }
+                    understood += v.trim()
+                    cut(m)
+                }
+        }
+
         // "كل يوم" من غير تاريخ بيبدأ من النهاردة. برضه قرار صاحب التطبيق.
-        if (date == null && repeat == "daily") date = now.toLocalDate()
+        if (date == null && repeat == Repeat.ALL) date = now.toLocalDate()
 
         val title = used.toString().replace(Regex("\\s+"), " ").trim().trim(',', '،', '.', '-')
         return Parsed(title = title, date = date, time = time, repeat = repeat, understood = understood)
