@@ -129,7 +129,7 @@ class CardWidgetProvider : AppWidgetProvider() {
         private const val COLS = 10
         private const val PAD_RATIO = 0.06f
         private const val PILL_INSET_RATIO = 0.04f
-        private const val CARD_TOP_DP = 14f
+        private const val CARD_TOP_DP = 12f
         private const val CARD_BOTTOM_DP = 10f
         private const val TITLE_DP = 20f
         private const val GAP_DP = 8f

@@ -346,6 +346,7 @@ if [ -f scripts/card-only ]; then
   card_shot 155 230 card-155x230.png 70
   card_shot 240 230 card-240x230.png 70
   card_shot 180 200 card-42tasks.png 42
+  card_shot 180 150 card-42tasks-short.png 42
   adb logcat -d -s GlassTodoCard:* | tr -d '\r' | grep GlassTodoCard | while read -r l; do say "CARD $l"; done
   say "card: fatal exceptions: $(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION')"
   say "card: done"

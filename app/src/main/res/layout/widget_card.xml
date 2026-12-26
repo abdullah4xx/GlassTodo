@@ -40,7 +40,7 @@
             android:id="@+id/card_heat"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:layout_weight="1"
             android:scaleType="fitStart" />
 
@@ -63,6 +63,7 @@
                 android:layout_height="match_parent"
                 android:fontFamily="@font/urbanist"
                 android:gravity="center"
+                android:textStyle="bold"
                 android:text="@string/card_check_in"
                 android:textSize="15sp" />
 
@@ -90,8 +91,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="7dp"
+                    android:fontFamily="@font/urbanist"
                     android:includeFontPadding="false"
-                    android:textSize="14sp" />
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>
