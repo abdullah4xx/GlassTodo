@@ -316,6 +316,100 @@ say "launcher has the widget's plus: $(grep -c 'text="+"' "$OUT/ui-launcher.xml"
 
 
 # =====================================================================
+# ودجت "شبكة المهام" على لانشر الإيموليتور الحقيقي: من المنتقي، بالسحب
+# =====================================================================
+if [ -f scripts/card-launcher ]; then
+  say "card-launcher marker present: place the widget on the real launcher"
+  adb shell svc power stayon true >/dev/null 2>&1 || true
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  adb install -r "$APK" >/dev/null 2>&1 || say "launcher: install failed"
+  say "launcher: current launcher: $(adb shell cmd shortcut get-default-launcher 2>/dev/null | tr -d '\r' | head -2 | tr '\n' ' ')"
+  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+  sleep 3
+
+  # نقطة فاضية على الشاشة الرئيسية: بنقرا الشجرة وبندوّر على نقطة مش جوّه أي عنصر
+  empty_point() { # $1 = ملف الشجرة، بترجع "x y"
+    UIX="$OUT/$1" python3 - <<'PYPOINT'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+boxes = []
+for n in root.iter("node"):
+    b = n.get("bounds") or ""
+    m = re.findall(r"-?\d+", b)
+    if len(m) == 4:
+        x1, y1, x2, y2 = map(int, m)
+        if x2 - x1 > 0 and y2 - y1 > 0:
+            boxes.append((x1, y1, x2, y2))
+def inside(x, y):
+    return any(x1 <= x <= x2 and y1 <= y <= y2 for x1, y1, x2, y2 in boxes)
+best = None
+for y in range(2200, 500, -60):
+    for x in range(540, 1080, 60):
+        if not inside(x, y):
+            best = (x, y); break
+    if best: break
+print(best[0], best[1]) if best else print("")
+PYPOINT
+  }
+
+  tap_text() { # $1 = نص، $2 = اسم ملف الشجرة، بترجع 0 لو اتلقط
+    UIX="$OUT/$2" TEXT="$1" python3 - <<'PYTAP'
+import os, re, sys, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+want = os.environ["TEXT"].lower()
+hit = None
+for n in root.iter("node"):
+    t = (n.get("text") or "") + " " + (n.get("content-desc") or "")
+    if want in t.lower() and n.get("bounds"):
+        hit = n; break
+if hit is None:
+    sys.exit(1)
+x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", hit.get("bounds")))
+print((x1 + x2) // 2, (y1 + y2) // 2)
+PYTAP
+  }
+
+  say "launcher: home tree"
+  dump_ui home1.xml >/dev/null 2>&1 || true
+  say "launcher: home nodes: $(grep -oE 'text="[^"]+"' "$OUT/home1.xml" 2>/dev/null | head -12 | tr '\n' ' ')"
+
+  # لو فيه تلميح أول تشغيل، بنقفله
+  for hint in "Got it" "GOT IT" "تمام"; do
+    XY=$(tap_text "$hint" home1.xml 2>/dev/null) && { say "launcher: dismissing hint [$hint] at $XY"; adb shell input tap $XY; sleep 2; dump_ui home1.xml >/dev/null 2>&1 || true; }
+  done
+
+  PT=$(empty_point home1.xml)
+  say "launcher: long-press empty point: ${PT:-not found}"
+  if [ -n "${PT:-}" ]; then
+    adb shell input swipe $PT $PT 1100
+    sleep 2
+    dump_ui home-edit.xml >/dev/null 2>&1 || true
+    shot shot-launcher-1-edit.png
+    say "launcher: edit nodes: $(grep -oE 'text="[^"]+"' "$OUT/home-edit.xml" 2>/dev/null | head -14 | tr '\n' ' ')"
+    XY=$(tap_text "Widgets" home-edit.xml 2>/dev/null || tap_text "الودجات" home-edit.xml 2>/dev/null) && {
+      say "launcher: tapping Widgets at $XY"; adb shell input tap $XY; sleep 3
+      dump_ui picker1.xml >/dev/null 2>&1 || true
+      shot shot-launcher-2-picker.png
+      say "launcher: picker nodes: $(grep -oE 'text="[^"]+"' "$OUT/picker1.xml" 2>/dev/null | head -20 | tr '\n' ' ')"
+      XY=$(tap_text "Tend" picker1.xml 2>/dev/null) && {
+        say "launcher: tapping the app section at $XY"; adb shell input tap $XY; sleep 3
+        dump_ui picker2.xml >/dev/null 2>&1 || true
+        shot shot-launcher-3-widgets.png
+        say "launcher: widget page nodes: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/picker2.xml" 2>/dev/null | head -24 | tr '\n' ' ')"
+        # كل عناصر الصفحة اللي ممكن تكون معاينات
+        adb shell input swipe 540 1600 540 900 400 >/dev/null 2>&1 || true
+        sleep 1
+        dump_ui picker3.xml >/dev/null 2>&1 || true
+        say "launcher: after scroll: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/picker3.xml" 2>/dev/null | head -24 | tr '\n' ' ')"
+      }
+    }
+  fi
+  say "launcher: widgets bound now: $(adb shell dumpsys appwidget 2>/dev/null | tr -d '\r' | grep -c "com.abdullah.glasstodo")"
+  say "launcher: done"
+  exit 0
+fi
+
+# =====================================================================
 # بطاقة الودجت الجديدة: رسمها على خلفية سودا بمقاس الودجت (للتصوير بس)
 # =====================================================================
 if [ -f scripts/card-only ]; then

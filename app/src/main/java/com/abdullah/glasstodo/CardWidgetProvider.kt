@@ -58,25 +58,32 @@ class CardWidgetProvider : AppWidgetProvider() {
             val wPx = (wDp * density).toInt().coerceAtLeast(1)
             val hPx = (hDp * density).toInt().coerceAtLeast(1)
             val rv = RemoteViews(c.packageName, R.layout.widget_card)
-            rv.setImageViewBitmap(R.id.card_image, cardBitmap(card, wPx, hPx))
+            rv.setImageViewBitmap(R.id.card_image, cardBitmap(card, wPx, hPx, density))
             return rv
         }
 
-        /** البطاقة: خلفية بحلقة خفيفة وتدرّج بسيط، وجوّاها الشبكة. */
-        private fun cardBitmap(card: CardDemo.Card, wPx: Int, hPx: Int): Bitmap {
-            val rows = ((card.taskCount + COLS - 1) / COLS).coerceAtLeast(1)
-            val gridHRef = rows * REF_CELL + (rows - 1) * REF_GAP
-            val naturalRef = REF_PAD * 2 + gridHRef
-            // بنحط البطاقة جوه الودجت بنسبة المرجع: لو الودجت أقصر بنضغط المقاس
-            // شوية بدل ما نقص صف، وبعدها بنوسّطها أفقياً.
-            val s = minOf(wPx / REF_W, hPx / naturalRef)
-            val cardW = REF_W * s
-            val left0 = (wPx - cardW) / 2f
-            val pad = REF_PAD * s
-            val cell = REF_CELL * s
-            val gap = REF_GAP * s
-            val cardH = (naturalRef * s).toInt().coerceAtLeast(1)
-            val radius = REF_RADIUS * s
+        /**
+         * البطاقة: خلفية بحلقة خفيفة وتدرّج بسيط، وجوّاها الشبكة.
+         *
+         * الشبكة بتتأقلم مع صندوق الودجت: المربع مقاسه ثابت (مربع فعلاً)، وعدد
+         * الأعمدة بيزيد لما الودجت يعرض، وعدد الصفوف بيقل لما يقصر، ومش بنرسم
+         * صف نص صف — بس الصفوف الكاملة. ارتفاع البطاقة قد الصفوف اللي فيها.
+         */
+        private fun cardBitmap(card: CardDemo.Card, wPx: Int, hPx: Int, density: Float): Bitmap {
+            val pad = wPx * PAD_RATIO
+            val cell = CELL_DP * density
+            val gap = GAP_DP * density
+            val pitch = cell + gap
+            val cols = (((wPx - pad * 2 + gap) / pitch).toInt()).coerceAtLeast(1)
+            val rowsFit = (((hPx - pad * 2 + gap) / pitch).toInt()).coerceAtLeast(1)
+            val rowsNeeded = ((card.taskCount + cols - 1) / cols).coerceAtLeast(1)
+            val rows = minOf(rowsFit, rowsNeeded)
+            val gridW = cols * cell + (cols - 1) * gap
+            val gridH = rows * cell + (rows - 1) * gap
+            val left0 = (wPx - gridW) / 2f
+            val top0 = pad
+            val cardH = (top0 * 2 + gridH).toInt().coerceAtLeast(1)
+            val radius = wPx * RADIUS_RATIO
 
             val bmp = Bitmap.createBitmap(wPx, cardH, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
@@ -89,14 +96,14 @@ class CardWidgetProvider : AppWidgetProvider() {
                 card.background,
                 Shader.TileMode.CLAMP,
             )
-            canvas.drawRoundRect(RectF(left0, 0f, left0 + cardW, cardH.toFloat()), radius, radius, paint)
+            canvas.drawRoundRect(RectF(0f, 0f, wPx.toFloat(), cardH.toFloat()), radius, radius, paint)
             paint.shader = null
             paint.style = Paint.Style.STROKE
-            paint.strokeWidth = RING * s
+            paint.strokeWidth = RING_DP * density
             paint.color = blend(card.background, Color.WHITE, 0.12f)
             val half = paint.strokeWidth / 2f
             canvas.drawRoundRect(
-                RectF(left0 + half, half, left0 + cardW - half, cardH - half),
+                RectF(half, half, wPx - half, cardH - half),
                 radius,
                 radius,
                 paint,
@@ -106,13 +113,14 @@ class CardWidgetProvider : AppWidgetProvider() {
             // الشبكة: مربعات مدوّرة، المتعلّم عليه بأبيض التطبيق واللي لسه برمادي خافت
             val cellR = cell * CELL_RADIUS_RATIO
             val cellRect = RectF()
-            for (i in 0 until rows * COLS) {
+            val visible = minOf(card.taskCount, cols * rows)
+            for (i in 0 until visible) {
                 val shade = card.shade(i) ?: break
                 paint.color = shade
-                val col = i % COLS
-                val row = i / COLS
-                val left = left0 + pad + col * (cell + gap)
-                val top = pad + row * (cell + gap)
+                val col = i % cols
+                val row = i / cols
+                val left = left0 + col * pitch
+                val top = top0 + row * pitch
                 cellRect.set(left, top, left + cell, top + cell)
                 canvas.drawRoundRect(cellRect, cellR, cellR, paint)
             }
@@ -126,14 +134,13 @@ class CardWidgetProvider : AppWidgetProvider() {
             return Color.rgb(r, g, b)
         }
 
-        // مقاسات المرجع (بطاقة ٢٣٣ عرض في صورته)
-        private const val REF_W = 233f
-        private const val REF_PAD = 14f
-        private const val REF_CELL = 18f
-        private const val REF_GAP = 2.8f
-        private const val REF_RADIUS = 31f
-        private const val RING = 1.2f
-        private const val COLS = 10
+        // من المرجع: الحشو ٦٪ من العرض، الأركان ١٣٪، والمربع ٧.٧٪ بفاصل ١٦٪ منه.
+        // المربع هنا مقاس ثابت بالـ dp عشان الشبكة تعيد الترتيب مع العرض، مش نسبة.
+        private const val PAD_RATIO = 0.06f
+        private const val RADIUS_RATIO = 0.133f
+        private const val CELL_DP = 11f
+        private const val GAP_DP = 1.8f
+        private const val RING_DP = 1.2f
         private const val CELL_RADIUS_RATIO = 0.24f
     }
 }
