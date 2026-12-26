@@ -320,6 +320,8 @@ say "launcher has the widget's plus: $(grep -c 'text="+"' "$OUT/ui-launcher.xml"
 # =====================================================================
 if [ -f scripts/quickadd-only ]; then
   say "quickadd-only marker present: parser table and composer stills"
+  adb shell svc power stayon true >/dev/null 2>&1 || true
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
   say "quickadd: device date $(adb shell date +%F | tr -d '\r') time $(adb shell date +%H:%M | tr -d '\r')"
   adb install -r "$APK" >/dev/null 2>&1 || say "quickadd: install failed"
   adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
@@ -335,8 +337,19 @@ if [ -f scripts/quickadd-only ]; then
     adb shell am force-stop $PKG >/dev/null 2>&1
     sleep 2
     adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '$1' -n $PKG/.IconGt" >/dev/null 2>&1 || say "quickadd: send intent failed"
-    sleep 5
+    adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+    adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+    sleep 7
     shot "$2"
+    if [ "$(wc -c < "$OUT/$2" 2>/dev/null || echo 0)" -lt 40000 ]; then
+      say "quickadd: $2 looks black, waking and retrying once"
+      adb shell svc power stayon true >/dev/null 2>&1 || true
+      adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+      adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+      sleep 5
+      shot "$2"
+    fi
+    say "quickadd: fatal exceptions in logcat so far: $(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION')"
     dump_ui "$2.xml" >/dev/null 2>&1 || true
     say "quickadd: on screen: $(grep -oE 'text="[^"]+"' "$OUT/$2.xml" 2>/dev/null | head -14 | tr '\n' ' ')"
   }
