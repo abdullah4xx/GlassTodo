@@ -31,6 +31,7 @@ data class Todo(
     val allDay: Boolean = false, // المهمة واخدة يومها كله بدل عدد دقايق
     val endDate: String? = null, // آخر يوم في المهمة (yyyy-MM-dd) لو ممتدة من يوم ليوم
     val repeat: String? = null,  // شكل التكرار
+    val priority: Int = 0,       // 0 في أي وقت، 1 النهاردة، 2 بكرة
 )
 
 /* ---------- التكرار ---------- */

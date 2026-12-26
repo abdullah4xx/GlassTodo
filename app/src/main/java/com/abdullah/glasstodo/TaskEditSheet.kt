@@ -96,10 +96,11 @@ fun TaskEditPanel(
     var text by remember(t.id) { mutableStateOf(t.text) }
     var tag by remember(t.id) { mutableStateOf(t.tag) }
     var schedule by remember(t.id) { mutableStateOf(t.toSchedule()) }
+    var priority by remember(t.id) { mutableStateOf(Priority.clean(t.priority)) }
 
     fun save() {
         if (text.isBlank()) return
-        onSave(t.withSchedule(schedule).copy(text = text.trim(), tag = tag))
+        onSave(t.withSchedule(schedule).copy(text = text.trim(), tag = tag, priority = priority))
     }
 
     Column(
@@ -141,6 +142,9 @@ fun TaskEditPanel(
 
         SectionLabel(stringResource(R.string.edit_category))
         TagChips(tag, { tag = it })
+
+        SectionLabel(stringResource(R.string.edit_priority))
+        PriorityPicker(priority, onChange = { priority = it })
 
         ScheduleEditor(schedule) { schedule = it }
 

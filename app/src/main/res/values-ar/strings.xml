@@ -105,6 +105,10 @@
     <string name="edit_title">تعديل المهمة</string>
     <string name="edit_close">قفل</string>
     <string name="edit_category">التصنيف</string>
+    <string name="edit_priority">الأولوية</string>
+    <string name="priority_today">النهاردة</string>
+    <string name="priority_tomorrow">بكرة</string>
+    <string name="priority_anytime">في أي وقت</string>
     <string name="edit_created">اتعملت %1$s</string>
     <string name="edit_done">خلصت</string>
     <string name="edit_not_done">لسه ما خلصتش</string>

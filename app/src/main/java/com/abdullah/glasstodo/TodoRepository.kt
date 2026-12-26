@@ -401,6 +401,7 @@ object TodoRepository {
                 .put("durationMin", t.durationMin ?: JSONObject.NULL)
                 .put("allDay", t.allDay)
                 .put("endDate", t.endDate ?: JSONObject.NULL)
+                .put("priority", t.priority)
             // فشل طلب واحد مش بيوقف باقي الدفعة، والباقي بيتحفظ ويتبعت في المرة الجاية
             val ok = runCatching { request(base, tk, "POST", "/todos", body.toString()) }.isSuccess
             if (ok) {
@@ -448,6 +449,7 @@ object TodoRepository {
                     allDay = o.optBoolean("allDay", false),
                     endDate = if (o.isNull("endDate")) null else o.optString("endDate").ifBlank { null },
                     repeat = if (o.isNull("repeat")) null else o.optString("repeat").ifBlank { null },
+                    priority = o.optInt("priority", 0),
                 )
             )
         }
@@ -460,6 +462,7 @@ object TodoRepository {
         durationMin = r.durationMin ?: l.durationMin,
         allDay = r.allDay || l.allDay,
         endDate = r.endDate ?: l.endDate,
+        priority = if (r.priority != 0) r.priority else l.priority,
     )
 
 

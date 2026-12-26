@@ -118,6 +118,10 @@
     <string name="edit_title">Edit task</string>
     <string name="edit_close">Close</string>
     <string name="edit_category">Category</string>
+    <string name="edit_priority">Priority</string>
+    <string name="priority_today">Today</string>
+    <string name="priority_tomorrow">Tomorrow</string>
+    <string name="priority_anytime">Anytime</string>
     <string name="edit_created">Created %1$s</string>
     <string name="edit_done">Done</string>
     <string name="edit_not_done">Not done yet</string>
