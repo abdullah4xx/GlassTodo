@@ -1343,6 +1343,26 @@ shot shot-fab-open.png
 tap content-desc "الإعدادات" || say "gear: the gear item was not found in the + menu"
 sleep 3
 shot shot-gear-column.png
+# صفحة إعدادات: كل عنصر في العمود بيفتح صفحته لوحده
+tap content-desc "التنبيهات" || say "settings: the reminders item was not found in the column"
+sleep 3
+shot shot-settings-reminders.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+tap content-desc "افتح القائمة" || say "settings: the + menu did not open again"
+sleep 2
+tap content-desc "الإعدادات" || say "settings: the gear item was not found again"
+sleep 3
+tap content-desc "التحديث" || say "settings: the updates item was not found in the column"
+sleep 3
+shot shot-settings-updates.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+tap content-desc "افتح القائمة" || say "settings: the + menu did not open for the close check"
+sleep 2
+tap content-desc "الإعدادات" || say "settings: the gear item was not found for the close check"
+sleep 3
+
 # القفل: دوسة على الستارة، وبعدها لقطة بدل ما العمود يفضل على الشاشة
 adb shell input tap 90 700 >/dev/null 2>&1 || true
 sleep 1
@@ -1360,6 +1380,9 @@ sleep 2
 adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open startday >/dev/null 2>&1 || say "start day: the intent did not start"
 sleep 6
 shot shot-start-day.png
+# لازم نقفل شاشة ابدأ يومي الأول، وإلا لقطة التركيز بتطلع هي هي
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
 
 # وضع التركيز: العدّاد بيبدأ من لحظة الفتح
 adb shell am start -a android.intent.action.MAIN -n $PKG/.IconGt --es open focus --es task d1 >/dev/null 2>&1 || say "focus: the intent did not start"
