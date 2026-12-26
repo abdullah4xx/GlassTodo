@@ -64,7 +64,7 @@ class CardWidgetProvider : AppWidgetProvider() {
             rv.setTextViewText(R.id.card_title, card.title)
 
             // الشبكة: بنرسمها bitmap واحد، لأن RemoteViews مش بيعمل grids متغيرة
-            val padPx = (CARD_PAD_DP * density).toInt()
+            val padPx = (wDp * density * PAD_RATIO).toInt()
             val gridW = (wDp * density).toInt() - padPx * 2
             val chromeDp = CARD_TOP_DP + TITLE_DP + GAP_DP + GAP_DP + PILL_DP + CARD_BOTTOM_DP
             val gridH = (hDp * density).toInt() - (chromeDp * density).toInt()
@@ -77,6 +77,9 @@ class CardWidgetProvider : AppWidgetProvider() {
                 padPx,
                 (CARD_BOTTOM_DP * density).toInt(),
             )
+            // الشريط أوسع من الشبكة شوية في المرجع: بيدخل جوّه بالحرف بنسبة من العرض
+            val pillInset = (wDp * density * PILL_INSET_RATIO).toInt()
+            rv.setViewPadding(R.id.pill_box, pillInset, 0, pillInset, 0)
 
             // الشريط: إما "Check-In" فاتح، أو غامق فيه علامة وعدّاد
             if (card.done) {
@@ -124,7 +127,8 @@ class CardWidgetProvider : AppWidgetProvider() {
         }
 
         private const val COLS = 10
-        private const val CARD_PAD_DP = 13f
+        private const val PAD_RATIO = 0.06f
+        private const val PILL_INSET_RATIO = 0.04f
         private const val CARD_TOP_DP = 14f
         private const val CARD_BOTTOM_DP = 10f
         private const val TITLE_DP = 20f
@@ -141,6 +145,9 @@ class CardWidgetProvider : AppWidgetProvider() {
  */
 object CardDemo {
 
+    /** للتصوير بس: لو اتحط، البطاقة بتتعرض بعدد التاسكات ده. */
+    var previewTaskCount: Int? = null
+
     class Card(
         val title: String,
         val background: Int,
@@ -156,7 +163,7 @@ object CardDemo {
         /** كل تاسك: true = متعلّم عليه */
         private val tasks: BooleanArray,
     ) {
-        val taskCount: Int get() = tasks.size
+        val taskCount: Int get() = previewTaskCount?.coerceIn(1, tasks.size) ?: tasks.size
 
         /** لون المربع: متعلّم = أبرز درجة، لسه = أخفت درجة؛ بره عدد التاسكات = null. */
         fun shade(index: Int): Int? = when {
@@ -180,13 +187,15 @@ object CardDemo {
         countColor = c("#E8E8EE"),
         done = false,
         count = 3,
-        // ٤٢ تاسك، ١٣ منهم متعلّم عليهم
+        // ٧٠ تاسك (٧ صفوف × ١٠)، ١٥ منهم متعلّم عليهم — نفس كثافة المرجع
         tasks = booleanArrayOf(
             true, false, false, true, false, false, false, true, false, false,
             false, false, true, false, false, false, false, false, false, false,
             false, true, false, false, true, false, true, false, false, false,
             false, false, false, false, false, false, true, false, false, false,
-            true, false,
+            true, false, false, false, false, false, false, false, true, false,
+            false, false, false, true, false, false, false, false, false, false,
+            false, true, false, false, true, false, false, true, false, false,
         ),
     )
 }

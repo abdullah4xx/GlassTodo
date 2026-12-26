@@ -27,6 +27,7 @@ class CardPreviewActivity : ComponentActivity() {
             root,
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
+        intent?.let { i -> if (i.hasExtra("tasks")) CardDemo.previewTaskCount = i.getIntExtra("tasks", 70) }
         try {
             val opts = Bundle().apply {
                 putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, wDp)

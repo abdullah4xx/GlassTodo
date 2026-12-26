@@ -325,10 +325,10 @@ if [ -f scripts/card-only ]; then
   adb install -r "$APK" >/dev/null 2>&1 || say "card: install failed"
   adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
   adb logcat -c >/dev/null 2>&1 || true
-  card_shot() { # $1 = العرض dp، $2 = الطول dp، $3 = اسم اللقطة
+  card_shot() { # $1 = العرض dp، $2 = الطول dp، $3 = اسم اللقطة، $4 = عدد التاسكات
     adb shell am force-stop $PKG >/dev/null 2>&1
     sleep 1
-    adb shell "am start -n $PKG/.CardPreviewActivity --ei width $1 --ei height $2" >/dev/null 2>&1 || say "card: start failed"
+    adb shell "am start -n $PKG/.CardPreviewActivity --ei width $1 --ei height $2 --ei tasks ${4:-70}" >/dev/null 2>&1 || say "card: start failed"
     adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
     adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
     sleep 4
@@ -342,9 +342,10 @@ if [ -f scripts/card-only ]; then
     fi
     say "card: $3 size $(wc -c < "$OUT/$3" 2>/dev/null || echo 0) bytes"
   }
-  card_shot 180 200 card-180x200.png
-  card_shot 155 230 card-155x230.png
-  card_shot 240 230 card-240x230.png
+  card_shot 180 200 card-180x200.png 70
+  card_shot 155 230 card-155x230.png 70
+  card_shot 240 230 card-240x230.png 70
+  card_shot 180 200 card-42tasks.png 42
   adb logcat -d -s GlassTodoCard:* | tr -d '\r' | grep GlassTodoCard | while read -r l; do say "CARD $l"; done
   say "card: fatal exceptions: $(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION')"
   say "card: done"
