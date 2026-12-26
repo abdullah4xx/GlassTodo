@@ -51,7 +51,9 @@ object FocusClock {
 /** عدّاد بصيغة ساعات:دقايق:ثواني، بأرقام لاتينية ثابتة العرض. */
 fun clockText(seconds: Long): String {
     val s = seconds.coerceAtLeast(0)
-    return "%02d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60)
+    // أرقام لاتينية مش عربية-هندية: الأرقام العربية مع النقطتين بتتقري مقلوبة
+    // جوه سطر عربي (٠٧:٠٠:٠٠ بدل ٠٠:٠٠:٠٧)، والعزل لوحده مش كفاية معاها
+    return String.format(java.util.Locale.US, "%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
 }
 
 @Composable

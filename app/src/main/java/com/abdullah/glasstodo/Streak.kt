@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -68,6 +70,7 @@ object Streak {
 }
 
 /** شبكة النقط: نفس شكل الودجت، نقطة لكل مرة، ونور على اللي خلص. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StreakGrid(
     t: Todo,
@@ -81,22 +84,22 @@ fun StreakGrid(
     val done = Streak.dates(t)
     val days = Streak.occurrences(t, today, count)
     if (days.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-        days.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                row.forEach { d ->
-                    val lit = d.toString() in done
-                    Box(
-                        Modifier
-                            .size(dot)
-                            .clip(CircleShape)
-                            .then(
-                                if (lit) Modifier.background(scheme.secondary)
-                                else Modifier.border(1.dp, scheme.outlineVariant, CircleShape)
-                            )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(gap),
+        verticalArrangement = Arrangement.spacedBy(gap),
+        maxItemsInEachRow = columns,
+    ) {
+        days.forEach { d ->
+            val lit = d.toString() in done
+            Box(
+                Modifier
+                    .size(dot)
+                    .clip(CircleShape)
+                    .then(
+                        if (lit) Modifier.background(scheme.secondary)
+                        else Modifier.border(1.dp, scheme.outlineVariant, CircleShape)
                     )
-                }
-            }
+            )
         }
     }
 }
