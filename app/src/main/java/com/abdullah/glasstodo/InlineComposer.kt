@@ -79,6 +79,7 @@ fun InlineAddField(
     var understood by remember { mutableStateOf<List<String>>(emptyList()) }
     var parsedDate by remember { mutableStateOf<LocalDate?>(null) }
     var parsedTime by remember { mutableStateOf<String?>(null) }
+    var parsedRepeat by remember { mutableStateOf<String?>(null) }
     var parsedTitle by remember { mutableStateOf("") }
     var parsing by remember { mutableStateOf(true) }
     var beforeParse by remember { mutableStateOf<Schedule?>(null) }
@@ -92,6 +93,7 @@ fun InlineAddField(
         val t = p.time?.let { "%02d:%02d".format(it.hour, it.minute) }
         parsedDate = p.date
         parsedTime = t
+        parsedRepeat = p.repeat
         if (p.understood.isEmpty()) { beforeParse = null; return }
         if (beforeParse == null) beforeParse = schedule
         schedule = schedule.copy(
@@ -114,6 +116,7 @@ fun InlineAddField(
         parsedTitle = ""
         parsedDate = null
         parsedTime = null
+        parsedRepeat = null
     }
 
     LaunchedEffect(visible) {
@@ -121,7 +124,7 @@ fun InlineAddField(
             parsing = true
             beforeParse = null
             schedule = Schedule(date = initialDate)
-            understood = emptyList(); parsedDate = null; parsedTime = null; parsedTitle = ""
+            understood = emptyList(); parsedDate = null; parsedTime = null; parsedTitle = ""; parsedRepeat = null
             if (text.isNotBlank()) applyParse()
             delay(160)
             runCatching { focus.requestFocus() }
@@ -131,7 +134,7 @@ fun InlineAddField(
             text = ""
             parsing = true
             beforeParse = null
-            understood = emptyList(); parsedDate = null; parsedTime = null; parsedTitle = ""
+            understood = emptyList(); parsedDate = null; parsedTime = null; parsedTitle = ""; parsedRepeat = null
         }
     }
 
@@ -148,7 +151,20 @@ fun InlineAddField(
     fun submit() {
         val title = titleToAdd()
         if (title.isBlank()) return
-        onCreate(title, "", tag, schedule)
+        // الوقت النسبي ("بعد نص ساعة") بيتحسب من لحظة الكتابة، فلو قعد على النص عشر
+        // دقايق لازم يتحسب تاني من دلوقتي وقت الإضافة. بنعيد الفهم، وبناخد القيمة
+        // الجديدة بس للحقول اللي لسه فيها نتيجة الفهم — أي شيبس عدّلها بإيده بتفضل له.
+        var finalSchedule = schedule
+        if (parsing && understood.isNotEmpty()) {
+            val fresh = QuickAdd.parse(text)
+            val freshTime = fresh.time?.let { "%02d:%02d".format(it.hour, it.minute) }
+            finalSchedule = schedule.copy(
+                date = if (parsedDate != null && schedule.date == parsedDate && fresh.date != null) fresh.date!! else schedule.date,
+                time = if (parsedTime != null && schedule.time == parsedTime && freshTime != null) freshTime else schedule.time,
+                repeat = if (parsedRepeat != null && schedule.repeat == parsedRepeat && fresh.repeat != null) fresh.repeat!! else schedule.repeat,
+            )
+        }
+        onCreate(title, "", tag, finalSchedule)
         text = ""
         keyboard?.hide()
     }
