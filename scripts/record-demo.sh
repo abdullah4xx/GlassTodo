@@ -414,43 +414,157 @@ PYTAP
         dump_ui picker2.xml >/dev/null 2>&1 || true
         shot shot-launcher-3-widgets.png
         say "launcher: widget page nodes: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/picker2.xml" 2>/dev/null | head -24 | tr '\n' ' ')"
-        # معاينات الودجت: بنلاقي أكبر عنصرين قابلين للضغط ونمشي على التاني (شبكة المهام)
-        read -r PX1 PY1 PX2 PY2 <<< "$(UIX="$OUT/picker2.xml" python3 - <<'PYPV'
+        # معاينة شبكة المهام بالتحديد: بنلاقي العنصر اللي وصفه "Task grid"
+        PREV=$(UIX="$OUT/picker2.xml" python3 - <<'PYPV'
 import os, re, xml.etree.ElementTree as ET
 root = ET.parse(os.environ["UIX"]).getroot()
-cands = []
-for n in root.iter("node"):
-    b = n.get("bounds") or ""
-    m = re.findall(r"-?\d+", b)
-    if len(m) != 4: continue
+def centre(n):
+    m = re.findall(r"-?\d+", n.get("bounds") or "")
+    if len(m) != 4: return None
     x1, y1, x2, y2 = map(int, m)
-    w, h = x2 - x1, y2 - y1
-    if w > 200 and h > 200:
-        cands.append((y1, x1, x2, y2, w, h))
-cands.sort()
-if len(cands) >= 2:
-    print(cands[0][1], cands[0][0], cands[1][1], cands[1][0])
-elif cands:
-    print(cands[0][1], cands[0][0], cands[0][1], cands[0][0])
+    if x2 - x1 < 100 or y2 - y1 < 100: return None
+    return (x1 + x2) // 2, (y1 + y2) // 2
+best = None
+for n in root.iter("node"):
+    if (n.get("content-desc") or "").strip() == "Task grid":
+        best = centre(n)
+        if best: break
+if best is None:
+    cands = [c for c in (centre(n) for n in root.iter("node")) if c]
+    cands.sort(key=lambda p: p[1])
+    if cands: best = cands[0]
+print(f"{best[0]} {best[1]}" if best else "")
 PYPV
-)"
-        say "launcher: preview centres ${PX1:-none} ${PY1:-none} / ${PX2:-none} ${PY2:-none}"
-        if [ -n "${PX1:-}" ]; then
-          say "launcher: dragging the widget onto the home screen"
-          adb shell input draganddrop $PX2 $PY2 540 600 1800 2>/dev/null || adb shell input swipe $PX2 $PY2 540 600 1800
+)
+        say "launcher: task grid preview at ${PREV:-not found}"
+        if [ -n "${PREV:-}" ]; then
+          say "launcher: dragging the task grid widget onto the home screen"
+          adb shell input draganddrop $PREV 540 700 1800 2>/dev/null || adb shell input swipe $PREV 540 700 1800
           sleep 3
           adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
           sleep 3
           dump_ui placed1.xml >/dev/null 2>&1 || true
           shot shot-launcher-4-placed.png
           say "launcher: home after drop: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/placed1.xml" 2>/dev/null | head -16 | tr '\n' ' ')"
+          if ! grep -q "Task grid" "$OUT/placed1.xml" 2>/dev/null; then
+            say "launcher: first drop did not land, retrying with a slower drag"
+            XY=$(tap_text "Widgets" home-edit.xml 2>/dev/null || true)
+            adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+            sleep 1
+            adb shell input swipe 540 1500 540 1500 1100
+            sleep 2
+            dump_ui retry-edit.xml >/dev/null 2>&1 || true
+            if grep -qi "widget" "$OUT/retry-edit.xml" 2>/dev/null; then
+              XY=$(tap_text "Widgets" retry-edit.xml 2>/dev/null || true)
+              [ -n "${XY:-}" ] && adb shell input tap $XY && sleep 3
+              dump_ui retry-picker.xml >/dev/null 2>&1 || true
+              XY=$(tap_text "Search" retry-picker.xml 2>/dev/null || true)
+              if [ -n "${XY:-}" ]; then
+                adb shell input tap $XY; sleep 1
+                adb shell input text "Tend"; sleep 2
+                dump_ui retry-search.xml >/dev/null 2>&1 || true
+                XY=$(tap_text "Tend" retry-search.xml 2>/dev/null || true)
+                [ -n "${XY:-}" ] && adb shell input tap $XY && sleep 3
+                dump_ui retry-page.xml >/dev/null 2>&1 || true
+                PREV2=$(UIX="$OUT/retry-page.xml" python3 - <<'PYPV2'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+def centre(n):
+    m = re.findall(r"-?\d+", n.get("bounds") or "")
+    if len(m) != 4: return None
+    x1, y1, x2, y2 = map(int, m)
+    if x2 - x1 < 100 or y2 - y1 < 100: return None
+    return (x1 + x2) // 2, (y1 + y2) // 2
+for n in root.iter("node"):
+    if (n.get("content-desc") or "").strip() == "Task grid":
+        c = centre(n)
+        if c: print(f"{c[0]} {c[1]}"); break
+PYPV2
+)
+                say "launcher: retry preview at ${PREV2:-not found}"
+                if [ -n "${PREV2:-}" ]; then
+                  adb shell input swipe $PREV2 $PREV2 1300
+                  sleep 1
+                  adb shell input swipe $PREV2 540 700 2500
+                  sleep 3
+                  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+                  sleep 3
+                  dump_ui placed2.xml >/dev/null 2>&1 || true
+                  shot shot-launcher-4b-placed.png
+                  say "launcher: home after retry: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/placed2.xml" 2>/dev/null | head -16 | tr '\n' ' ')"
+                fi
+              fi
+            fi
+          fi
           say "launcher: glasstodo widget lines in dumpsys: $(adb shell dumpsys appwidget 2>/dev/null | tr -d '\r' | grep -c 'com.abdullah.glasstodo')"
-          # بعد ما الودجت يستقر: ضغطة طويلة عليه عشان إطار التحجيم يظهر (بندور على المقابض)
-          adb shell input swipe 540 600 540 600 1200
-          sleep 2
-          dump_ui resize1.xml >/dev/null 2>&1 || true
-          shot shot-launcher-5-resize.png
-          say "launcher: resize nodes: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/resize1.xml" 2>/dev/null | head -20 | tr '\n' ' ')"
+          # بعد ما الودجت يستقر: بنجيب حدوده من الشجرة، ضغطة طويلة عليه، وبعدها مقبض التحجيم
+          DUMPFILE=placed1.xml
+          grep -q "Task grid" "$OUT/placed2.xml" 2>/dev/null && DUMPFILE=placed2.xml
+          BOX=$(UIX="$OUT/$DUMPFILE" python3 - <<'PYBOX'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+best = None
+for n in root.iter("node"):
+    if "Task grid" in (n.get("content-desc") or ""):
+        m = re.findall(r"-?\d+", n.get("bounds") or "")
+        if len(m) == 4:
+            best = tuple(map(int, m)); break
+if best:
+    x1, y1, x2, y2 = best
+    print(x1, y1, x2, y2, (x1 + x2) // 2, (y1 + y2) // 2)
+PYBOX
+)
+          say "launcher: widget box ${BOX:-not found} (from $DUMPFILE)"
+          if [ -n "${BOX:-}" ]; then
+            set -- $BOX
+            WX1=$1; WY1=$2; WX2=$3; WY2=$4; WCX=$5; WCY=$6
+            adb shell input swipe $WCX $WCY $WCX $WCY 1200
+            sleep 2
+            dump_ui resize1.xml >/dev/null 2>&1 || true
+            shot shot-launcher-5-resize.png
+            say "launcher: resize nodes: $(grep -oE 'text="[^"]+"|content-desc="[^"]+"' "$OUT/resize1.xml" 2>/dev/null | head -20 | tr '\n' ' ')"
+            # أكبر مقاس: نسحب مقبض الركن اليمين تحت لبره
+            adb shell input swipe $((WX2 - 8)) $((WY2 - 8)) $((WX2 + 260)) $((WY2 + 140)) 1500
+            sleep 3
+            dump_ui big.xml >/dev/null 2>&1 || true
+            shot shot-launcher-6-big.png
+            say "launcher: after grow: $(UIX="$OUT/big.xml" python3 - <<'PYBIG'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+for n in root.iter("node"):
+    if "Task grid" in (n.get("content-desc") or ""):
+        print(n.get("bounds")); break
+PYBIG
+)"
+            # أصغر مقاس: نجيب حدوده الجديدة ونضغط المقبض لجوه
+            BOX2=$(UIX="$OUT/big.xml" python3 - <<'PYBOX2'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+for n in root.iter("node"):
+    if "Task grid" in (n.get("content-desc") or ""):
+        m = re.findall(r"-?\d+", n.get("bounds") or "")
+        if len(m) == 4:
+            x1, y1, x2, y2 = map(int, m)
+            print(x1, y1, x2, y2); break
+PYBOX2
+)
+            say "launcher: big box ${BOX2:-not found}"
+            if [ -n "${BOX2:-}" ]; then
+              set -- $BOX2
+              adb shell input swipe $(( $3 - 8 )) $(( $4 - 8 )) $(( $1 + 60 )) $(( $2 + 40 )) 1500
+              sleep 3
+              dump_ui small.xml >/dev/null 2>&1 || true
+              shot shot-launcher-7-small.png
+              say "launcher: after shrink: $(UIX="$OUT/small.xml" python3 - <<'PYSMALL'
+import os, re, xml.etree.ElementTree as ET
+root = ET.parse(os.environ["UIX"]).getroot()
+for n in root.iter("node"):
+    if "Task grid" in (n.get("content-desc") or ""):
+        print(n.get("bounds")); break
+PYSMALL
+)"
+            fi
+          fi
           adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
         fi
       }
