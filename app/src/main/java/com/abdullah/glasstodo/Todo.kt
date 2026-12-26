@@ -71,6 +71,10 @@ object Repeat {
     fun shortDay(dow: Int): String = DayOfWeek.of(dow.coerceIn(1, 7))
         .getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
     fun day(dow: Int): DayOfWeek = DayOfWeek.of(dow.coerceIn(1, 7))
+
+    /** اسم اليوم كامل: العربي مالوش اختصار، فأول حرفين كانوا بيطلعوا "ال" لكل يوم. */
+    fun fullDay(dow: Int): String = day(dow)
+        .getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
 }
 
 /* ---------- التكرار على يوم معيّن ---------- */
