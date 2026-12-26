@@ -522,7 +522,7 @@ PYBOX
             shot shot-launcher-5-resize.png
             # وسط: خطوة صغيرة لبره من ٢×٢
             set -- $(widget_box "$DUMPFILE")
-            adb shell input swipe $(( $3 - 10 )) $(( $4 - 10 )) $(( $3 + 110 )) $(( $4 + 55 )) 1500
+            adb shell input swipe $(( $3 - 10 )) $(( $4 - 10 )) $(( $3 + 170 )) $(( $4 + 60 )) 1500
             sleep 2
             adb shell input tap 540 2050 >/dev/null 2>&1 || true
             sleep 2
