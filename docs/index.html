@@ -50,14 +50,18 @@ html[dir="rtl"] h1{font-family:PAM,U,sans-serif;letter-spacing:0;line-height:1.2
 .facts{display:flex;justify-content:center;align-items:baseline;flex-wrap:wrap;direction:ltr;margin-top:13px;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
 .facts .fv{order:1}
 .facts .s1{order:2}
-.facts .fs{order:3}
-.facts .s2{order:4}
-.facts .fa{order:5}
+.facts .fd{order:3}
+.facts .s3{order:4}
+.facts .fs{order:5}
+.facts .s2{order:6}
+.facts .fa{order:7}
 html[dir="rtl"] .facts .fa{order:1}
 html[dir="rtl"] .facts .s2{order:2}
 html[dir="rtl"] .facts .fs{order:3}
-html[dir="rtl"] .facts .s1{order:4}
-html[dir="rtl"] .facts .fv{order:5}
+html[dir="rtl"] .facts .s3{order:4}
+html[dir="rtl"] .facts .fd{order:5}
+html[dir="rtl"] .facts .s1{order:6}
+html[dir="rtl"] .facts .fv{order:7}
 .facts .sep{color:#35353B;padding:0 8px}
 html[dir="rtl"] .facts .fa{font-family:PA,U,sans-serif}
 
@@ -138,13 +142,13 @@ footer{margin-top:64px;border-top:1px solid var(--line);padding:26px 0 40px;colo
     <h1 data-en="Your tasks, quietly." data-ar="مهامك، بهدوء.">مهامك، بهدوء.</h1>
     <p class="lead" data-en="One list, one screen. A home-screen widget, and sync between your phone and the web." data-ar="قائمة واحدة، وشاشة واحدة. ودجت على شاشتك الرئيسية، ومزامنة بين الموبايل والويب.">قائمة واحدة، وشاشة واحدة. ودجت على شاشتك الرئيسية، ومزامنة بين الموبايل والويب.</p>
     <div class="cta">
-      <a class="btn" href="https://github.com/abdullah4xx/GlassTodo/releases/latest">
+      <a class="btn" id="dl" href="https://github.com/abdullah4xx/GlassTodo/releases/latest">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
         <span data-en="Download" data-ar="تحميل">تحميل</span>
       </a>
       <a class="src" href="https://github.com/abdullah4xx/GlassTodo" data-en="Source on GitHub" data-ar="الكود على GitHub">الكود على GitHub</a>
     </div>
-    <p class="facts"><span class="fv" dir="ltr">v1.9.7</span><span class="sep s1">·</span><span class="fs" dir="ltr">12.2 MB</span><span class="sep s2">·</span><span class="fa" data-en="Android 8.0 or newer" data-ar="أندرويد 8.0 أو أحدث">أندرويد 8.0 أو أحدث</span></p>
+    <p class="facts"><span class="fv" dir="ltr" id="rel-ver">…</span><span class="sep s1">·</span><span class="fd" id="rel-date" hidden></span><span class="sep s3" id="rel-date-sep" hidden>·</span><span class="fs" dir="ltr" id="rel-size">12.2 MB</span><span class="sep s2">·</span><span class="fa" data-en="Android 8.0 or newer" data-ar="أندرويد 8.0 أو أحدث">أندرويد 8.0 أو أحدث</span></p>
   </section>
 
   <div class="wrap glow">
@@ -227,6 +231,60 @@ footer{margin-top:64px;border-top:1px solid var(--line);padding:26px 0 40px;colo
     b.addEventListener('click', function(){ apply(b.getAttribute('data-set-lang')); });
   });
   apply(lang);
+})();
+</script>
+<script>
+(function(){
+  var API = 'https://api.github.com/repos/abdullah4xx/GlassTodo/releases/latest';
+  var LIST = 'https://api.github.com/repos/abdullah4xx/GlassTodo/releases?per_page=1';
+  var ver = document.getElementById('rel-ver');
+  var date = document.getElementById('rel-date');
+  var dateSep = document.getElementById('rel-date-sep');
+  var size = document.getElementById('rel-size');
+  var btn = document.getElementById('dl');
+  var MON = {
+    en: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    ar: ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']
+  };
+  function stamp(iso){
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    var out = {};
+    ['en','ar'].forEach(function(l){
+      out[l] = d.getUTCDate() + ' ' + MON[l][d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+    });
+    return out;
+  }
+  function show(el, on){ if (el) el.hidden = !on; }
+  function apply(r){
+    if (!r) return;
+    if (r.tag_name) ver.textContent = r.tag_name;
+    var s = r.published_at ? stamp(r.published_at) : null;
+    if (s){
+      date.setAttribute('data-en', s.en);
+      date.setAttribute('data-ar', s.ar);
+      date.textContent = document.documentElement.lang === 'en' ? s.en : s.ar;
+      show(date, true);
+      show(dateSep, true);
+    }
+    var apk = null;
+    (r.assets || []).forEach(function(a){ if (!apk && /\.apk$/i.test(a.name || '')) apk = a; });
+    if (apk){
+      if (apk.browser_download_url) btn.href = apk.browser_download_url;
+      if (apk.size) size.textContent = (apk.size / 1048576).toFixed(1) + ' MB';
+    } else if (r.html_url){
+      btn.href = r.html_url;
+    }
+  }
+  function get(url){
+    return fetch(url, {cache: 'no-store', headers: {'Accept': 'application/vnd.github+json'}}).then(function(res){
+      if (!res.ok) throw new Error('http ' + res.status);
+      return res.json();
+    });
+  }
+  get(API).catch(function(){
+    return get(LIST).then(function(list){ return list && list[0]; });
+  }).then(apply).catch(function(){});
 })();
 </script>
 </body>
