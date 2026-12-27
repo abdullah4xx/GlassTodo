@@ -282,9 +282,12 @@ footer{margin-top:64px;border-top:1px solid var(--line);padding:26px 0 40px;colo
       return res.json();
     });
   }
+  function fail(){
+    document.querySelectorAll('.facts .fv, .facts .fd, .facts .fs, .facts .sep').forEach(function(el){ el.hidden = true; });
+  }
   get(API).catch(function(){
     return get(LIST).then(function(list){ return list && list[0]; });
-  }).then(apply).catch(function(){});
+  }).then(apply).catch(fail);
 })();
 </script>
 </body>
