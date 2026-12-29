@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -534,10 +535,12 @@ class MainActivity : ComponentActivity() {
                         "size=${FAB_CLUSTER_W}x${FAB_CLUSTER_H} rightEdge=${triggerX.value - FAB_TRIGGER_X + FAB_CLUSTER_W}"
                 )
                 Box(
-                    Modifier.offset(
+                    Modifier.absoluteOffset(
                         x = (triggerX - FAB_TRIGGER_X.dp),
                         y = (triggerY - FAB_TRIGGER_Y.dp),
-                    )
+                    ).onGloballyPositioned { c ->
+                        android.util.Log.i("GearFan", "cluster pos=${c.positionInWindow()} size=${c.size}")
+                    }
                 ) {
                 RadialFab(
                     tab = tab,

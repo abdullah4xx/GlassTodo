@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -174,7 +175,10 @@ fun RadialFab(
                             x = (FAB_TRIGGER_X + dx - item / 2f).dp,
                             y = (FAB_TRIGGER_Y + dy - item / 2f).dp,
                         )
-                        .alpha(p.coerceIn(0f, 1f)),
+                        .alpha(p.coerceIn(0f, 1f))
+                        .onGloballyPositioned { c ->
+                            android.util.Log.i("GearFan", "item $i pos=${c.positionInWindow()} size=${c.size} p=$p")
+                        },
                 ) {
                     Box(
                         Modifier
@@ -229,6 +233,9 @@ fun RadialFab(
                 .size(Dims.fab)
                 .clip(CircleShape)
                 .background(scheme.secondaryContainer)
+                .onGloballyPositioned { c ->
+                    android.util.Log.i("GearFan", "trigger pos=${c.positionInWindow()} size=${c.size}")
+                }
                 .tapScale { onToggle(!expanded) },
             contentAlignment = Alignment.Center,
         ) {
