@@ -527,11 +527,17 @@ class MainActivity : ComponentActivity() {
               // و٦٠dp من تحت (نفس مكانه القديم)، والعنقود بيتمد لفوق وشمال من نقطته،
               // فأقصى حرف يمين فيه = حرف الزرار نفسه، وبيفضل ليه ٢٤dp عن حرف الشاشة.
               BoxWithConstraints(Modifier.fillMaxSize()) {
-                val triggerX = maxWidth - Dims.fabMargin - Dims.fab / 2f
-                val triggerY = maxHeight - Dims.fabMargin - Dims.fab / 2f
+                // بنحسب من النافذة نفسها مش من الأب: الأب ممكن يطلع أوسع من الشاشة
+                // (الصف اللي جواه عمود تاني)، وساعتها الزرار بيتحسب برّه الشاشة.
+                val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+                val winW = minOf(maxWidth.value, cfg.screenWidthDp.toFloat())
+                val winH = minOf(maxHeight.value, cfg.screenHeightDp.toFloat())
+                val triggerX = winW.dp - Dims.fabMargin - Dims.fab / 2f
+                val triggerY = winH.dp - Dims.fabMargin - Dims.fab / 2f
                 android.util.Log.i(
                     "GearFan",
-                    "anchor screen=${maxWidth.value}x${maxHeight.value} trigger=(${triggerX.value},${triggerY.value}) " +
+                    "anchor parent=${maxWidth.value}x${maxHeight.value} window=${cfg.screenWidthDp}x${cfg.screenHeightDp} " +
+                        "trigger=(${triggerX.value},${triggerY.value}) " +
                         "cluster=(${triggerX.value - FAB_TRIGGER_X},${triggerY.value - FAB_TRIGGER_Y}) " +
                         "size=${FAB_CLUSTER_W}x${FAB_CLUSTER_H} rightEdge=${triggerX.value - FAB_TRIGGER_X + FAB_CLUSTER_W}"
                 )

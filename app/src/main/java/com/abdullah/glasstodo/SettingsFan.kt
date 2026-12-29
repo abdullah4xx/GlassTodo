@@ -122,8 +122,12 @@ fun SettingsFan(
     // صغير بيقص العناصر: الصندوق هنا بياخد الشاشة كلها، فكل عنصر واسمه بيتلمس ويتقري.
     BoxWithConstraints(modifier.fillMaxSize()) {
         val gearFirst = Dims.fab.value / 2f + 8f + item / 2f
-        val originX = maxWidth.value - Dims.fabMargin.value - Dims.fab.value / 2f - gearFirst
-        val originY = maxHeight.value - Dims.fabMargin.value - Dims.fab.value / 2f - 2f * u
+        // نفس حساب قائمة الزرار: من النافذة، مش من الأب، عشان القوس يفضل على الشاشة.
+        val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+        val winW = minOf(maxWidth.value, cfg.screenWidthDp.toFloat())
+        val winH = minOf(maxHeight.value, cfg.screenHeightDp.toFloat())
+        val originX = winW - Dims.fabMargin.value - Dims.fab.value / 2f - gearFirst
+        val originY = winH - Dims.fabMargin.value - Dims.fab.value / 2f - 2f * u
         androidx.compose.runtime.LaunchedEffect(open, maxWidth, maxHeight) {
             android.util.Log.i("GearFan", "parent=${maxWidth.value}x${maxHeight.value} origin=($originX,$originY)")
         }
