@@ -37,6 +37,22 @@ data class Todo(
     val postponed: Int = 0,      // كام مرة تاريخها اتحرك لقدام
 )
 
+/**
+ * تعليم مهمة خلصت أو رجوعها مفتوحة، بنفس القواعد من كل باب: الشاشة، الودجت، والإشعار.
+ * doneAt هو وقت الخلاص (والرجوع بيمسحه)، وdoneOn أيام المهمة المتكررة اللي خلصت.
+ * قبل كده الودجت والإشعار كانوا بيقلبوا done لوحدهم، فالمهمة كانت بتخلص من غير ما
+ * يتسجل وقتها، ومراجعة الأسبوع والإحصائيات ما كانوش بيشوفوها.
+ */
+fun Todo.toggled(
+    done: Boolean = !this.done,
+    at: Long = System.currentTimeMillis(),
+    today: LocalDate = LocalDate.now(),
+): Todo = if (done == this.done) this else copy(
+    done = done,
+    doneAt = if (done) at else 0L,
+    doneOn = Streak.afterToggle(this, today),
+)
+
 /* ---------- التكرار ---------- */
 
 object Repeat {

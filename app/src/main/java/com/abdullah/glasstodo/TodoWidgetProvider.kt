@@ -53,7 +53,9 @@ class TodoWidgetProvider : AppWidgetProvider() {
         }
 
         fun build(c: Context, widthDp: Int = 250): RemoteViews {
-            val items = TodoStore.load(c)
+            // المهام المفتوحة، ومعاها اللي اتعلّمت خلصت من الودجت في الدقيقتين الأخيرتين
+            // (عشان العلامة تبان)، وبعد الدقيقتين بتختفي من هنا وبتفضل خلصت في التطبيق
+            val items = WidgetDone.visible(c)
             val p = paletteOf(TodoStore.theme(c))
             val rv = RemoteViews(c.packageName, R.layout.widget_todo)
 

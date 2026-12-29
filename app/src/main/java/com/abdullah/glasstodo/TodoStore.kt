@@ -110,7 +110,7 @@ object TodoStore {
     }
 
     fun toggle(c: Context, id: String) =
-        save(c, load(c).map { if (it.id == id) it.copy(done = !it.done) else it })
+        save(c, load(c).map { if (it.id == id) it.toggled() else it })
 
     /** المزامنة بتستخدم نفس القفل علشان متتداخلش مع تعديل من الواجهة. */
     fun <T> locked(block: () -> T): T = synchronized(lock) { block() }
