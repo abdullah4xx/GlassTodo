@@ -1289,9 +1289,22 @@ adb shell dumpsys gfxinfo $PKG reset >/dev/null 2>&1 || true
 tap content-desc "افتح القائمة" || say "gear: the + menu did not open"
 sleep 2
 shot shot-fab-open.png
+# عناصر قائمة الزرار مش ظاهرة في شجرة الـuiautomator خالص (لا في اللقطات ولا في
+# الـdumps)، فالدوس عليها بالـcontent-desc مستحيل. بنحسب مكان الترس من هندسة
+# العنقود نفسها: الزرار في (60dp من اليمين، 60dp من تحت)، والترس في سلوت
+# (-68dp، -112dp) من مركزه (شوف RadialFab: first = 36+8+24، u = 48+8).
 open_settings_fan() {
-  local try xy
-  for try in 1 2 3 4 5; do
+  local try xy dens W H tx ty gx gy ox oy
+  dens=$(adb shell wm density 2>/dev/null | tr -d '\r' | grep -o '[0-9][0-9]*$')
+  [ -n "$dens" ] || dens=420
+  W=$(adb shell wm size 2>/dev/null | tr -d '\r' | grep -o '[0-9]*x[0-9]*' | head -1 | cut -dx -f1)
+  H=$(adb shell wm size 2>/dev/null | tr -d '\r' | grep -o '[0-9]*x[0-9]*' | head -1 | cut -dx -f2)
+  [ -n "$W" ] || W=1080
+  [ -n "$H" ] || H=2400
+  tx=$(( W - 60 * dens / 160 ))
+  ty=$(( H - 60 * dens / 160 ))
+  say "gear: screen ${W}x${H} density ${dens}, trigger at ${tx},${ty}"
+  for try in 1 2 3; do
     dump_ui ui-gear.xml >/dev/null 2>&1 || true
     # علامة موجودة في قوس الإعدادات بس: "التنبيهات" لوحدها مش كفاية لأنها كمان
     # اسم تاب التنبيهات في التطبيق، فكانت بتخلي الهارنس يفتكر إن القوس فتح وهو مقفول.
@@ -1299,14 +1312,34 @@ open_settings_fan() {
       say "gear: the fan is open (try $try)"
       return 0
     fi
-    # القائمة ممكن تكون اتقفلت من دوسة سايبة، فبنفتحها تاني وندوس الترس بتاعها
+    # القائمة لازم تكون مفتوحة قبل ما ندوس الترس
     if xy=$(center content-desc "افتح القائمة"); then adb shell input tap $xy; sleep 2; fi
-    if xy=$(center content-desc "الإعدادات"); then
-      adb shell input tap $xy
+    # لو الزرار لسه مقفول بعد الدوسة، بنفتحه بالاحداثيات
+    dump_ui ui-gear.xml >/dev/null 2>&1 || true
+    if grep -q "افتح القائمة" "$OUT/ui-gear.xml" 2>/dev/null; then
+      adb shell input tap $tx $ty
       sleep 2
-    else
-      say "gear: the gear item is not in the + menu (try $try)"
     fi
+    # محاولات: السلوت الصح، وبعده انزياحات صغيرة لو الحركة لسه ما استقرتش
+    for ox in 0 -10 10; do
+      for oy in 0 -10 10; do
+        gx=$(( tx - 68 * dens / 160 + ox * dens / 160 ))
+        gy=$(( ty - 112 * dens / 160 + oy * dens / 160 ))
+        adb shell input tap $gx $gy
+        sleep 2
+        dump_ui ui-gear.xml >/dev/null 2>&1 || true
+        if grep -q "الودجت\|التحديث\|Appearance\|Widget" "$OUT/ui-gear.xml" 2>/dev/null; then
+          say "gear: the fan opened from a tap at ${gx},${gy} (try $try, offset ${ox},${oy})"
+          return 0
+        fi
+        # القائمة اتقفلت من دوسة على الستارة: نفتحها تاني
+        if grep -q "افتح القائمة" "$OUT/ui-gear.xml" 2>/dev/null; then
+          adb shell input tap $tx $ty
+          sleep 2
+        fi
+      done
+    done
+    say "gear: no tap opened the fan (try $try)"
   done
   say "gear: the fan did not open"
   return 1
