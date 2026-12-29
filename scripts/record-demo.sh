@@ -1293,17 +1293,18 @@ shot shot-fab-open.png
 # الـdumps)، فالدوس عليها بالـcontent-desc مستحيل. بنحسب مكان الترس من هندسة
 # العنقود نفسها: الزرار في (60dp من اليمين، 60dp من تحت)، والترس في سلوت
 # (-68dp، -112dp) من مركزه (شوف RadialFab: first = 36+8+24، u = 48+8).
+# عناصر قائمة الزرار مش ظاهرة في شجرة الـuiautomator خالص، فالدوس عليها بالاسم
+# مستحيل. والأدق إننا ناخد مكانها من التطبيق نفسه: الكود بيطبع مكان الزرار وكل
+# عنصر بالبكسل الحقيقي اللي بيترسم ويتلمس فيه، فبنحسب الدوسة من الأرقام دي بدل
+# ما نحسبها من wm size (نافذة التطبيق مش دايمًا بنفس مقاس الشاشة، ولما تختلف
+# الدوسة بتيجي في المكان الغلط).
+fan_pos() { # $1 = المفتاح اللي في اللوج (trigger | item 3) => "x y w h"
+  local line
+  line=$(adb logcat -d -s GearFan:* 2>/dev/null | tr -d '\r' | grep -F "$1 pos=" | tail -1)
+  echo "$line" | sed -n 's/.*Offset(\([0-9-]*\)\..*, \([0-9-]*\)\..*) size=\([0-9]*\) x \([0-9]*\).*/\1 \2 \3 \4/p'
+}
 open_settings_fan() {
-  local try xy dens W H tx ty gx gy ox oy
-  dens=$(adb shell wm density 2>/dev/null | tr -d '\r' | grep -o '[0-9][0-9]*$')
-  [ -n "$dens" ] || dens=420
-  W=$(adb shell wm size 2>/dev/null | tr -d '\r' | grep -o '[0-9]*x[0-9]*' | head -1 | cut -dx -f1)
-  H=$(adb shell wm size 2>/dev/null | tr -d '\r' | grep -o '[0-9]*x[0-9]*' | head -1 | cut -dx -f2)
-  [ -n "$W" ] || W=1080
-  [ -n "$H" ] || H=2400
-  tx=$(( W - 60 * dens / 160 ))
-  ty=$(( H - 60 * dens / 160 ))
-  say "gear: screen ${W}x${H} density ${dens}, trigger at ${tx},${ty}"
+  local try xy tx ty tw th gx gy gw gh
   for try in 1 2 3; do
     dump_ui ui-gear.xml >/dev/null 2>&1 || true
     # علامة موجودة في قوس الإعدادات بس: "التنبيهات" لوحدها مش كفاية لأنها كمان
@@ -1314,32 +1315,25 @@ open_settings_fan() {
     fi
     # القائمة لازم تكون مفتوحة قبل ما ندوس الترس
     if xy=$(center content-desc "افتح القائمة"); then adb shell input tap $xy; sleep 2; fi
-    # لو الزرار لسه مقفول بعد الدوسة، بنفتحه بالاحداثيات
-    dump_ui ui-gear.xml >/dev/null 2>&1 || true
-    if grep -q "افتح القائمة" "$OUT/ui-gear.xml" 2>/dev/null; then
-      adb shell input tap $tx $ty
+    # لو لسه مقفولة، بندوس الزرار بمكانه اللي التطبيق بيقوله
+    read -r tx ty tw th <<<"$(fan_pos trigger)"
+    if [ -n "$tx" ]; then
+      adb shell input tap $(( tx + tw / 2 )) $(( ty + th / 2 ))
       sleep 2
     fi
-    # محاولات: السلوت الصح، وبعده انزياحات صغيرة لو الحركة لسه ما استقرتش
-    for ox in 0 -10 10; do
-      for oy in 0 -10 10; do
-        gx=$(( tx - 68 * dens / 160 + ox * dens / 160 ))
-        gy=$(( ty - 112 * dens / 160 + oy * dens / 160 ))
-        adb shell input tap $gx $gy
-        sleep 2
-        dump_ui ui-gear.xml >/dev/null 2>&1 || true
-        if grep -q "الودجت\|التحديث\|Appearance\|Widget" "$OUT/ui-gear.xml" 2>/dev/null; then
-          say "gear: the fan opened from a tap at ${gx},${gy} (try $try, offset ${ox},${oy})"
-          return 0
-        fi
-        # القائمة اتقفلت من دوسة على الستارة: نفتحها تاني
-        if grep -q "افتح القائمة" "$OUT/ui-gear.xml" 2>/dev/null; then
-          adb shell input tap $tx $ty
-          sleep 2
-        fi
-      done
-    done
-    say "gear: no tap opened the fan (try $try)"
+    read -r gx gy gw gh <<<"$(fan_pos 'item 3')"
+    if [ -z "$gx" ]; then
+      say "gear: the app did not log the gear position (try $try)"
+      continue
+    fi
+    adb shell input tap $(( gx + gw / 2 )) $(( gy + gh / 2 ))
+    sleep 2
+    dump_ui ui-gear.xml >/dev/null 2>&1 || true
+    if grep -q "الودجت\|التحديث\|Appearance\|Widget" "$OUT/ui-gear.xml" 2>/dev/null; then
+      say "gear: the fan opened from a tap at $(( gx + gw / 2 )),$(( gy + gh / 2 )) (item at ${gx},${gy}, try $try)"
+      return 0
+    fi
+    say "gear: the tap at $(( gx + gw / 2 )),$(( gy + gh / 2 )) did not open the fan (try $try)"
   done
   say "gear: the fan did not open"
   return 1
