@@ -1289,14 +1289,35 @@ adb shell dumpsys gfxinfo $PKG reset >/dev/null 2>&1 || true
 tap content-desc "افتح القائمة" || say "gear: the + menu did not open"
 sleep 2
 shot shot-fab-open.png
-tap content-desc "الإعدادات" || say "gear: the gear item was not found in the + menu"
-sleep 3
+open_settings_fan() {
+  local try xy
+  for try in 1 2 3 4 5; do
+    dump_ui ui-gear.xml >/dev/null 2>&1 || true
+    if grep -q "التنبيهات\|Reminders" "$OUT/ui-gear.xml" 2>/dev/null; then
+      say "gear: the fan is open (try $try)"
+      return 0
+    fi
+    # القائمة ممكن تكون اتقفلت من دوسة سايبة، فبنفتحها تاني وندوس الترس بتاعها
+    if xy=$(center content-desc "افتح القائمة"); then adb shell input tap $xy; sleep 2; fi
+    if xy=$(center content-desc "الإعدادات"); then
+      adb shell input tap $xy
+      sleep 2
+    else
+      say "gear: the gear item is not in the + menu (try $try)"
+    fi
+  done
+  say "gear: the fan did not open"
+  return 1
+}
+open_settings_fan || say "gear: the gear item was not found in the + menu"
 shot shot-gear-column.png
+adb logcat -d 2>/dev/null | tr -d '\r' | grep -i "GearFan" | tail -8 > "$OUT/gear-transitions.txt"
+say "gear transitions: $(wc -l < "$OUT/gear-transitions.txt" 2>/dev/null || echo 0) lines"
 adb logcat -d -s GearFan:* 2>/dev/null | tr -d '\r' > "$OUT/gear-fan.txt"
 say "gear fan log: $(grep -c GearFan "$OUT/gear-fan.txt" 2>/dev/null || echo 0) lines"
 adb logcat -d 2>/dev/null | tr -d '\r' | grep -i "gearfan" | tail -6 | while read -r l; do say "  fan: $l"; done
 # صفحة إعدادات: كل عنصر في العمود بيفتح صفحته لوحده
-tap content-desc "التنبيهات" || say "settings: the reminders item was not found in the column"
+tap content-desc "التنبيهات" || { open_settings_fan; tap content-desc "التنبيهات"; } || say "settings: the reminders item was not found in the fan"
 sleep 3
 shot shot-settings-reminders.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true

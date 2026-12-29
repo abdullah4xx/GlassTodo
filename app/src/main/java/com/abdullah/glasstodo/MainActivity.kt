@@ -492,6 +492,9 @@ class MainActivity : ComponentActivity() {
 
             // على الموبايل: القائمة الدائرية في نص الشاشة تحت
             // مرجع JellyFab: الزرار في الركن اليمين تحت الفعلي (مش End، اللي بيتقلب في العربي)
+            LaunchedEffect(gearOpen, fanOpen) {
+                android.util.Log.i("GearFan", "state fanOpen=$fanOpen gearOpen=$gearOpen mounted=$gearMounted")
+            }
             LaunchedEffect(gearOpen) {
                 if (gearOpen) gearMounted = true
                 else {
