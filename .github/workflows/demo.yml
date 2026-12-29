@@ -3,7 +3,6 @@ name: Build APK + demo recording
 on:
   push:
     tags: ["v*"]
-    branches: ["gear-fan-release"]
   workflow_dispatch:
 
 permissions:
