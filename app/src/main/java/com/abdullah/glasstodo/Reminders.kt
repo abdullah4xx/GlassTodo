@@ -103,6 +103,11 @@ object Reminders {
  */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        Reminders.schedule(context.applicationContext)
+        val app = context.applicationContext
+        Reminders.schedule(app)
+        // الريستارت أو التحديث بيمسحوا المنبّهات، فنافذة الدقيقتين بتتعاد جدولتها،
+        // والودجت بيتحدّث عشان أي صف عدّى وقته يمشي فورًا.
+        WidgetDone.schedulePrune(app)
+        TodoWidgetProvider.refresh(app)
     }
 }

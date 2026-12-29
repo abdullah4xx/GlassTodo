@@ -3,6 +3,7 @@ package com.abdullah.glasstodo
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
@@ -34,7 +35,7 @@ class WidgetPreviewActivity : ComponentActivity() {
         runCatching {
             val frame = TodoWidgetProvider.build(this, wDp)
             val widget = frame.apply(this, root)
-            val items = TodoStore.load(this)
+            val items = WidgetDone.visible(this)
             val palette = paletteOf(TodoStore.theme(this))
             // بنقيس الودجت بالمقاس اللي اللانشر بيديه لـ ٤×٢ (مش الحد الأدنى المعلن)
             // وبنسيب القايمة تاخد اللي فاضل، فعدد الصفوف بيطلع من المساحة نفسها
@@ -54,6 +55,17 @@ class WidgetPreviewActivity : ComponentActivity() {
                 val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                 items.take(fit).forEachIndexed { i, t ->
                     val row = widgetRow(this, t, palette, i == 0, compact = small).apply(this, column)
+                    // الدوسة هنا بتمشي على نفس الريسيفر اللي اللانشر بيبعته (نفس الفعل ونفس
+                    // الـid)، فالصف اللي بيتعلّم خلصت بيسلك نفس الطريق بالظبط.
+                    row.setOnClickListener {
+                        sendBroadcast(
+                            Intent(this, TaskActionReceiver::class.java)
+                                .setAction(TodoWidgetProvider.ACTION_TOGGLE)
+                                .putExtra("id", t.id)
+                        )
+                        // الودجت بيتعاد رسمه بعد التغيير، فبنعيد الشاشة زي ما اللانشر بيعمل
+                        android.os.Handler(mainLooper).postDelayed({ recreate() }, 900)
+                    }
                     column.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ROW_DP)))
                 }
                 rows = items.take(fit).size

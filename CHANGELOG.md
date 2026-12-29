@@ -4,6 +4,24 @@ All notable changes to GlassTodo are recorded here. The format follows [Keep a C
 
 Entries are written from the actual commit history, not from plans. Versions without a tag are marked as such.
 
+## [1.10.20] - 2026-12-29
+
+A task checked on the widget now leaves it.
+
+### Fixed
+- A task checked from the home-screen widget stayed there for good: the widget's list came
+  straight from the store, done tasks included, so the app dropped it and the widget kept it.
+  The list now hides anything done unless it was checked on the widget in the last two
+  minutes, and the two-minute row is dropped by an alarm instead of waiting for the next
+  redraw.
+- Checking a task from the widget or a reminder now records when it was finished (`doneAt`)
+  and, for repeating tasks, the day it was finished, exactly like checking it in the app.
+  Weekly review and stats count those completions now.
+
+### Changed
+- One toggle rule (`Todo.toggled`) for the app, the widget and reminders, so the three paths
+  can no longer disagree about `done`, `doneAt` and `doneOn`.
+
 ## [1.9.2] - 2026-12-21
 
 The radial menu, measured this time.

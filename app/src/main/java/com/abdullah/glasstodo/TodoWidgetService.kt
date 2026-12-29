@@ -6,6 +6,7 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.StrikethroughSpan
 import android.widget.RemoteViews
+import android.util.Log
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViewsService
@@ -103,8 +104,12 @@ class TodoWidgetService : RemoteViewsService() {
         override fun onCreate() { onDataSetChanged() }
 
         override fun onDataSetChanged() {
-            items = TodoStore.load(c)
+            // نفس الفلتر اللي الـRemoteViews بيستخدمه. القايمة دي هي اللي اللانشر بيرسمها
+            // فعلًا، فمن غير الفلتر هنا المهمة اللي خلصت كانت بتفضل على الشاشة مهما حصل
+            // في [TodoWidgetProvider.build].
+            items = WidgetDone.visible(c)
             palette = paletteOf(TodoStore.theme(c))
+            Log.i("GlassTodoWidget", "collection rows=${items.size}")
         }
 
         override fun onDestroy() {}
