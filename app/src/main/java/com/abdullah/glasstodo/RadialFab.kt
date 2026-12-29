@@ -176,7 +176,13 @@ fun RadialFab(
                     xDp = FAB_TRIGGER_X + dx - item / 2f,
                     yDp = FAB_TRIGGER_Y + dy - item / 2f,
                 ) {
-                Box(Modifier.alpha(p.coerceIn(0f, 1f))) {
+                Box(
+                    Modifier
+                        .alpha(p.coerceIn(0f, 1f))
+                        .onGloballyPositioned { c ->
+                            android.util.Log.i("GearFan", "item $i pos=${c.positionInWindow()} size=${c.size} p=$p")
+                        },
+                ) {
                     Box(
                         Modifier
                             .size(48.dp)
