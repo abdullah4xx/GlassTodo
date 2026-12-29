@@ -170,17 +170,13 @@ fun RadialFab(
                 val spot: Pair<Float, Float> = spots.getOrElse(i) { Pair(0f, 0f) }
                 val dx = spot.first * p
                 val dy = spot.second * p
-                Box(
-                    Modifier
-                        .absoluteOffset(
-                            x = (FAB_TRIGGER_X + dx - item / 2f).dp,
-                            y = (FAB_TRIGGER_Y + dy - item / 2f).dp,
-                        )
-                        .alpha(p.coerceIn(0f, 1f))
-                        .onGloballyPositioned { c ->
-                            android.util.Log.i("GearFan", "item $i pos=${c.positionInWindow()} size=${c.size} p=$p")
-                        },
+                // المكان بـplace() المطلق مش بـoffset: في العربي العنصر جوه الصندوق
+                // بيتحاذى يمين الأول وبعدها الـoffset بيضاف، فبيطلع مزحزح لعرض الصندوق.
+                AbsoluteAt(
+                    xDp = FAB_TRIGGER_X + dx - item / 2f,
+                    yDp = FAB_TRIGGER_Y + dy - item / 2f,
                 ) {
+                Box(Modifier.alpha(p.coerceIn(0f, 1f))) {
                     Box(
                         Modifier
                             .size(48.dp)
@@ -223,14 +219,18 @@ fun RadialFab(
                         }
                     }
                 }
+                }
             }
         }
 
         // الزرار نفسه: + وهو مقفول، وعلامة قفل وهو مفتوح. مفيش لف، لأن لف علامة
         // القفل ٤٥ درجة بيرجّعها + تاني.
+        AbsoluteAt(
+            xDp = FAB_TRIGGER_X - Dims.fab.value / 2f,
+            yDp = FAB_TRIGGER_Y - Dims.fab.value / 2f,
+        ) {
         Box(
             Modifier
-                .absoluteOffset(x = (FAB_TRIGGER_X - Dims.fab.value / 2f).dp, y = (FAB_TRIGGER_Y - Dims.fab.value / 2f).dp)
                 .size(Dims.fab)
                 .clip(CircleShape)
                 .background(scheme.secondaryContainer)
@@ -247,6 +247,7 @@ fun RadialFab(
                 Modifier.size(26.dp).opticalLift(),
                 tint = scheme.onSecondaryContainer,
             )
+        }
         }
     }
 }
