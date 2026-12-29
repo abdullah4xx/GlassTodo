@@ -486,7 +486,11 @@ class MainActivity : ComponentActivity() {
                             if (blurOff) Modifier.background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
                             else Modifier.hazeEffect(state = hazeState, style = menuBlurStyle)
                         )
-                        .tapScale { fanOpen = false; gearOpen = false },
+                        .tapScale {
+                            android.util.Log.i("GearFan", "scrim tapped fanOpen=$fanOpen gearOpen=$gearOpen")
+                            fanOpen = false
+                            gearOpen = false
+                        },
                 )
             }
 
@@ -524,7 +528,11 @@ class MainActivity : ComponentActivity() {
                     onToggle = { fanOpen = it },
                     onTab = { t -> tab = t },
                     onAdd = { tab = 0; composer = true },
-                    onGear = { fanOpen = false; gearOpen = true },
+                    onGear = {
+                        android.util.Log.i("GearFan", "onGear tapped")
+                        fanOpen = false
+                        gearOpen = true
+                    },
                 )
               }
             }
