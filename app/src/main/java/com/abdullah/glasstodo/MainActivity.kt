@@ -530,8 +530,11 @@ class MainActivity : ComponentActivity() {
                 // بنحسب من النافذة نفسها مش من الأب: الأب ممكن يطلع أوسع من الشاشة
                 // (الصف اللي جواه عمود تاني)، وساعتها الزرار بيتحسب برّه الشاشة.
                 val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+                // العرض من النافذة: الأب ممكن يطلع أوسع من الشاشة في لحظة تغيير المقاس.
+                // الطول من الأب: screenHeightDp بيستثني شرايط النظام والتطبيق بيرسم
+                // تحتهم (edge-to-edge)، فلو حسبنا منها الزرار بيطلع فوق مكانه.
                 val winW = minOf(maxWidth.value, cfg.screenWidthDp.toFloat())
-                val winH = minOf(maxHeight.value, cfg.screenHeightDp.toFloat())
+                val winH = maxHeight.value
                 val triggerX = winW.dp - Dims.fabMargin - Dims.fab / 2f
                 val triggerY = winH.dp - Dims.fabMargin - Dims.fab / 2f
                 android.util.Log.i(

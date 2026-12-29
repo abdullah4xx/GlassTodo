@@ -125,7 +125,7 @@ fun SettingsFan(
         // نفس حساب قائمة الزرار: من النافذة، مش من الأب، عشان القوس يفضل على الشاشة.
         val cfg = androidx.compose.ui.platform.LocalConfiguration.current
         val winW = minOf(maxWidth.value, cfg.screenWidthDp.toFloat())
-        val winH = minOf(maxHeight.value, cfg.screenHeightDp.toFloat())
+        val winH = maxHeight.value
         val originX = winW - Dims.fabMargin.value - Dims.fab.value / 2f - gearFirst
         val originY = winH - Dims.fabMargin.value - Dims.fab.value / 2f - 2f * u
         androidx.compose.runtime.LaunchedEffect(open, maxWidth, maxHeight) {
