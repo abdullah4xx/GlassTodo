@@ -109,9 +109,9 @@ fun SettingsFan(
         Pair(0f, -2f * u),
     )
 
-    // في العربي الهيدر بيتقلب فالترس بيقف شمال: العنقود لازم يطلع يمين مش شمال
-    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    val dir = if (rtl) -1f else 1f
+    // مفيش مرايا مع اتجاه اللغة: الترس جزء من قائمة الزرار اللي متثبتة في الركن اليمين
+    // تحت بالظبط (BottomRightFixed)، فمش بيتقلب في العربي. لما كان بيتقلب كان القوس
+    // بيروح يمين برّه الشاشة في العربي، والودجت كان بيبان فاضي.
 
     // الصندوق بيسيب مكان القوس كله جوه حدوده: الصف اللي برّه حدود الأب بيتشاف بس
     // مش بيتلمس ومش بيتقرا للـaccessibility. فالترس بيقف عند نقطة ([PIVOT_X], [PIVOT_Y])
@@ -124,7 +124,7 @@ fun SettingsFan(
                 Box(
                     Modifier
                         .absoluteOffset(
-                            x = (PIVOT_X + spot.first * p * dir - item / 2f).dp,
+                            x = (PIVOT_X + spot.first * p - item / 2f).dp,
                             y = (PIVOT_Y + spot.second * p - item / 2f).dp,
                         )
                         .alpha(p.coerceIn(0f, 1f)),
