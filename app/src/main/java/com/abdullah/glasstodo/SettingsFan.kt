@@ -68,7 +68,6 @@ fun SettingsFan(
     onPanel: (Int) -> Unit,
     modifier: Modifier = Modifier,
     triggerVisible: Boolean = true,
-    column: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val actions = listOf(
@@ -79,18 +78,16 @@ fun SettingsFan(
         GearAction(Icons.Outlined.SystemUpdate, stringResource(R.string.gear_updates), 3),
     )
     val progress = remember { List(actions.size) { Animatable(0f) } }
-    // الترتيب اللي العناصر بتظهر بيه: من الزرار برّه. في العمود العنصر القريب من
-    // الزرار هو الأخير في القايمة، فالترتيب بيتعكس عشان الموجة تطلع من الزرار.
-    fun revealRank(i: Int) = if (column) actions.size - 1 - i else i
+    // الموجة بتطلع من الترس برّه: أول عنصر هو اللي جنبه، والباقي ورا بعضه
     LaunchedEffect(open) {
         coroutineScope {
             actions.indices.forEach { i ->
                 launch {
                     if (open) {
-                        delay(revealRank(i) * 22L)
+                        delay(i * 22L)
                         progress[i].animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow))
                     } else {
-                        delay(revealRank(i) * 12L)
+                        delay(i * 12L)
                         progress[i].animateTo(0f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium))
                     }
                 }
@@ -98,43 +95,40 @@ fun SettingsFan(
         }
     }
 
-    // نفس شبكة الزرار، بس معكوسة رأسياً: العنقود بيتفتح لتحت وشمال
+    // نفس شبكة الزرار (+) بالحرف، معكوسة رأسياً: العنقود بيتفتح لفوق وشمال، من الترس
+    // نفسه. المسافات دي من مركز الترس: أول عنصر جنبه، وبعدها القوس بيلف.
     val gap = 8f
     val item = 48f
     val u = item + gap
     val first = 24f + gap + item / 2f
-    // العمود: العناصر فوق بعضها لفوق من الزرار. المسافة هنا أوسع من القوس، لأن كل
-    // عنصر معاه اسمه تحته، ولو استخدمنا مسافة القوس الاسم بيلمس الدايرة اللي تحته.
-    // أول عنصر في القايمة فوق خالص، واللي جنب الزرار هو الأخير.
-    val cu = 66f
-    val cTop = 24f + cu * (actions.size - 1)
-    val columnSlots = actions.indices.map { i -> Pair(0f, -(cTop - i * cu)) }
-    val slots = if (column) columnSlots else listOf(
+    // نفس جدول قائمة الزرار (+) بالظبط، إشارة y سالبة = لفوق. القوس في main كان
+    // بيتفتح لتحت من نقطة جنب تحت الشاشة، فالعناصر كانت بتطلع برّه الشاشة.
+    val slots = listOf(
         Pair(-first, 0f),
-        Pair(-first / 2f, u),
-        Pair(-first / 2f - u, u),
-        Pair(-first, 2f * u),
-        Pair(0f, 2f * u),
+        Pair(-first / 2f, -u),
+        Pair(-first / 2f - u, -u),
+        Pair(-first, -2f * u),
+        Pair(0f, -2f * u),
     )
 
     // في العربي الهيدر بيتقلب فالترس بيقف شمال: العنقود لازم يطلع يمين مش شمال
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val dir = if (rtl) -1f else 1f
-    val rootModifier = if (column) {
-        modifier.size(width = 80.dp, height = (48f + cu * (actions.size - 1)).dp)
-    } else {
-        modifier.size(48.dp)
-    }
-    val rootAlign = if (column) Alignment.BottomCenter else Alignment.Center
-    Box(rootModifier, contentAlignment = rootAlign) {
+
+    // الصندوق بيسيب مكان القوس كله جوه حدوده: الصف اللي برّه حدود الأب بيتشاف بس
+    // مش بيتلمس ومش بيتقرا للـaccessibility. فالترس بيقف عند نقطة ([PIVOT_X], [PIVOT_Y])
+    // جوه صندوق [ARC_W]×[ARC_H]، والعناصر بتتحرك من النقطة دي.
+    Box(modifier.size(ARC_W.dp, ARC_H.dp)) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
                 val spot = slots.getOrElse(i) { Pair(0f, 0f) }
                 Box(
                     Modifier
-                        .align(rootAlign)
-                        .absoluteOffset(x = (spot.first * p * dir).dp, y = (spot.second * p).dp)
+                        .absoluteOffset(
+                            x = (PIVOT_X + spot.first * p * dir - item / 2f).dp,
+                            y = (PIVOT_Y + spot.second * p - item / 2f).dp,
+                        )
                         .alpha(p.coerceIn(0f, 1f)),
                 ) {
                     Box(
@@ -182,7 +176,7 @@ fun SettingsFan(
         if (!triggerVisible) return@Box
         Box(
             Modifier
-                .align(Alignment.Center)
+                .absoluteOffset(x = (PIVOT_X - item / 2f).dp, y = (PIVOT_Y - item / 2f).dp)
                 .size(48.dp)
                 .clip(CircleShape)
                 .background(scheme.surfaceContainerHigh)
@@ -198,3 +192,14 @@ fun SettingsFan(
         }
     }
 }
+
+// صندوق القوس: مكان الترس جواه، وكل صفوف القوس وأسماؤها جوه حدوده.
+// العرض = مسافة أبعد عنصر شمال + نص عرضه + عرض الاسم الزايد، والارتفاع = أطول قوس
+// + نص العنصر + الاسم اللي تحته.
+// أبعد صف: x = -(first + u) - نص العنصر = -108، والاسم عرضه 80 فبيزيد 16 كل ناحية،
+// وy = -2u - نص العنصر = -136، والاسم تحت العنصر بينزل 43.
+private const val ARC_W = 172f
+private const val ARC_H = 188f
+// مركز الترس جوه الصندوق: القوس كله فوقه وشماله، والاسم تحت الترس لسه جوه الحدود
+private const val PIVOT_X = 132f
+private const val PIVOT_Y = 144f

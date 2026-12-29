@@ -510,7 +510,6 @@ class MainActivity : ComponentActivity() {
                     onToggle = { gearOpen = it },
                     onPanel = { p -> settingsPage = p; gearOpen = false },
                     triggerVisible = false,
-                    column = true,
                   )
                 }
               }
