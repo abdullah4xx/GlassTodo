@@ -501,17 +501,15 @@ class MainActivity : ComponentActivity() {
             }
 
             if (!wide) Box(Modifier.fillMaxSize(), contentAlignment = BottomRightFixed) {
-              // عمود الإعدادات فوق الزرار مش حواليه: الزرار بيفضل في ركنه بالظبط،
-              // والعمود بيقف فوقه بمسافة تسيبه ظاهر، فمفيش عنصر بيتغطى بالزرار.
-              Box(Modifier.absolutePadding(right = Dims.fabMargin, bottom = Dims.menuBottom)) {
-                if (gearMounted) {
-                  SettingsFan(
-                    open = gearOpen,
-                    onToggle = { gearOpen = it },
-                    onPanel = { p -> settingsPage = p; gearOpen = false },
-                    triggerVisible = false,
-                  )
-                }
+              // قوس الإعدادات بياخد الشاشة كلها ويحسب نقطته من الترس نفسه جوه قائمة
+              // الزرار، فمفيش صندوق صغير بيقص العناصر ولا محاذاة بتزحزحه.
+              if (gearMounted) {
+                SettingsFan(
+                  open = gearOpen,
+                  onToggle = { gearOpen = it },
+                  onPanel = { p -> settingsPage = p; gearOpen = false },
+                  triggerVisible = false,
+                )
               }
               // الزرار ما بيتحركش من مكانه وهو بيفتح: العناصر هي اللي بتطلع منه
               // في قوس لفوق وشمال، وده اللي بيخلي القائمة تبان خارجة من زرار مش دايرة حواليه

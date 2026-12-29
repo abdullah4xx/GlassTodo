@@ -6,6 +6,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -26,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -115,29 +115,17 @@ fun SettingsFan(
     // تحت بالظبط (BottomRightFixed)، فمش بيتقلب في العربي. لما كان بيتقلب كان القوس
     // بيروح يمين برّه الشاشة في العربي، والودجت كان بيبان فاضي.
 
-    // الصندوق بيسيب مكان القوس كله جوه حدوده: الصف اللي برّه حدود الأب بيتشاف بس
-    // مش بيتلمس ومش بيتقرا للـaccessibility. فالترس بيقف عند نقطة ([PIVOT_X], [PIVOT_Y])
-    // جوه صندوق [ARC_W]×[ARC_H]، والعناصر بتتحرك من النقطة دي.
-    // سطر تشخيصي: المكان اللي القوس بيتحسب منه فعلًا. الحساب الورقي مش كفاية،
-    // والسطر ده بيقول الأرقام اللي الشاشة شغلتها.
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        android.util.Log.i(
-            "GearFan",
-            "arc=${ARC_W}x${ARC_H} pivot=($PIVOT_X,$PIVOT_Y) slots=" +
-                slots.joinToString(" ") { "(${it.first},${it.second})" },
-        )
-    }
-    Box(
-        modifier
-            .size(ARC_W.dp, ARC_H.dp)
-            // مكان الصندوق على الشاشة فعلًا: الحساب الورقي مش كفاية
-            .onGloballyPositioned { c ->
-                android.util.Log.i(
-                    "GearFan",
-                    "container pos=${c.positionInRoot()} size=${c.size}",
-                )
-            },
-    ) {
+    // نقطة الانطلاق: نفس نقطة عنصر الترس في قائمة الزرار بالظبط (slot الترس هو
+    // (-first, -2u) من مركز الزرار)، ومركز الزرار نفسه محسوب بنفس اللي RadialFab بيستخدمه.
+    // كل حاجة بتتحسب من مقاس الأب الحقيقي (BoxWithConstraints)، فمفيش تخمين ولا صندوق
+    // صغير بيقص العناصر: الصندوق هنا بياخد الشاشة كلها، فكل عنصر واسمه بيتلمس ويتقري.
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val gearFirst = Dims.fab.value / 2f + 8f + item / 2f
+        val originX = maxWidth.value - Dims.fabMargin.value - Dims.fab.value / 2f - gearFirst
+        val originY = maxHeight.value - Dims.fabMargin.value - Dims.fab.value / 2f - 2f * u
+        androidx.compose.runtime.LaunchedEffect(open, maxWidth, maxHeight) {
+            android.util.Log.i("GearFan", "parent=${maxWidth.value}x${maxHeight.value} origin=($originX,$originY)")
+        }
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
@@ -145,8 +133,8 @@ fun SettingsFan(
                 Box(
                     Modifier
                         .absoluteOffset(
-                            x = (PIVOT_X + spot.first * p - item / 2f).dp,
-                            y = (PIVOT_Y + spot.second * p - item / 2f).dp,
+                            x = (originX + spot.first * p - item / 2f).dp,
+                            y = (originY + spot.second * p - item / 2f).dp,
                         )
                         .alpha(p.coerceIn(0f, 1f)),
                 ) {
@@ -172,8 +160,7 @@ fun SettingsFan(
                     ) {
                         Icon(action.icon, null, Modifier.size(22.dp).opticalLift(), tint = scheme.onSurface)
                     }
-                    // الاسم تحت الدايرة. requiredSize عشان الـ Box الأب مقاسه 48dp
-                    // والكولوم كان بيتقصّر لـ 48 فيختفي النص (النص بياخد صفر ارتفاع).
+                    // الاسم تحت الدايرة
                     Text(
                         action.label,
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
@@ -191,11 +178,10 @@ fun SettingsFan(
         }
 
         // الترس نفسه: بيفتح ويقفل زي زرار الإضافة، من غير لف.
-        // لما الترس مرسوم جوّه الهيدر، بنسيب المكان فاضي والعناصر هي اللي بتظهر.
-        if (!triggerVisible) return@Box
+        if (!triggerVisible) return@BoxWithConstraints
         Box(
             Modifier
-                .absoluteOffset(x = (PIVOT_X - item / 2f).dp, y = (PIVOT_Y - item / 2f).dp)
+                .absoluteOffset(x = (originX - item / 2f).dp, y = (originY - item / 2f).dp)
                 .size(48.dp)
                 .clip(CircleShape)
                 .background(scheme.surfaceContainerHigh)
@@ -211,14 +197,3 @@ fun SettingsFan(
         }
     }
 }
-
-// صندوق القوس: مكان الترس جواه، وكل صفوف القوس وأسماؤها جوه حدوده.
-// العرض = مسافة أبعد عنصر شمال + نص عرضه + عرض الاسم الزايد، والارتفاع = أطول قوس
-// + نص العنصر + الاسم اللي تحته.
-// أبعد صف: x = -(first + u) - نص العنصر = -108، والاسم عرضه 80 فبيزيد 16 كل ناحية،
-// وy = -2u - نص العنصر = -136، والاسم تحت العنصر بينزل 43.
-private const val ARC_W = 172f
-private const val ARC_H = 188f
-// مركز الترس جوه الصندوق: القوس كله فوقه وشماله، والاسم تحت الترس لسه جوه الحدود
-private const val PIVOT_X = 132f
-private const val PIVOT_Y = 144f
