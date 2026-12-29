@@ -520,9 +520,25 @@ class MainActivity : ComponentActivity() {
               }
               // الزرار ما بيتحركش من مكانه وهو بيفتح: العناصر هي اللي بتطلع منه
               // في قوس لفوق وشمال، وده اللي بيخلي القائمة تبان خارجة من زرار مش دايرة حواليه
-              // البادينج ده بيحط **الزرار** في نفس مكانه القديم على الشاشة، لأن الصندوق
-              // بقى بحجم العنقود كله مش الزرار بس (شوف RadialFab).
-              Box(Modifier.absolutePadding(right = FAB_ANCHOR_PAD.dp, bottom = FAB_ANCHOR_PAD.dp)) {
+              // العنقود كله لازم يبقى جوه الشاشة: مكان الزرار بيتحسب من مقاس الشاشة
+              // نفسه، مش من محاذاة على الحرف + بادينج. الزرار بيقعد ٦٠dp من اليمين
+              // و٦٠dp من تحت (نفس مكانه القديم)، والعنقود بيتمد لفوق وشمال من نقطته،
+              // فأقصى حرف يمين فيه = حرف الزرار نفسه، وبيفضل ليه ٢٤dp عن حرف الشاشة.
+              BoxWithConstraints(Modifier.fillMaxSize()) {
+                val triggerX = maxWidth - Dims.fabMargin - Dims.fab / 2f
+                val triggerY = maxHeight - Dims.fabMargin - Dims.fab / 2f
+                android.util.Log.i(
+                    "GearFan",
+                    "anchor screen=${maxWidth.value}x${maxHeight.value} trigger=(${triggerX.value},${triggerY.value}) " +
+                        "cluster=(${triggerX.value - FAB_TRIGGER_X},${triggerY.value - FAB_TRIGGER_Y}) " +
+                        "size=${FAB_CLUSTER_W}x${FAB_CLUSTER_H} rightEdge=${triggerX.value - FAB_TRIGGER_X + FAB_CLUSTER_W}"
+                )
+                Box(
+                    Modifier.offset(
+                        x = (triggerX - FAB_TRIGGER_X.dp),
+                        y = (triggerY - FAB_TRIGGER_Y.dp),
+                    )
+                ) {
                 RadialFab(
                     tab = tab,
                     openCount = items.count { !it.done && it.dueDate == today.toString() },
@@ -536,6 +552,7 @@ class MainActivity : ComponentActivity() {
                         gearOpen = true
                     },
                 )
+                }
               }
             }
 
