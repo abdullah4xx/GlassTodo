@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -125,7 +126,17 @@ fun SettingsFan(
                 slots.joinToString(" ") { "(${it.first},${it.second})" },
         )
     }
-    Box(modifier.size(ARC_W.dp, ARC_H.dp)) {
+    Box(
+        modifier
+            .size(ARC_W.dp, ARC_H.dp)
+            // مكان الصندوق على الشاشة فعلًا: الحساب الورقي مش كفاية
+            .onGloballyPositioned { c ->
+                android.util.Log.i(
+                    "GearFan",
+                    "container pos=${c.positionInRoot()} size=${c.size} density=${c.density}",
+                )
+            },
+    ) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {

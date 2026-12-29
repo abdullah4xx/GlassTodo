@@ -1292,6 +1292,9 @@ shot shot-fab-open.png
 tap content-desc "الإعدادات" || say "gear: the gear item was not found in the + menu"
 sleep 3
 shot shot-gear-column.png
+adb logcat -d -s GearFan:* 2>/dev/null | tr -d '\r' > "$OUT/gear-fan.txt"
+say "gear fan log: $(grep -c GearFan "$OUT/gear-fan.txt" 2>/dev/null || echo 0) lines"
+adb logcat -d 2>/dev/null | tr -d '\r' | grep -i "gearfan" | tail -6 | while read -r l; do say "  fan: $l"; done
 # صفحة إعدادات: كل عنصر في العمود بيفتح صفحته لوحده
 tap content-desc "التنبيهات" || say "settings: the reminders item was not found in the column"
 sleep 3
