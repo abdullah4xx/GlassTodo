@@ -74,23 +74,6 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- مستضيف حقيقي للودجت (زي اللانشر): القايمة اللي بتيجي من TodoWidgetService
-             ونقرة الصف اللي بتمشي على الـtemplate، عشان الإموليتور يشوف نفس اللي بيشوفه
-             اللانشر. لانشر الـCI مش بيسيب الودجت يتحط عليه. -->
-        <activity
-            android:name=".WidgetHostActivity"
-            android:exported="false"
-            android:theme="@style/Theme.GlassTodo" />
-
-        <activity-alias
-            android:name=".IconWidgetHost"
-            android:targetActivity=".WidgetHostActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.abdullah.glasstodo.WIDGET_HOST" />
-            </intent-filter>
-        </activity-alias>
-
         <activity-alias
             android:name=".IconComposeDebug"
             android:targetActivity=".AddTodoActivity"
