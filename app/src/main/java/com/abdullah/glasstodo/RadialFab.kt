@@ -158,7 +158,10 @@ fun RadialFab(
         Pair(0f, -2f * u),
     )
     val spots = remember(reach) { slots }
-    Box(modifier.size(Dims.fab), contentAlignment = Alignment.Center) {
+    // الصندوق بياخد العنقود كله، مش الزرار بس: الصف اللي برّه حدود الأب بيتشاف
+    // لكن مش بيتلمس (اللمس بيتقص عند حدود الأب)، وده اللي كان بيخلي الترس وكل
+    // عناصر القائمة مش بتستجيب للدوس.
+    Box(modifier.size(CLUSTER_W.dp, CLUSTER_H.dp)) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
@@ -167,8 +170,10 @@ fun RadialFab(
                 val dy = spot.second * p
                 Box(
                     Modifier
-                        .align(Alignment.Center)
-                        .absoluteOffset(x = dx.dp, y = dy.dp)
+                        .absoluteOffset(
+                            x = (TRIGGER_X + dx - item / 2f).dp,
+                            y = (TRIGGER_Y + dy - item / 2f).dp,
+                        )
                         .alpha(p.coerceIn(0f, 1f)),
                 ) {
                     Box(
@@ -220,7 +225,7 @@ fun RadialFab(
         // القفل ٤٥ درجة بيرجّعها + تاني.
         Box(
             Modifier
-                .align(Alignment.Center)
+                .absoluteOffset(x = (TRIGGER_X - Dims.fab.value / 2f).dp, y = (TRIGGER_Y - Dims.fab.value / 2f).dp)
                 .size(Dims.fab)
                 .clip(CircleShape)
                 .background(scheme.secondaryContainer)
@@ -237,3 +242,13 @@ fun RadialFab(
         }
     }
 }
+
+// حدود عنقود الزرار: أبعد صف شماله = first + نص عنصر، وفوقه = 2u + نص عنصر،
+// وزيادة بسيطة للبادج. الزرار نفسه عند (TRIGGER_X, TRIGGER_Y) جوه الصندوق،
+// والمسافة من حرفه اليمين/تحت هي [FAB_ANCHOR_PAD] اللي شاشة الهوم بتستخدمها
+// عشان الزرار يفضل في نفس مكانه القديم على الشاشة.
+private const val CLUSTER_W = 124f
+private const val CLUSTER_H = 168f
+private const val TRIGGER_X = 92f
+private const val TRIGGER_Y = 136f
+const val FAB_ANCHOR_PAD = 28f

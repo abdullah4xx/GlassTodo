@@ -520,7 +520,9 @@ class MainActivity : ComponentActivity() {
               }
               // الزرار ما بيتحركش من مكانه وهو بيفتح: العناصر هي اللي بتطلع منه
               // في قوس لفوق وشمال، وده اللي بيخلي القائمة تبان خارجة من زرار مش دايرة حواليه
-              Box(Modifier.absolutePadding(right = Dims.fabMargin, bottom = Dims.fabMargin)) {
+              // البادينج ده بيحط **الزرار** في نفس مكانه القديم على الشاشة، لأن الصندوق
+              // بقى بحجم العنقود كله مش الزرار بس (شوف RadialFab).
+              Box(Modifier.absolutePadding(right = FAB_ANCHOR_PAD.dp, bottom = FAB_ANCHOR_PAD.dp)) {
                 RadialFab(
                     tab = tab,
                     openCount = items.count { !it.done && it.dueDate == today.toString() },
