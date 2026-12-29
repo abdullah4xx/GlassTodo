@@ -131,14 +131,11 @@ fun SettingsFan(
             val p = progress[i].value
             if (p > 0.01f) {
                 val spot = slots.getOrElse(i) { Pair(0f, 0f) }
-                Box(
-                    Modifier
-                        .absoluteOffset(
-                            x = (originX + spot.first * p - item / 2f).dp,
-                            y = (originY + spot.second * p - item / 2f).dp,
-                        )
-                        .alpha(p.coerceIn(0f, 1f)),
+                AbsoluteAt(
+                    xDp = originX + spot.first * p - item / 2f,
+                    yDp = originY + spot.second * p - item / 2f,
                 ) {
+                Box(Modifier.alpha(p.coerceIn(0f, 1f))) {
                     Box(
                         Modifier
                             .size(48.dp)
@@ -174,6 +171,7 @@ fun SettingsFan(
                             .absoluteOffset(y = 30.dp)
                             .requiredSize(width = 80.dp, height = 13.dp),
                     )
+                }
                 }
             }
         }

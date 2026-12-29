@@ -535,13 +535,9 @@ class MainActivity : ComponentActivity() {
                         "cluster=(${triggerX.value - FAB_TRIGGER_X},${triggerY.value - FAB_TRIGGER_Y}) " +
                         "size=${FAB_CLUSTER_W}x${FAB_CLUSTER_H} rightEdge=${triggerX.value - FAB_TRIGGER_X + FAB_CLUSTER_W}"
                 )
-                Box(
-                    Modifier.absoluteOffset(
-                        x = (triggerX - FAB_TRIGGER_X.dp),
-                        y = (triggerY - FAB_TRIGGER_Y.dp),
-                    ).onGloballyPositioned { c ->
-                        android.util.Log.i("GearFan", "cluster pos=${c.positionInWindow()} size=${c.size}")
-                    }
+                AbsoluteAt(
+                    xDp = (triggerX - FAB_TRIGGER_X.dp).value,
+                    yDp = (triggerY - FAB_TRIGGER_Y.dp).value,
                 ) {
                 RadialFab(
                     tab = tab,
