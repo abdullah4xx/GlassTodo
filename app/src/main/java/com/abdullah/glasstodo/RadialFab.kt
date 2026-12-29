@@ -42,6 +42,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -112,6 +115,13 @@ fun RadialFab(
         RadialAction(Icons.Outlined.Settings, gear, 135f) { onGear() },
         RadialAction(Icons.Outlined.Home, home, 180f) { onTab(0) },
     )
+    // اسم قصير جنب كل أيقونة، في شيب لازق فيها زي مرجع السرعة اللي اختاره.
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium)
+    val dens = LocalDensity.current
+    val chipW = actions.map { a ->
+        with(dens) { measurer.measure(a.label, labelStyle).size.width.toDp() } + 18.dp
+    }
     val progress = remember { List(actions.size) { Animatable(0f) } }
     LaunchedEffect(expanded) {
         // كل العناصر بتتحرك في نفس الوقت، وكل واحد متأخر عن اللي قبله شوية.
@@ -200,6 +210,28 @@ fun RadialFab(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(action.icon, null, Modifier.size(22.dp).opticalLift(), tint = scheme.onSurface)
+                    }
+                    // الشيب شمال الأيقونة ولازق فيها، والنص جواه في النص
+                    AbsoluteAt(
+                        xDp = FAB_TRIGGER_X + dx - item / 2f - 6f - chipW[i].value,
+                        yDp = FAB_TRIGGER_Y + dy - 13f,
+                    ) {
+                        Box(
+                            Modifier
+                                .requiredSize(chipW[i], 26.dp)
+                                .alpha(p.coerceIn(0f, 1f))
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(scheme.surfaceContainerHigh),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                action.label,
+                                style = labelStyle,
+                                color = scheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
                     }
                     if (action.badge && openCount > 0) {
                         Box(
