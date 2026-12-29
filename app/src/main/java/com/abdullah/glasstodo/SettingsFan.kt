@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -133,7 +134,7 @@ fun SettingsFan(
             .onGloballyPositioned { c ->
                 android.util.Log.i(
                     "GearFan",
-                    "container pos=${c.positionInRoot()} size=${c.size} density=${c.density}",
+                    "container pos=${c.positionInRoot()} size=${c.size}",
                 )
             },
     ) {
