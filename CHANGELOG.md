@@ -4,6 +4,18 @@ All notable changes to GlassTodo are recorded here. The format follows [Keep a C
 
 Entries are written from the actual commit history, not from plans. Versions without a tag are marked as such.
 
+## [1.10.21] - 2026-12-29
+
+The gear opens its own fan.
+
+### Fixed
+- The gear's settings opened as a vertical column. It is the anchored fan again: the same
+  slot table, springs, stagger and icon treatment as the + menu, opening up and to the left
+  out of the gear, one icon and one short label per item.
+- The fan was drawn inside a 48dp box, so every item outside that box was visible but could
+  not be tapped or read by a screen reader, and its slots pointed down off the bottom of the
+  screen. The container now holds the whole arc and the slots follow the + menu's own table.
+
 ## [1.10.20] - 2026-12-29
 
 A task checked on the widget now leaves it.

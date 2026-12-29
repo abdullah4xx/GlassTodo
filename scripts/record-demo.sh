@@ -1289,11 +1289,64 @@ adb shell dumpsys gfxinfo $PKG reset >/dev/null 2>&1 || true
 tap content-desc "افتح القائمة" || say "gear: the + menu did not open"
 sleep 2
 shot shot-fab-open.png
-tap content-desc "الإعدادات" || say "gear: the gear item was not found in the + menu"
-sleep 3
+# عناصر قائمة الزرار مش ظاهرة في شجرة الـuiautomator خالص (لا في اللقطات ولا في
+# الـdumps)، فالدوس عليها بالـcontent-desc مستحيل. بنحسب مكان الترس من هندسة
+# العنقود نفسها: الزرار في (60dp من اليمين، 60dp من تحت)، والترس في سلوت
+# (-68dp، -112dp) من مركزه (شوف RadialFab: first = 36+8+24، u = 48+8).
+# عناصر قائمة الزرار مش ظاهرة في شجرة الـuiautomator خالص، فالدوس عليها بالاسم
+# مستحيل. والأدق إننا ناخد مكانها من التطبيق نفسه: الكود بيطبع مكان الزرار وكل
+# عنصر بالبكسل الحقيقي اللي بيترسم ويتلمس فيه، فبنحسب الدوسة من الأرقام دي بدل
+# ما نحسبها من wm size (نافذة التطبيق مش دايمًا بنفس مقاس الشاشة، ولما تختلف
+# الدوسة بتيجي في المكان الغلط).
+fan_pos() { # $1 = المفتاح اللي في اللوج (trigger | item 3) => "x y w h"
+  local line
+  line=$(adb logcat -d -s GearFan:* 2>/dev/null | tr -d '\r' | grep -F "$1 pos=" | tail -1)
+  echo "$line" | sed -n 's/.*Offset(\([0-9-]*\)\..*, \([0-9-]*\)\..*) size=\([0-9]*\) x \([0-9]*\).*/\1 \2 \3 \4/p'
+}
+open_settings_fan() {
+  local try xy tx ty tw th gx gy gw gh
+  for try in 1 2 3; do
+    dump_ui ui-gear.xml >/dev/null 2>&1 || true
+    # علامة موجودة في قوس الإعدادات بس: "التنبيهات" لوحدها مش كفاية لأنها كمان
+    # اسم تاب التنبيهات في التطبيق، فكانت بتخلي الهارنس يفتكر إن القوس فتح وهو مقفول.
+    if grep -q "الودجت\|التحديث\|Appearance\|Widget" "$OUT/ui-gear.xml" 2>/dev/null; then
+      say "gear: the fan is open (try $try)"
+      return 0
+    fi
+    # القائمة لازم تكون مفتوحة قبل ما ندوس الترس
+    if xy=$(center content-desc "افتح القائمة"); then adb shell input tap $xy; sleep 2; fi
+    # لو لسه مقفولة، بندوس الزرار بمكانه اللي التطبيق بيقوله
+    read -r tx ty tw th <<<"$(fan_pos trigger)"
+    if [ -n "$tx" ]; then
+      adb shell input tap $(( tx + tw / 2 )) $(( ty + th / 2 ))
+      sleep 2
+    fi
+    read -r gx gy gw gh <<<"$(fan_pos 'item 3')"
+    if [ -z "$gx" ]; then
+      say "gear: the app did not log the gear position (try $try)"
+      continue
+    fi
+    adb shell input tap $(( gx + gw / 2 )) $(( gy + gh / 2 ))
+    sleep 2
+    dump_ui ui-gear.xml >/dev/null 2>&1 || true
+    if grep -q "الودجت\|التحديث\|Appearance\|Widget" "$OUT/ui-gear.xml" 2>/dev/null; then
+      say "gear: the fan opened from a tap at $(( gx + gw / 2 )),$(( gy + gh / 2 )) (item at ${gx},${gy}, try $try)"
+      return 0
+    fi
+    say "gear: the tap at $(( gx + gw / 2 )),$(( gy + gh / 2 )) did not open the fan (try $try)"
+  done
+  say "gear: the fan did not open"
+  return 1
+}
+open_settings_fan || say "gear: the gear item was not found in the + menu"
 shot shot-gear-column.png
+adb logcat -d 2>/dev/null | tr -d '\r' | grep -i "GearFan" | tail -8 > "$OUT/gear-transitions.txt"
+say "gear transitions: $(wc -l < "$OUT/gear-transitions.txt" 2>/dev/null || echo 0) lines"
+adb logcat -d -s GearFan:* 2>/dev/null | tr -d '\r' > "$OUT/gear-fan.txt"
+say "gear fan log: $(grep -c GearFan "$OUT/gear-fan.txt" 2>/dev/null || echo 0) lines"
+adb logcat -d 2>/dev/null | tr -d '\r' | grep -i "gearfan" | tail -6 | while read -r l; do say "  fan: $l"; done
 # صفحة إعدادات: كل عنصر في العمود بيفتح صفحته لوحده
-tap content-desc "التنبيهات" || say "settings: the reminders item was not found in the column"
+tap content-desc "التنبيهات" || { open_settings_fan; tap content-desc "التنبيهات"; } || say "settings: the reminders item was not found in the fan"
 sleep 3
 shot shot-settings-reminders.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true

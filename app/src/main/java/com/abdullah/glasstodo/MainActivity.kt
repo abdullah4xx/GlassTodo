@@ -486,7 +486,10 @@ class MainActivity : ComponentActivity() {
                             if (blurOff) Modifier.background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
                             else Modifier.hazeEffect(state = hazeState, style = menuBlurStyle)
                         )
-                        .tapScale { fanOpen = false; gearOpen = false },
+                        .tapScale {
+                            fanOpen = false
+                            gearOpen = false
+                        },
                 )
             }
 
@@ -501,22 +504,37 @@ class MainActivity : ComponentActivity() {
             }
 
             if (!wide) Box(Modifier.fillMaxSize(), contentAlignment = BottomRightFixed) {
-              // عمود الإعدادات فوق الزرار مش حواليه: الزرار بيفضل في ركنه بالظبط،
-              // والعمود بيقف فوقه بمسافة تسيبه ظاهر، فمفيش عنصر بيتغطى بالزرار.
-              Box(Modifier.absolutePadding(right = Dims.fabMargin, bottom = Dims.menuBottom)) {
-                if (gearMounted) {
-                  SettingsFan(
-                    open = gearOpen,
-                    onToggle = { gearOpen = it },
-                    onPanel = { p -> settingsPage = p; gearOpen = false },
-                    triggerVisible = false,
-                    column = true,
-                  )
-                }
+              // قوس الإعدادات بياخد الشاشة كلها ويحسب نقطته من الترس نفسه جوه قائمة
+              // الزرار، فمفيش صندوق صغير بيقص العناصر ولا محاذاة بتزحزحه.
+              if (gearMounted) {
+                SettingsFan(
+                  open = gearOpen,
+                  onToggle = { gearOpen = it },
+                  onPanel = { p -> settingsPage = p; gearOpen = false },
+                  triggerVisible = false,
+                )
               }
               // الزرار ما بيتحركش من مكانه وهو بيفتح: العناصر هي اللي بتطلع منه
               // في قوس لفوق وشمال، وده اللي بيخلي القائمة تبان خارجة من زرار مش دايرة حواليه
-              Box(Modifier.absolutePadding(right = Dims.fabMargin, bottom = Dims.fabMargin)) {
+              // العنقود كله لازم يبقى جوه الشاشة: مكان الزرار بيتحسب من مقاس الشاشة
+              // نفسه، مش من محاذاة على الحرف + بادينج. الزرار بيقعد ٦٠dp من اليمين
+              // و٦٠dp من تحت (نفس مكانه القديم)، والعنقود بيتمد لفوق وشمال من نقطته،
+              // فأقصى حرف يمين فيه = حرف الزرار نفسه، وبيفضل ليه ٢٤dp عن حرف الشاشة.
+              BoxWithConstraints(Modifier.fillMaxSize()) {
+                // بنحسب من النافذة نفسها مش من الأب: الأب ممكن يطلع أوسع من الشاشة
+                // (الصف اللي جواه عمود تاني)، وساعتها الزرار بيتحسب برّه الشاشة.
+                val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+                // العرض من النافذة: الأب ممكن يطلع أوسع من الشاشة في لحظة تغيير المقاس.
+                // الطول من الأب: screenHeightDp بيستثني شرايط النظام والتطبيق بيرسم
+                // تحتهم (edge-to-edge)، فلو حسبنا منها الزرار بيطلع فوق مكانه.
+                val winW = minOf(maxWidth.value, cfg.screenWidthDp.toFloat())
+                val winH = maxHeight.value
+                val triggerX = winW.dp - Dims.fabMargin - Dims.fab / 2f
+                val triggerY = winH.dp - Dims.fabMargin - Dims.fab / 2f
+                AbsoluteAt(
+                    xDp = (triggerX - FAB_TRIGGER_X.dp).value,
+                    yDp = (triggerY - FAB_TRIGGER_Y.dp).value,
+                ) {
                 RadialFab(
                     tab = tab,
                     openCount = items.count { !it.done && it.dueDate == today.toString() },
@@ -524,8 +542,12 @@ class MainActivity : ComponentActivity() {
                     onToggle = { fanOpen = it },
                     onTab = { t -> tab = t },
                     onAdd = { tab = 0; composer = true },
-                    onGear = { fanOpen = false; gearOpen = true },
+                    onGear = {
+                        fanOpen = false
+                        gearOpen = true
+                    },
                 )
+                }
               }
             }
 

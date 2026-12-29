@@ -158,18 +158,25 @@ fun RadialFab(
         Pair(0f, -2f * u),
     )
     val spots = remember(reach) { slots }
-    Box(modifier.size(Dims.fab), contentAlignment = Alignment.Center) {
+    // الصندوق بياخد العنقود كله، مش الزرار بس: الصف اللي برّه حدود الأب بيتشاف
+    // لكن مش بيتلمس (اللمس بيتقص عند حدود الأب)، وده اللي كان بيخلي الترس وكل
+    // عناصر القائمة مش بتستجيب للدوس.
+    Box(modifier.size(FAB_CLUSTER_W.dp, FAB_CLUSTER_H.dp)) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
                 val spot: Pair<Float, Float> = spots.getOrElse(i) { Pair(0f, 0f) }
                 val dx = spot.first * p
                 val dy = spot.second * p
+                // المكان بـplace() المطلق مش بـoffset: في العربي العنصر جوه الصندوق
+                // بيتحاذى يمين الأول وبعدها الـoffset بيضاف، فبيطلع مزحزح لعرض الصندوق.
+                AbsoluteAt(
+                    xDp = FAB_TRIGGER_X + dx - item / 2f,
+                    yDp = FAB_TRIGGER_Y + dy - item / 2f,
+                ) {
                 Box(
                     Modifier
-                        .align(Alignment.Center)
-                        .absoluteOffset(x = dx.dp, y = dy.dp)
-                        .alpha(p.coerceIn(0f, 1f)),
+                        .alpha(p.coerceIn(0f, 1f))
                 ) {
                     Box(
                         Modifier
@@ -213,14 +220,18 @@ fun RadialFab(
                         }
                     }
                 }
+                }
             }
         }
 
         // الزرار نفسه: + وهو مقفول، وعلامة قفل وهو مفتوح. مفيش لف، لأن لف علامة
         // القفل ٤٥ درجة بيرجّعها + تاني.
+        AbsoluteAt(
+            xDp = FAB_TRIGGER_X - Dims.fab.value / 2f,
+            yDp = FAB_TRIGGER_Y - Dims.fab.value / 2f,
+        ) {
         Box(
             Modifier
-                .align(Alignment.Center)
                 .size(Dims.fab)
                 .clip(CircleShape)
                 .background(scheme.secondaryContainer)
@@ -235,5 +246,16 @@ fun RadialFab(
                 tint = scheme.onSecondaryContainer,
             )
         }
+        }
     }
 }
+
+// حدود عنقود الزرار: أبعد صف شماله = first + نص عنصر، وفوقه = 2u + نص عنصر،
+// وزيادة بسيطة للبادج. الزرار نفسه عند (FAB_TRIGGER_X, FAB_TRIGGER_Y) جوه الصندوق،
+// والمسافة من حرفه اليمين/تحت هي [FAB_ANCHOR_PAD] اللي شاشة الهوم بتستخدمها
+// عشان الزرار يفضل في نفس مكانه القديم على الشاشة.
+const val FAB_CLUSTER_W = 124f
+const val FAB_CLUSTER_H = 168f
+const val FAB_TRIGGER_X = 92f
+const val FAB_TRIGGER_Y = 136f
+const val FAB_ANCHOR_PAD = 28f
