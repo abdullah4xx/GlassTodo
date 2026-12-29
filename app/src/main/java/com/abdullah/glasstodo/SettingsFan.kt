@@ -116,6 +116,15 @@ fun SettingsFan(
     // الصندوق بيسيب مكان القوس كله جوه حدوده: الصف اللي برّه حدود الأب بيتشاف بس
     // مش بيتلمس ومش بيتقرا للـaccessibility. فالترس بيقف عند نقطة ([PIVOT_X], [PIVOT_Y])
     // جوه صندوق [ARC_W]×[ARC_H]، والعناصر بتتحرك من النقطة دي.
+    // سطر تشخيصي: المكان اللي القوس بيتحسب منه فعلًا. الحساب الورقي مش كفاية،
+    // والسطر ده بيقول الأرقام اللي الشاشة شغلتها.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        android.util.Log.i(
+            "GearFan",
+            "arc=${ARC_W}x${ARC_H} pivot=($PIVOT_X,$PIVOT_Y) slots=" +
+                slots.joinToString(" ") { "(${it.first},${it.second})" },
+        )
+    }
     Box(modifier.size(ARC_W.dp, ARC_H.dp)) {
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
