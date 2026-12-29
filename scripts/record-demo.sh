@@ -1293,7 +1293,9 @@ open_settings_fan() {
   local try xy
   for try in 1 2 3 4 5; do
     dump_ui ui-gear.xml >/dev/null 2>&1 || true
-    if grep -q "التنبيهات\|Reminders" "$OUT/ui-gear.xml" 2>/dev/null; then
+    # علامة موجودة في قوس الإعدادات بس: "التنبيهات" لوحدها مش كفاية لأنها كمان
+    # اسم تاب التنبيهات في التطبيق، فكانت بتخلي الهارنس يفتكر إن القوس فتح وهو مقفول.
+    if grep -q "الودجت\|التحديث\|Appearance\|Widget" "$OUT/ui-gear.xml" 2>/dev/null; then
       say "gear: the fan is open (try $try)"
       return 0
     fi
