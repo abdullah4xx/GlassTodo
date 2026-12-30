@@ -412,6 +412,7 @@ class MainActivity : ComponentActivity() {
                                     onDelete = ::delete,
                                     onOpen = { detail = it.id },
                                     onViewAll = { tab = 1 },
+                                    onProfile = { tab = 3 },
                                     openReview = reviewAsk,
                                     onReviewOpened = { reviewAsk = false },
                                     openStartDay = startDayAsk,
