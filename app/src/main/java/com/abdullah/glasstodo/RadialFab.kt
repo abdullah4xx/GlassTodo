@@ -164,14 +164,11 @@ fun RadialFab(
     val trig = 72f
     val u = item + gap                 // 56dp بين المراكز
     val first = trig / 2f + gap + item / 2f   // 68dp من مركز الزرار لأول عنصر
-    val slots = listOf(
-        Pair(-first, 0f),
-        Pair(-first / 2f, -u),
-        Pair(-first / 2f - u, -u),
-        Pair(-first, -2f * u),
-        Pair(0f, -2f * u),
-    )
-    val spots = remember(reach) { slots }
+    // عمود واحد فوق الزرار: العناصر على محوره الرأسي، كل واحد فوق اللي تحته.
+    // العنقود المتدرّج كان بيحطّ عنصرين في نفس الصف، والشيب على شمال الأيقونة كان
+    // بيقع تحت الأيقونة اللي جنبه (الاسم كان بيختفي وراها). في العمود كل صف لعنصر
+    // واحد، والشيب بياخد مساحته على شماله من غير ما يغطي حاجة.
+    val offsets = List(actions.size) { i -> Pair(0f, -(first + i * u)) }
     // الصندوق بياخد العنقود كله، مش الزرار بس: الصف اللي برّه حدود الأب بيتشاف
     // لكن مش بيتلمس (اللمس بيتقص عند حدود الأب)، وده اللي كان بيخلي الترس وكل
     // عناصر القائمة مش بتستجيب للدوس.
@@ -179,7 +176,7 @@ fun RadialFab(
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
-                val spot: Pair<Float, Float> = spots.getOrElse(i) { Pair(0f, 0f) }
+                val spot: Pair<Float, Float> = offsets.getOrElse(i) { Pair(0f, 0f) }
                 val dx = spot.first * p
                 val dy = spot.second * p
                 // المكان بـplace() المطلق مش بـoffset: في العربي العنصر جوه الصندوق
@@ -301,7 +298,9 @@ fun RadialFab(
 // والمسافة من حرفه اليمين/تحت هي [FAB_ANCHOR_PAD] اللي شاشة الهوم بتستخدمها
 // عشان الزرار يفضل في نفس مكانه القديم على الشاشة.
 const val FAB_CLUSTER_W = 124f
-const val FAB_CLUSTER_H = 168f
+// الطول بيغطي العمود كله فوق الزرار: أول عنصر 68dp فوق مركزه، وخمس عناصر بتباعد
+// 56dp، ونص عنصر فوقهم. الزرار بيقعد 32dp فوق حرف الصندوق تحت زي ما كان.
+const val FAB_CLUSTER_H = 362f
 const val FAB_TRIGGER_X = 92f
-const val FAB_TRIGGER_Y = 136f
+const val FAB_TRIGGER_Y = 330f
 const val FAB_ANCHOR_PAD = 28f
