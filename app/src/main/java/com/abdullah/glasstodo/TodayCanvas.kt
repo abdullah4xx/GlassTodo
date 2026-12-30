@@ -1,33 +1,47 @@
 package com.abdullah.glasstodo
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * كانفاس التابلت لما مفيش مهمة مفتوحة.
+ * لوحة التابلت: البانل اليمين لما مفيش مهمة مفتوحة.
  *
- * قبل كده كان "Nothing selected" في نص شاشة فاضية، وده بيبان كأن التطبيق نصّه
- * مبني. دلوقتي بيعرض نظرة اليوم: التاريخ، ثلاث أرقام (النهاردة، متأخر، خلص)،
- * والمتأخر نفسه لو فيه — والدوس على أي واحدة بيفتحها في المحرر على نفس الشاشة.
- * مهام النهاردة مش بتتعرض هنا لأنها في عمود القايمة على الشمال، وكانت بتظهر مرتين.
+ * قبل كده كان تاريخ وثلاث أرقام وسطر "دوس على مهمة"، والباقي أسود فاضي — يعني نص
+ * الشاشة بيبان مبني ونصها لأ. دلوقتي البانل بيشتغل لوحده: النهاردة كاملة (الوقت،
+ * المتأخر، الأسبوع)، فالمستخدم يقدر يقرا يومه من غير ما يفتح حاجة، والفراغ اللي
+ * كان تحت اتملى بحاجة ليها معنى بدل ما يتكرر نفس عمود القايمة.
  */
 @Composable
 fun TodayCanvas(
@@ -39,104 +53,235 @@ fun TodayCanvas(
     val scheme = MaterialTheme.colorScheme
     val todayTasks = items.filter { !it.done && it.day(today) == today }
     val overdue = items.filter { !it.done && it.day(today) < today }.sortedBy { it.day(today) }
-    val doneToday = items.filter { it.done }
-    // أقرب مهمة بعد النهاردة: بتدي الكانفاس حاجة مفيدة بدل ما يبقى فاضي
-    val next = items.filter { !it.done && it.day(today) > today }.minByOrNull { it.day(today) }
+    val doneToday = items.filter { it.done && it.day(today) == today }
+    // المهام اللي ليها وقت بتتقري بالترتيب الزمني؛ اللي من غير وقت بتقعد تحتهم
+    val timed = todayTasks.filter { !it.allDay && !it.time.isNullOrBlank() }
+        .sortedWith(compareBy({ asciiDigits(it.time.orEmpty()) }, { it.text }))
+    val untimed = todayTasks.filter { t -> timed.none { it.id == t.id } }
+    val total = todayTasks.size + doneToday.size
+    val progress = if (total == 0) 0f else doneToday.size.toFloat() / total
 
-    // فوق مش في النص: على تابلت عالي كان المحتوى بيطفو في نص الشاشة وبيسيب فراغ كبير فوقه
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-    Column(
-        Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 40.dp, vertical = 36.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TText(
-                today.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())).uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = scheme.outline,
-            )
-            TText(
-                today.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault())),
-                style = MaterialTheme.typography.headlineSmall,
-                color = scheme.onSurface,
-            )
-        }
+        Column(
+            Modifier
+                .widthIn(max = 880.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 36.dp, vertical = 30.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+        ) {
+            // ---- اليوم نفسه، وكام منه خلص ----
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TText(
+                        today.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.outline,
+                    )
+                    TText(
+                        today.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault())),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = scheme.onSurface,
+                    )
+                }
+                Donut(progress, dia = 84.dp)
+            }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            stat(stringResource(R.string.canvas_today), todayTasks.size, scheme.onSurface, scheme)
-            stat(stringResource(R.string.canvas_overdue), overdue.size, if (overdue.isEmpty()) scheme.onSurface else scheme.error, scheme)
-            stat(stringResource(R.string.canvas_done), doneToday.size, scheme.onSurface, scheme)
-        }
+            // ---- الأرقام التلاتة ----
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                stat(
+                    stringResource(R.string.canvas_today), todayTasks.size, scheme.onSurface, scheme,
+                    Modifier.weight(1f),
+                )
+                stat(
+                    stringResource(R.string.canvas_overdue), overdue.size,
+                    if (overdue.isEmpty()) scheme.onSurface else scheme.error, scheme,
+                    Modifier.weight(1f),
+                )
+                stat(
+                    stringResource(R.string.canvas_done), doneToday.size, scheme.onSurface, scheme,
+                    Modifier.weight(1f),
+                )
+            }
 
-        // مهام النهاردة معروضة في عمود القايمة على الشمال، فمش بنكرّرها هنا.
-        // اللي بيضيفه الكانفاس هو المتأخر (مش باين في القايمة)، أو اللي جاي بعد النهاردة.
-        if (overdue.isEmpty() && todayTasks.isNotEmpty() && next != null) {
-            TText(stringResource(R.string.canvas_next), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                    .background(scheme.surfaceContainerLow)
-                    .tapScale { onOpen(next) }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    TText(next.text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
-                    val meta = buildList {
-                        add(next.day(today).pretty())
-                        prettyTime(next.time)?.let { add(it) }
-                    }.joinToString("  ·  ")
-                    TText(meta, style = MaterialTheme.typography.labelSmall, color = scheme.outline, maxLines = 1)
+            // ---- أجندة النهاردة ----
+            SectionLabel(stringResource(R.string.canvas_agenda))
+            if (todayTasks.isEmpty()) {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .background(scheme.surfaceContainerLow).padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    TText(
+                        stringResource(R.string.canvas_clear),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
+                    )
+                    TText(
+                        stringResource(R.string.canvas_clear_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.outline,
+                    )
+                }
+            } else {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    timed.forEach { t -> AgendaRow(t, today, true, scheme, { onOpen(t) }, { onToggle(t) }) }
+                    untimed.forEach { t -> AgendaRow(t, today, false, scheme, { onOpen(t) }, { onToggle(t) }) }
                 }
             }
-        } else if (overdue.isEmpty() && todayTasks.isEmpty()) {
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(scheme.surfaceContainerLow).padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                TText(stringResource(R.string.canvas_clear), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-                TText(stringResource(R.string.canvas_clear_hint), style = MaterialTheme.typography.bodySmall, color = scheme.outline)
-            }
-        } else {
-            TText(stringResource(R.string.canvas_overdue), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(overdue.take(8), key = { it.id }) { t ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                            .background(scheme.surfaceContainerLow)
-                            .tapScale { onOpen(t) }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box(
-                            Modifier.size(24.dp).clip(CircleShape).background(scheme.surfaceContainerHigh)
-                                .tapScale { onToggle(t) },
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Outlined.Check, null, Modifier.size(13.dp), tint = scheme.outline) }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            TText(t.text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
-                            val meta = buildList {
-                                add(t.day(today).pretty())
-                                prettyTime(t.time)?.let { add(it) }
-                                val label = Tags.label(t.tag)
-                                if (label.isNotBlank()) add(label)
-                            }.joinToString("  ·  ")
-                            TText(meta, style = MaterialTheme.typography.labelSmall, color = scheme.outline, maxLines = 1)
-                        }
+
+            // ---- المتأخر ----
+            if (overdue.isNotEmpty()) {
+                SectionLabel(stringResource(R.string.canvas_overdue))
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    overdue.take(6).forEach { t ->
+                        AgendaRow(t, today, false, scheme, { onOpen(t) }, { onToggle(t) }, late = true)
                     }
                 }
             }
+
+            // ---- الأسبوع: كل يوم وكام مهمة خلصت فيه ----
+            SectionLabel(stringResource(R.string.canvas_week))
+            WeekBars(items, today, scheme)
+
+            TText(
+                stringResource(R.string.canvas_pick),
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.outline,
+            )
         }
-        TText(stringResource(R.string.canvas_pick), style = MaterialTheme.typography.labelMedium, color = scheme.outline)
     }
+}
+
+/** صف في الأجندة: الوقت في عمود لوحده على الشمال، والمهمة جنبه. */
+@Composable
+private fun AgendaRow(
+    t: Todo,
+    today: LocalDate,
+    showTime: Boolean,
+    scheme: ColorScheme,
+    onOpen: () -> Unit,
+    onToggle: () -> Unit,
+    late: Boolean = false,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // عمود الوقت ثابت العرض، فالعناوين بتتصف تحت بعضها مهما اختلف طول الوقت
+        Box(Modifier.width(56.dp), contentAlignment = Alignment.CenterEnd) {
+            val stamp = prettyTime(t.time)
+            if (showTime && stamp != null) {
+                TText(
+                    stamp,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+        Row(
+            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow)
+                .tapScale(onOpen).padding(horizontal = 16.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                TText(t.text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
+                val meta = buildList {
+                    if (late) add(t.day(today).pretty())
+                    prettyTime(t.time)?.let { add(it) }
+                    t.durationMin?.takeIf { it > 0 }?.let { add("${it}m") }
+                    Tags.label(t.tag).takeIf { it.isNotBlank() }?.let { add(it) }
+                }.joinToString("  ·  ")
+                if (meta.isNotBlank()) {
+                    TText(meta, style = MaterialTheme.typography.labelSmall, color = scheme.outline, maxLines = 1)
+                }
+            }
+            Box(
+                Modifier.size(24.dp).clip(CircleShape).background(scheme.surfaceContainerHigh)
+                    .tapScale(onToggle),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Outlined.Check, null, Modifier.size(13.dp), tint = scheme.outline) }
+        }
+    }
+}
+
+/** أعمدة الأسبوع: عمود لكل يوم، وطوله على قد اللي خلص فيه. */
+@Composable
+private fun WeekBars(items: List<Todo>, today: LocalDate, scheme: ColorScheme) {
+    val days = weekOf(today)
+    val counts = remember(items, today) {
+        val map = HashMap<LocalDate, Int>()
+        items.forEach { t ->
+            if (!t.done) return@forEach
+            if (!t.repeat.isNullOrBlank()) {
+                // المتكررة بتسجّل كل يوم خلصت فيه، مش تاريخ واحد
+                Streak.dates(t).forEach { s ->
+                    runCatching { LocalDate.parse(s) }.getOrNull()?.let { d ->
+                        map[d] = (map[d] ?: 0) + 1
+                    }
+                }
+            } else {
+                val d = t.day(today)
+                map[d] = (map[d] ?: 0) + 1
+            }
+        }
+        map
+    }
+    val peak = (days.maxOfOrNull { counts[it] ?: 0 } ?: 0).coerceAtLeast(1)
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(scheme.surfaceContainerLow)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        days.forEach { d ->
+            val n = counts[d] ?: 0
+            val on = d == today
+            Column(
+                Modifier.weight(1f).height(100.dp),
+                verticalArrangement = Arrangement.Bottom,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                TText(
+                    if (n > 0) n.toString() else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (on) scheme.onSurface else scheme.outline,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    Modifier.fillMaxWidth().height((8f + 46f * (n.toFloat() / peak)).dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (on) scheme.secondary else scheme.surfaceContainerHigh),
+                )
+                Spacer(Modifier.height(8.dp))
+                TText(
+                    d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (on) scheme.onSurface else scheme.outline,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun stat(label: String, value: Int, color: androidx.compose.ui.graphics.Color, scheme: androidx.compose.material3.ColorScheme) {
+private fun SectionLabel(text: String) {
+    TText(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun stat(label: String, value: Int, color: Color, scheme: ColorScheme, modifier: Modifier = Modifier) {
     Column(
-        Modifier.clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow)
+        modifier.clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLow)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.Start,
     ) {
