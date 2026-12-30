@@ -58,6 +58,7 @@ fun TodayCanvas(
     val timed = todayTasks.filter { !it.allDay && !it.time.isNullOrBlank() }
         .sortedWith(compareBy({ asciiDigits(it.time.orEmpty()) }, { it.text }))
     val untimed = todayTasks.filter { t -> timed.none { it.id == t.id } }
+    val next = items.filter { !it.done && it.day(today) > today }.minByOrNull { it.day(today) }
     val total = todayTasks.size + doneToday.size
     val progress = if (total == 0) 0f else doneToday.size.toFloat() / total
 
@@ -135,7 +136,7 @@ fun TodayCanvas(
                 CanvasSectionLabel(stringResource(R.string.canvas_overdue))
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     overdue.take(6).forEach { t ->
-                        AgendaRow(t, today, false, scheme, { onOpen(t) }, { onToggle(t) }, late = true)
+                        AgendaRow(t, today, false, scheme, { onOpen(t) }, { onToggle(t) }, showDate = true)
                     }
                 }
             }
@@ -143,6 +144,12 @@ fun TodayCanvas(
             // ---- الأسبوع: كل يوم وكام مهمة خلصت فيه ----
             CanvasSectionLabel(stringResource(R.string.canvas_week))
             WeekBars(items, today, scheme)
+
+            // لو فيه حاجة بعد النهاردة، بتقعد هنا: البانل الطويل كان بيسيب فراغ تحت
+            next?.let { t ->
+                CanvasSectionLabel(stringResource(R.string.canvas_next))
+                AgendaRow(t, today, false, scheme, { onOpen(t) }, { onToggle(t) }, showDate = true)
+            }
 
             TText(
                 stringResource(R.string.canvas_pick),
@@ -162,7 +169,7 @@ private fun AgendaRow(
     scheme: ColorScheme,
     onOpen: () -> Unit,
     onToggle: () -> Unit,
-    late: Boolean = false,
+    showDate: Boolean = false,
 ) {
     Row(
         Modifier.fillMaxWidth(),
@@ -190,8 +197,9 @@ private fun AgendaRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 TText(t.text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
                 val meta = buildList {
-                    if (late) add(t.day(today).pretty())
-                    prettyTime(t.time)?.let { add(it) }
+                    // الوقت مش بيتكرر: هو أصلاً في العمود اللي على الشمال
+                    if (showDate) add(t.day(today).pretty())
+                    if (!showTime) prettyTime(t.time)?.let { add(it) }
                     t.durationMin?.takeIf { it > 0 }?.let { add("${it}m") }
                     Tags.label(t.tag).takeIf { it.isNotBlank() }?.let { add(it) }
                 }.joinToString("  ·  ")
@@ -253,7 +261,7 @@ private fun WeekBars(items: List<Todo>, today: LocalDate, scheme: ColorScheme) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Box(
-                    Modifier.fillMaxWidth().height((8f + 46f * (n.toFloat() / peak)).dp)
+                    Modifier.width(26.dp).height((6f + 44f * (n.toFloat() / peak)).dp)
                         .clip(RoundedCornerShape(6.dp))
                         .background(if (on) scheme.secondary else scheme.surfaceContainerHigh),
                 )
