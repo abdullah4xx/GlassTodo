@@ -583,7 +583,11 @@ shot shot-lists.png
 lists_check "All Lists"
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
-# باب البروفايل بقى صورة الحساب في الهيدر (قائمة الزرار مفيهاش بروفايل بعد الترس)
+# باب البروفايل بقى صورة الحساب في الهيدر (قائمة الزرار مفيهاش بروفايل بعد الترس).
+# الرجوع من شاشة القوايم بيقفل التطبيق (مفيش ستاك تنقل)، فبنرجّعه الأول، وإلا
+# الدوسة بتروح على اللانشر واللقطة بتطلع للاuncher.
+launch >/dev/null 2>&1 || true
+sleep 4
 tap content-desc "Profile" || tap text "Profile" || true
 sleep 3
 shot shot-profile.png
