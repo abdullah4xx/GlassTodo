@@ -18,6 +18,8 @@ PORT = int(os.environ.get("STUB_PORT", "8765"))
 TASKS = {}
 # الباسورد اللي الستب بيقبله في /auth/login؛ التطبيق بيحوله لتوكن ويحفظه
 DEMO_PASSWORD = "demo-password"
+# مفاتيح تعطيل عشان اللقطات اللي بتورّي رسالة خطأ: بيتفعّلوا من السكربت بس
+FAIL = {"avatar": False, "todos": False}
 LOCK = threading.Lock()
 
 
@@ -111,6 +113,17 @@ class H(BaseHTTPRequestHandler):
             return self._json(201, {"invites": [
                 {"id": "inv_demo_3", "code": "TD-HPC3-0N4E", "note": "", "expiresAt": now + 30 * 86400000}
             ]})
+        if p == "/admin/fail":
+            try:
+                b = json.loads(raw.decode("utf-8")) if raw else {}
+            except Exception:
+                b = {}
+            for k in ("avatar", "todos"):
+                if k in b:
+                    FAIL[k] = bool(b[k])
+            sys.stderr.write("[stub] fail switches: %s\n" % FAIL)
+            sys.stderr.flush()
+            return self._json(200, FAIL)
         if p == "/auth/login":
             try:
                 b = json.loads(raw.decode("utf-8")) if raw else {}
@@ -127,7 +140,10 @@ class H(BaseHTTPRequestHandler):
         return self._json(200, {})
 
     def do_PUT(self):
+        p = self.path.split("?")[0].rstrip("/") or "/"
         self._body()
+        if p == "/profile/avatar" and FAIL["avatar"]:
+            return self._json(500, {"error": "avatar_rejected"})
         return self._json(200, {"ok": True})
 
     def do_DELETE(self):
