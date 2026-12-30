@@ -28,7 +28,9 @@ private fun tagColor(c: Context, tag: String): Int? {
  * الدالة دي، فالصورة اللي بتطلع من غير لانشر هي نفس الصف بالظبط.
  */
 internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean, compact: Boolean = false): RemoteViews {
-        val rv = RemoteViews(c.packageName, R.layout.widget_item)
+        // ٢×٢: نفس الصف بس بتخطيط العنوان فيه سطرين، عشان العنوان الطويل بيتقص
+        // على عرض ضيّق. باقي العناصر بنفس الـ id فكل النداءات تحت شغالة زي ما هي.
+        val rv = RemoteViews(c.packageName, if (compact) R.layout.widget_item_compact else R.layout.widget_item)
         val done = t.done
         // دايرة رفيعة، والعلامة بتدخل بأنيميشن (ViewFlipper)
         rv.setInt(R.id.flip, "setDisplayedChild", if (done) 1 else 0)
