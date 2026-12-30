@@ -43,6 +43,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -189,6 +191,9 @@ fun RadialFab(
                 Box(
                     Modifier
                         .alpha(p.coerceIn(0f, 1f))
+                        .onGloballyPositioned { c ->
+                            android.util.Log.i("GearFan", "item $i pos=${c.positionInWindow()} size=${c.size} p=$p")
+                        },
                 ) {
                     Box(
                         Modifier
@@ -213,28 +218,6 @@ fun RadialFab(
                     ) {
                         Icon(action.icon, null, Modifier.size(22.dp).opticalLift(), tint = scheme.onSurface)
                     }
-                    // الشيب شمال الأيقونة ولازق فيها، والنص جواه في النص
-                    AbsoluteAt(
-                        xDp = FAB_TRIGGER_X + dx - item / 2f - 6f - chipW[i].value,
-                        yDp = FAB_TRIGGER_Y + dy - 13f,
-                    ) {
-                        Box(
-                            Modifier
-                                .requiredSize(chipW[i], 26.dp)
-                                .alpha(p.coerceIn(0f, 1f))
-                                .clip(RoundedCornerShape(13.dp))
-                                .background(scheme.surfaceContainerHigh),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                action.label,
-                                style = labelStyle,
-                                color = scheme.onSurface,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
-                    }
                     if (action.badge && openCount > 0) {
                         Box(
                             Modifier
@@ -255,6 +238,32 @@ fun RadialFab(
                     }
                 }
                 }
+
+                // الشيب شمال الأيقونة ولازق فيها، والنص جواه في النص.
+                // جوه العنصر نفسه لأ: AbsoluteAt جوه AbsoluteAt بياخد مقاس الأب غير
+                // المحدود (Infinity)، والـalpha بيعمل طبقة بالمقاس ده → كراش أول ما
+                // القائمة تفتح. فالشيب أخ تاني في العنقود، والأتنين بيتحسبوا من نفس المركز.
+                AbsoluteAt(
+                    xDp = FAB_TRIGGER_X + dx - item / 2f - 6f - chipW[i].value,
+                    yDp = FAB_TRIGGER_Y + dy - 13f,
+                ) {
+                    Box(
+                        Modifier
+                            .requiredSize(chipW[i], 26.dp)
+                            .alpha(p.coerceIn(0f, 1f))
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(scheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            action.label,
+                            style = labelStyle,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
             }
         }
 
@@ -269,6 +278,9 @@ fun RadialFab(
                 .size(Dims.fab)
                 .clip(CircleShape)
                 .background(scheme.secondaryContainer)
+                .onGloballyPositioned { c ->
+                    android.util.Log.i("GearFan", "trigger pos=${c.positionInWindow()} size=${c.size}")
+                }
                 .tapScale { onToggle(!expanded) },
             contentAlignment = Alignment.Center,
         ) {
