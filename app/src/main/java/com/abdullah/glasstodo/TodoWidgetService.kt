@@ -47,7 +47,7 @@ internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean, co
             R.id.t,
             TypedValue.COMPLEX_UNIT_SP,
             when {
-                compact -> 12.5f
+                compact -> 12f
                 first -> 15.5f
                 else -> 13.5f
             },
@@ -55,7 +55,8 @@ internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean, co
 
         // نقطة لون التصنيف: بتختفي لو المهمة من غير تصنيف
         val dot = tagColor(c, t.tag)
-        if (dot == null) {
+        // ٢×٢: النقطة الزينة بتاخد ١٢dp من عرض العنوان، والعنوان هناك أولى بيها
+        if (dot == null || compact) {
             rv.setViewVisibility(R.id.dot, View.GONE)
         } else {
             rv.setViewVisibility(R.id.dot, View.VISIBLE)
