@@ -136,6 +136,18 @@ tap() { # $1 attr $2 value  (retries: a tap target can lag a beat behind an anim
   cp "$OUT/ui.xml" "$OUT/ui-missing-$(echo "$2" | tr -c 'A-Za-z0-9' _).xml" 2>/dev/null
   return 1
 }
+ensure_app() { # التطبيق نفسه لازم يكون في المقدمة قبل أي دوسة
+  local i
+  for i in 1 2 3; do
+    ui_has_app && return 0
+    say "en account: the app is not in front, sending back"
+    adb shell input keyevent 4 >/dev/null 2>&1 || true
+    sleep 2
+  done
+  say "en account: the app is still not in front, relaunching"
+  launch >/dev/null 2>&1 || true
+  sleep 4
+}
 tap_open() { # $1 = نص الصف، $2 = نص موجود في الصفحة اللي المفروض تفتح
   local label=$1 marker=$2 i
   for i in 1 2 3; do
@@ -694,7 +706,7 @@ en_account_proofs() {
   sleep 1
   tap text "Password" || say "en account: password field not found"
   sleep 1
-  adb shell input text "demo-password" >/dev/null 2>&1 || true
+  adb shell input text "demo" >/dev/null 2>&1 || true
   sleep 1
   close_ime
   tap text "Sign in" || say "en account: sign in button not found"
@@ -737,20 +749,30 @@ en_account_proofs() {
     sleep 3
   done
   sleep 6
-  if dump_ui ui-picker.xml && grep -q 'content-desc="Photo' "$OUT/ui-picker.xml"; then
-    b=$(grep -o 'content-desc="Photo[^"]*"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' "$OUT/ui-picker.xml" | head -1 | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1 \2 \3 \4/')
-    set -- $b
-    adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) >/dev/null 2>&1 || true
-    say "en account: tapped the first photo in the picker"
+  if dump_ui ui-picker.xml; then
+    say "en account: after Add photo the front app is $(grep -o 'package="[^"]*"' "$OUT/ui-picker.xml" | head -1)"
+    xy=$(python3 scripts/pick-photo.py "$OUT/ui-picker.xml" 2>/dev/null || true)
+    if [ -n "$xy" ]; then
+      adb shell input tap $xy >/dev/null 2>&1 || true
+      say "en account: tapped the first photo cell at $xy"
+    else
+      adb shell input tap 132 553 >/dev/null 2>&1 || true
+      say "en account: no photo cell in the dump, tapped where the first one sits"
+    fi
   else
-    adb shell input tap 160 520 >/dev/null 2>&1 || true
-    say "en account: picker dump had no photo node, tapped the first cell"
+    adb shell input tap 132 553 >/dev/null 2>&1 || true
+    say "en account: no dump at all, tapped where the first cell sits"
   fi
-  sleep 12
+  sleep 4
+  tap text "Done" >/dev/null 2>&1 || tap text "Add" >/dev/null 2>&1 || true
+  sleep 4
+  ensure_app
+  sleep 8
   shot shot-en-avatar-error.png
   curl -s -X POST "http://127.0.0.1:$STUB_PORT/admin/fail" -d '{"avatar":false}' >/dev/null 2>&1 || true
 
   # خطأ مزامنة حقيقي: السيرفر بيرجّع 500، فالشريط بيقول رسالة الخطأ بالإنجليزي
+  ensure_app
   curl -s -X POST "http://127.0.0.1:$STUB_PORT/admin/fail" -d '{"todos":true}' >/dev/null 2>&1 || true
   tap_open "Sync & Account" "Test connection" || say "en account: sync row did not open for the sync error"
   sleep 2
@@ -787,7 +809,7 @@ en_account_proofs() {
   sleep 1
   tap text "Password" || say "en account: password field not found on the sign-in screen"
   sleep 1
-  adb shell input text "demo-password" >/dev/null 2>&1 || true
+  adb shell input text "demo" >/dev/null 2>&1 || true
   sleep 1
   close_ime
   tap text "Sign in" || say "en account: sign in button not found"

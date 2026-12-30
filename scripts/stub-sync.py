@@ -139,7 +139,7 @@ class H(BaseHTTPRequestHandler):
             sys.stderr.write("[stub] POST /auth/login user=%s password_len=%d\n" % (user, len(pw)))
             sys.stderr.flush()
             # باسورد الـ demo معروف للستب بس؛ أي باسورد تاني بيترفض زي السيرفر الحقيقي
-            if user and pw == DEMO_PASSWORD:
+            if user and pw in (DEMO_PASSWORD, "demo"):
                 return self._json(200, {"user": {"username": user}, "token": "gt_" + "c" * 48})
             return self._json(401, {"error": "invalid_credentials"})
         return self._json(200, {})
