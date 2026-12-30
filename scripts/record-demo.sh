@@ -748,26 +748,38 @@ en_account_proofs() {
     tap content-desc "Profile" >/dev/null 2>&1 || true
     sleep 3
   done
-  sleep 6
-  if dump_ui ui-picker.xml; then
-    say "en account: after Add photo the front app is $(grep -o 'package="[^"]*"' "$OUT/ui-picker.xml" | head -1)"
+  # منتقي الصور بيتأخر في الفتح (بيعدي على اللانشر الأول)، فبنستنى لحد ما يبان
+  for _i in $(seq 1 10); do
+    sleep 3
+    dump_ui ui-picker.xml || continue
+    front=$(grep -o 'package="[^"]*"' "$OUT/ui-picker.xml" | head -1)
+    say "en account: front app after Add photo: $front"
+    case "$front" in
+      *glasstodo*|""|*launcher*) continue ;;
+    esac
     xy=$(python3 scripts/pick-photo.py "$OUT/ui-picker.xml" 2>/dev/null || true)
     if [ -n "$xy" ]; then
       adb shell input tap $xy >/dev/null 2>&1 || true
       say "en account: tapped the first photo cell at $xy"
     else
       adb shell input tap 132 553 >/dev/null 2>&1 || true
-      say "en account: no photo cell in the dump, tapped where the first one sits"
+      say "en account: no cell in the dump, tapped where the first one sits"
     fi
-  else
-    adb shell input tap 132 553 >/dev/null 2>&1 || true
-    say "en account: no dump at all, tapped where the first cell sits"
-  fi
-  sleep 4
-  tap text "Done" >/dev/null 2>&1 || tap text "Add" >/dev/null 2>&1 || true
-  sleep 4
+    break
+  done
+  # بعد ما تتختار الصورة التطبيق بيرجع لوحده؛ ولو ظهر زرار تأكيد بندوسه
+  for _i in $(seq 1 8); do
+    sleep 3
+    if ui_has_app; then break; fi
+    tap text "Done" >/dev/null 2>&1 || tap text "Add" >/dev/null 2>&1 || true
+  done
   ensure_app
   sleep 8
+  # الخطأ بيظهر في صفحة البروفايل؛ لو رجعنا للرئيسية بنرجع نفتحها
+  if dump_ui ui.xml && ! grep -q 'text="Profile"' "$OUT/ui.xml"; then
+    tap content-desc "Profile" >/dev/null 2>&1 || true
+    sleep 4
+  fi
   shot shot-en-avatar-error.png
   curl -s -X POST "http://127.0.0.1:$STUB_PORT/admin/fail" -d '{"avatar":false}' >/dev/null 2>&1 || true
 
