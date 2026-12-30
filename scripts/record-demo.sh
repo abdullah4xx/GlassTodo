@@ -761,8 +761,8 @@ en_account_proofs() {
       adb shell input tap $xy >/dev/null 2>&1 || true
       say "en account: tapped the first photo cell at $xy"
     else
-      adb shell input tap 132 553 >/dev/null 2>&1 || true
-      say "en account: no cell in the dump, tapped where the first one sits"
+      adb shell input tap 177 1586 >/dev/null 2>&1 || true
+      say "en account: no cell in the dump, tapped the middle of the first grid cell"
     fi
     break
   done
