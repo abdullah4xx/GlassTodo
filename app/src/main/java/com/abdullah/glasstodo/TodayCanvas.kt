@@ -105,7 +105,7 @@ fun TodayCanvas(
             }
 
             // ---- أجندة النهاردة ----
-            SectionLabel(stringResource(R.string.canvas_agenda))
+            CanvasSectionLabel(stringResource(R.string.canvas_agenda))
             if (todayTasks.isEmpty()) {
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
@@ -132,7 +132,7 @@ fun TodayCanvas(
 
             // ---- المتأخر ----
             if (overdue.isNotEmpty()) {
-                SectionLabel(stringResource(R.string.canvas_overdue))
+                CanvasSectionLabel(stringResource(R.string.canvas_overdue))
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     overdue.take(6).forEach { t ->
                         AgendaRow(t, today, false, scheme, { onOpen(t) }, { onToggle(t) }, late = true)
@@ -141,7 +141,7 @@ fun TodayCanvas(
             }
 
             // ---- الأسبوع: كل يوم وكام مهمة خلصت فيه ----
-            SectionLabel(stringResource(R.string.canvas_week))
+            CanvasSectionLabel(stringResource(R.string.canvas_week))
             WeekBars(items, today, scheme)
 
             TText(
@@ -270,7 +270,7 @@ private fun WeekBars(items: List<Todo>, today: LocalDate, scheme: ColorScheme) {
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+private fun CanvasSectionLabel(text: String) {
     TText(
         text,
         style = MaterialTheme.typography.labelMedium,
