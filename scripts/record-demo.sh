@@ -136,6 +136,24 @@ tap() { # $1 attr $2 value  (retries: a tap target can lag a beat behind an anim
   cp "$OUT/ui.xml" "$OUT/ui-missing-$(echo "$2" | tr -c 'A-Za-z0-9' _).xml" 2>/dev/null
   return 1
 }
+tap_open() { # $1 = نص الصف، $2 = نص موجود في الصفحة اللي المفروض تفتح
+  local label=$1 marker=$2 i
+  for i in 1 2 3; do
+    tap text "$label" >/dev/null 2>&1 && {
+      sleep 4
+      if dump_ui ui.xml && grep -q "text=\"$marker\"" "$OUT/ui.xml"; then return 0; fi
+    }
+    sleep 2
+  done
+  say "OPEN FAILED: $label (wanted $marker)"
+  return 1
+}
+clear_field() { # الخانة اللي عليها التركيز: بنروح لآخرها وبنجرح 45 مرة
+  adb shell input keyevent KEYCODE_MOVE_END >/dev/null 2>&1 || true
+  local _i
+  for _i in $(seq 1 45); do adb shell input keyevent 67 >/dev/null 2>&1; done
+  sleep 1
+}
 close_ime() { # the inline field's Add button sits above the keyboard, but Save hides under it
   local shown
   shown=$(adb shell dumpsys input_method 2>/dev/null | grep -c 'mInputShown=true' || true)
@@ -663,6 +681,11 @@ en_account_proofs() {
   launch >/dev/null 2>&1 || say "en account: app did not start"
   sleep 6
   shot shot-en-signin.png
+  if dump_ui ui-en-first.xml && grep -q 'text="Open the web version"' "$OUT/ui-en-first.xml"; then
+    tap text "Sign in" || say "en account: the welcome screen's sign-in link was not found"
+    sleep 4
+    shot shot-en-signin.png
+  fi
 
   # الحساب: اسم مستخدم وكلمة السر اللي السيرفر الوهمي بيقبلها
   tap text "Username" || say "en account: username field not found"
@@ -681,13 +704,17 @@ en_account_proofs() {
     grep -o 'text="[^"]*"' "$OUT/ui-en-home.xml" | sort -u | head -25 | while read -r l; do say "en account: $l"; done
   fi
 
+  # باب البروفايل: الأفاتار في هيدر الرئيسية هو اللي بيفتح البروفايل (الإصلاح نفسه)
+  tap content-desc "Profile" || say "en account: the avatar door did not open the profile"
+  sleep 4
+  shot shot-en-profile.png
+
   # خطأ عنوان السيرفر: نفس الخانة، عنوان http بدل https
-  menu_tap "Profile" "Open menu" "Close menu"
-  sleep 4
-  tap text "Sync & Account" || say "en account: sync row not found"
-  sleep 4
+  tap_open "Sync & Account" "Test connection" || say "en account: sync row did not open"
+  sleep 2
   tap text "Worker URL" || say "en account: worker url field not found"
   sleep 1
+  clear_field
   adb shell input text "http://example.com" >/dev/null 2>&1 || true
   sleep 1
   close_ime
@@ -702,27 +729,43 @@ en_account_proofs() {
   adb push scripts/test-avatar.jpg /data/local/tmp/gt-avatar.jpg >/dev/null 2>&1 || say "en account: photo push failed"
   adb shell "mkdir -p /sdcard/Pictures && cp /data/local/tmp/gt-avatar.jpg /sdcard/Pictures/gt-avatar.jpg" >/dev/null 2>&1 || true
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/gt-avatar.jpg >/dev/null 2>&1 || true
-  menu_tap "Profile" "Open menu" "Close menu"
-  sleep 4
-  tap text "Add photo" || tap text "Change photo" || say "en account: no photo button"
+  tap content-desc "Back" >/dev/null 2>&1 || adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 3
+  for _i in 1 2 3; do
+    if tap text "Add photo" || tap text "Change photo"; then break; fi
+    tap content-desc "Profile" >/dev/null 2>&1 || true
+    sleep 3
+  done
   sleep 6
-  if dump_ui ui-picker.xml; then
-    local xy
-    xy=$(center content-desc ".jpg" 2>/dev/null || true)
-    if [ -n "$xy" ]; then adb shell input tap $xy; else adb shell input tap 200 700; fi
+  if dump_ui ui-picker.xml && grep -q 'content-desc="Photo' "$OUT/ui-picker.xml"; then
+    b=$(grep -o 'content-desc="Photo[^"]*"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' "$OUT/ui-picker.xml" | head -1 | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1 \2 \3 \4/')
+    set -- $b
+    adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) >/dev/null 2>&1 || true
+    say "en account: tapped the first photo in the picker"
   else
-    adb shell input tap 200 700
+    adb shell input tap 160 520 >/dev/null 2>&1 || true
+    say "en account: picker dump had no photo node, tapped the first cell"
   fi
-  sleep 10
+  sleep 12
   shot shot-en-avatar-error.png
   curl -s -X POST "http://127.0.0.1:$STUB_PORT/admin/fail" -d '{"avatar":false}' >/dev/null 2>&1 || true
 
   # خطأ مزامنة حقيقي: السيرفر بيرجّع 500، فالشريط بيقول رسالة الخطأ بالإنجليزي
   curl -s -X POST "http://127.0.0.1:$STUB_PORT/admin/fail" -d '{"todos":true}' >/dev/null 2>&1 || true
-  adb shell am force-stop $PKG >/dev/null 2>&1
-  launch >/dev/null 2>&1 || true
+  tap_open "Sync & Account" "Test connection" || say "en account: sync row did not open for the sync error"
+  sleep 2
+  tap text "Worker URL" || true
+  sleep 1
+  clear_field
+  adb shell input text "http://10.0.2.2:$STUB_PORT" >/dev/null 2>&1 || true
+  sleep 1
+  close_ime
+  tap text "Save & sync now" || { adb shell input swipe 540 1600 540 900 300; sleep 2; tap text "Save & sync now" || say "en account: save and sync button not found"; }
   sleep 14
   shot shot-en-sync-error.png
+  tap content-desc "Back" >/dev/null 2>&1 || true
+  sleep 4
+  shot shot-en-sync-error-home.png
   curl -s -X POST "http://127.0.0.1:$STUB_PORT/admin/fail" -d '{"todos":false}' >/dev/null 2>&1 || true
 
   # الدخول من الشاشة نفسها: بنمسح بيانات التطبيق، فالشاشة بتظهر، وبنكتب الحساب بإيدينا
@@ -734,6 +777,10 @@ en_account_proofs() {
   launch >/dev/null 2>&1 || true
   sleep 7
   shot shot-en-signin.png
+  if dump_ui ui-en-welcome.xml && grep -q 'text="Open the web version"' "$OUT/ui-en-welcome.xml"; then
+    tap text "Sign in" || say "en account: the welcome screen's sign-in link was not found"
+    sleep 4
+  fi
   tap text "Username" || say "en account: username field not found on the sign-in screen"
   sleep 1
   adb shell input text "tend-demo" >/dev/null 2>&1 || true

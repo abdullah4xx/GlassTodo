@@ -64,6 +64,11 @@ class H(BaseHTTPRequestHandler):
             ], "count": 2})
         if p == "/health":
             return self._json(200, {"ok": True})
+        if p == "/todos" and FAIL["todos"]:
+            # المفتاح ده بيخلّي المزامنة تفشل بجد، عشان رسالة الخطأ تبان في التطبيق
+            sys.stderr.write("[stub] GET /todos -> 500 (fail switch)\n")
+            sys.stderr.flush()
+            return self._json(500, {"error": "server_down"})
         if p == "/todos":
             # بنسجّل شكل الهيدر بس (أول 3 حروف وطوله)، عشان اللوج يثبت إن اللي راح
             # للسيرفر توكن حقيقي مش باسورد، من غير ما يتكتب التوكن نفسه
