@@ -741,15 +741,14 @@ en_account_proofs() {
   adb push scripts/test-avatar.jpg /data/local/tmp/gt-avatar.jpg >/dev/null 2>&1 || say "en account: photo push failed"
   adb shell "mkdir -p /sdcard/Pictures && cp /data/local/tmp/gt-avatar.jpg /sdcard/Pictures/gt-avatar.jpg" >/dev/null 2>&1 || true
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/gt-avatar.jpg >/dev/null 2>&1 || true
-  tap content-desc "Back" >/dev/null 2>&1 || adb shell input keyevent 4 >/dev/null 2>&1 || true
-  sleep 3
-  for _i in 1 2 3; do
-    if tap text "Add photo" || tap text "Change photo"; then break; fi
-    tap content-desc "Profile" >/dev/null 2>&1 || true
-    sleep 3
-  done
+  # من غير افتراضات عن زرار الرجوع: بنرجع للرئيسية بالكامل وبعدين ندخل البروفايل من الأفاتار
+  launch >/dev/null 2>&1 || true
+  sleep 4
+  tap content-desc "Profile" || say "en account: the avatar door did not open the profile for the photo step"
+  sleep 4
+  tap text "Add photo" || tap text "Change photo" || say "en account: no photo button on the profile"
   # منتقي الصور بيتأخر في الفتح (بيعدي على اللانشر الأول)، فبنستنى لحد ما يبان
-  for _i in $(seq 1 10); do
+  for _i in $(seq 1 12); do
     sleep 3
     dump_ui ui-picker.xml || continue
     front=$(grep -o 'package="[^"]*"' "$OUT/ui-picker.xml" | head -1)
