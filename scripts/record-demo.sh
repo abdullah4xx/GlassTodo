@@ -634,6 +634,88 @@ en_proof_shots() {
   sleep 1
 }
 
+en_account_proofs() {
+  # لقطات إنجليزي بحساب حقيقي جوه التطبيق: شاشة الدخول، الشاشة الرئيسية،
+  # خطأ عنوان السيرفر، خطأ رفع الصورة، وخطأ مزامنة حقيقي من السيرفر الوهمي.
+  # الحساب بيتعمل من شاشة الدخول نفسها، مش من توكن برّه.
+  say "en account: ==== start ===="
+  set_lang en "Noor"
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  # عنوان السيرفر الوهمي بس، من غير توكن: التطبيق بيفتح على شاشة الدخول
+  printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" \
+    '<map>' \
+    "    <string name=\"url\">http://10.0.2.2:$STUB_PORT</string>" \
+    '</map>' > /tmp/sync_login.xml
+  adb push /tmp/sync_login.xml /data/local/tmp/sync_login.xml >/dev/null 2>&1 || say "en account: push failed"
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/sync_login.xml shared_prefs/sync_prefs.xml'" >/dev/null 2>&1 \
+    || say "en account: seeding the stub url failed"
+  launch >/dev/null 2>&1 || say "en account: app did not start"
+  sleep 6
+  shot shot-en-signin.png
+
+  # الحساب: اسم مستخدم وكلمة السر اللي السيرفر الوهمي بيقبلها
+  tap text "Username" || say "en account: username field not found"
+  sleep 1
+  adb shell input text "tend-demo" >/dev/null 2>&1 || true
+  sleep 1
+  tap text "Password" || say "en account: password field not found"
+  sleep 1
+  adb shell input text "demo-password" >/dev/null 2>&1 || true
+  sleep 1
+  close_ime
+  tap text "Sign in" || say "en account: sign in button not found"
+  sleep 10
+  shot shot-en-home.png
+  if dump_ui ui-en-home.xml; then
+    grep -o 'text="[^"]*"' "$OUT/ui-en-home.xml" | sort -u | head -25 | while read -r l; do say "en account: $l"; done
+  fi
+
+  # خطأ عنوان السيرفر: نفس الخانة، عنوان http بدل https
+  menu_tap "Profile" "Open menu" "Close menu"
+  sleep 4
+  tap text "Sync & Account" || say "en account: sync row not found"
+  sleep 4
+  tap text "Worker URL" || say "en account: worker url field not found"
+  sleep 1
+  adb shell input text "http://example.com" >/dev/null 2>&1 || true
+  sleep 1
+  close_ime
+  tap text "Test connection" || say "en account: test button not found"
+  sleep 4
+  shot shot-en-url-error.png
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 2
+
+  # خطأ رفع الصورة: صورة في المعرض، والسيرفر الوهمي بيرفض الرفع عمدًا
+  curl -s -X POST "http://127.0.0.1:$STUB_PORT/admin/fail" -d '{"avatar":true}' >/dev/null 2>&1 || say "en account: fail switch did not set"
+  adb push scripts/test-avatar.jpg /data/local/tmp/gt-avatar.jpg >/dev/null 2>&1 || say "en account: photo push failed"
+  adb shell "mkdir -p /sdcard/Pictures && cp /data/local/tmp/gt-avatar.jpg /sdcard/Pictures/gt-avatar.jpg" >/dev/null 2>&1 || true
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/gt-avatar.jpg >/dev/null 2>&1 || true
+  menu_tap "Profile" "Open menu" "Close menu"
+  sleep 4
+  tap text "Add photo" || tap text "Change photo" || say "en account: no photo button"
+  sleep 6
+  if dump_ui ui-picker.xml; then
+    local xy
+    xy=$(center content-desc ".jpg" 2>/dev/null || true)
+    if [ -n "$xy" ]; then adb shell input tap $xy; else adb shell input tap 200 700; fi
+  else
+    adb shell input tap 200 700
+  fi
+  sleep 10
+  shot shot-en-avatar-error.png
+  curl -s -X POST "http://127.0.0.1:$STUB_PORT/admin/fail" -d '{"avatar":false}' >/dev/null 2>&1 || true
+
+  # خطأ مزامنة حقيقي: السيرفر بيرجّع 500، فالشريط بيقول رسالة الخطأ بالإنجليزي
+  curl -s -X POST "http://127.0.0.1:$STUB_PORT/admin/fail" -d '{"todos":true}' >/dev/null 2>&1 || true
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  launch >/dev/null 2>&1 || true
+  sleep 14
+  shot shot-en-sync-error.png
+  curl -s -X POST "http://127.0.0.1:$STUB_PORT/admin/fail" -d '{"todos":false}' >/dev/null 2>&1 || true
+  say "en account: ==== done ===="
+}
+
 share_proof() {
   # مشاركة نص من تطبيق تاني: نفس الـ intent اللي أندرويد بيبعته.
   # النص لازم يتحاط بين علامتين تانية جوه أمر adb، وإلا شل الجهاز بيقسّمه على المسافات.
@@ -1273,6 +1355,7 @@ bash scripts/verify-bugs.sh || echo "[verify] script exited $?"
 
 # الدالة معرّفة فوق، فالنداء هنا بعدها
 en_proof_shots || say "en proof: returned $?"
+en_account_proofs || say "en account: returned $?"
 
 share_proof || say "share: proof returned $?"
 
