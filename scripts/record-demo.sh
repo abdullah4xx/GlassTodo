@@ -724,6 +724,31 @@ en_account_proofs() {
   sleep 14
   shot shot-en-sync-error.png
   curl -s -X POST "http://127.0.0.1:$STUB_PORT/admin/fail" -d '{"todos":false}' >/dev/null 2>&1 || true
+
+  # الدخول من الشاشة نفسها: بنمسح بيانات التطبيق، فالشاشة بتظهر، وبنكتب الحساب بإيدينا
+  adb shell pm clear $PKG >/dev/null 2>&1 || true
+  grant_perms
+  adb push /tmp/sync_login.xml /data/local/tmp/sync_login.xml >/dev/null 2>&1 || true
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/sync_login.xml shared_prefs/sync_prefs.xml'" >/dev/null 2>&1 || true
+  set_lang en "Noor"
+  launch >/dev/null 2>&1 || true
+  sleep 7
+  shot shot-en-signin.png
+  tap text "Username" || say "en account: username field not found on the sign-in screen"
+  sleep 1
+  adb shell input text "tend-demo" >/dev/null 2>&1 || true
+  sleep 1
+  tap text "Password" || say "en account: password field not found on the sign-in screen"
+  sleep 1
+  adb shell input text "demo-password" >/dev/null 2>&1 || true
+  sleep 1
+  close_ime
+  tap text "Sign in" || say "en account: sign in button not found"
+  sleep 10
+  shot shot-en-signedin.png
+  if dump_ui ui-en-signedin.xml; then
+    grep -o 'text="[^"]*"' "$OUT/ui-en-signedin.xml" | sort -u | head -12 | while read -r l; do say "en account: after sign in $l"; done
+  fi
   say "en account: ==== done ===="
 }
 
