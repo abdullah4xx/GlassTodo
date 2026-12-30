@@ -1202,6 +1202,16 @@ swipe_card "Fix widget refresh bug" right || true; sleep 3
 wait $REC
 adb pull /sdcard/demo.mp4 "$OUT/demo.mp4" >/dev/null 2>&1 || true
 
+# لو التطبيق وقع في أي خطوة، لازم السبب يفضل في الـartifact بدل ما نعيد التجربة
+# عشان نخمّن. الكراش بافر + ملف الكراش اللي التطبيق نفسه بيكتبه.
+adb logcat -d -b crash > "$OUT/crash-buffer.txt" 2>/dev/null || true
+adb shell run-as $PKG ls files/crashes > "$OUT/crash-files.txt" 2>/dev/null || true
+latest_crash=$(adb shell run-as $PKG ls -t files/crashes 2>/dev/null | tr -d '\r' | head -1)
+if [ -n "${latest_crash:-}" ]; then
+  adb shell run-as $PKG cat "files/crashes/$latest_crash" > "$OUT/app-crash.txt" 2>/dev/null || true
+fi
+grep -c "FATAL EXCEPTION" "$OUT/crash-buffer.txt" 2>/dev/null | sed "s/^/[shots] fatal exceptions: /"
+
 ls -la "$OUT"
 {
   echo "stills=$(ls "$OUT"/shot-*.png 2>/dev/null | wc -l)"
