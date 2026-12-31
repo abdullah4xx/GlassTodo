@@ -68,7 +68,7 @@ class TodoWidgetProvider : AppWidgetProvider() {
             // ٢×٢: نفس الودجت بس بهوامش أضيق وحشوة أقل، من غير ما يتغير أي حاجة في المحتوى
             if (widthDp < 200) {
                 rv.setViewPadding(R.id.root, 0, 0, 0, 0)
-                rv.setViewPadding(R.id.list, 10, 4, 8, 2)
+                rv.setViewPadding(R.id.list, 8, 4, 4, 2)
             }
             rv.setTextColor(R.id.plus, p.text.toArgb())
             val empty = items.isEmpty()

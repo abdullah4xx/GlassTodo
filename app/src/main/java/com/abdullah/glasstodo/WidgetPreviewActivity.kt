@@ -51,7 +51,9 @@ class WidgetPreviewActivity : ComponentActivity() {
             var rows = 0
             if (list != null && parent != null) {
                 val avail = if (list.height > 0) list.height else hPx - dp(HEADER_DP)
-                val fit = (avail / dp(ROW_DP)).coerceAtLeast(1)
+                // ٢×٢ بيقعد سطرين للعنوان، فالصف أطول وبيدخل منه أقل
+                val rowDp = if (small) 34 else ROW_DP
+                val fit = (avail / dp(rowDp)).coerceAtLeast(1)
                 val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                 items.take(fit).forEachIndexed { i, t ->
                     val row = widgetRow(this, t, palette, i == 0, compact = small).apply(this, column)
@@ -66,7 +68,8 @@ class WidgetPreviewActivity : ComponentActivity() {
                         // الودجت بيتعاد رسمه بعد التغيير، فبنعيد الشاشة زي ما اللانشر بيعمل
                         android.os.Handler(mainLooper).postDelayed({ recreate() }, 900)
                     }
-                    column.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ROW_DP)))
+                    // ارتفاع الصف من محتواه: صف الـ٢×٢ سطرين، والطول الثابت كان بيقص السطر التاني
+                    column.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 }
                 rows = items.take(fit).size
                 val index = parent.indexOfChild(list)
