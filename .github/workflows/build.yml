@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main, widget2x2]
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 

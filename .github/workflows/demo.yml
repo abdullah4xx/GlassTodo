@@ -3,7 +3,6 @@ name: Build APK + demo recording
 on:
   push:
     tags: ["v*"]
-    branches: ["widget2x2"]
   workflow_dispatch:
 
 permissions:
