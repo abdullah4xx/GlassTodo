@@ -3,6 +3,7 @@ name: Build APK + demo recording
 on:
   push:
     tags: ["v*"]
+    branches: [icon-mark-assemble]
   workflow_dispatch:
 
 permissions:
