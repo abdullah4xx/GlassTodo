@@ -201,7 +201,7 @@ class MainActivity : ComponentActivity() {
         val wide = widthClass != WindowWidthSizeClass.Compact
         val expanded = widthClass == WindowWidthSizeClass.Expanded
         // القايمة ليها سقف عرض، والبانل اليمين بياخد الباقي
-        val listWidth = if (expanded) 480.dp else 380.dp
+        val listWidth = if (expanded) 420.dp else 360.dp
 
         fun refreshWidget() = TodoWidgetProvider.refresh(ctx.applicationContext)
         fun syncNow() = TodoRepository.sync(ctx.applicationContext) { items = TodoStore.load(ctx) }
@@ -305,6 +305,9 @@ class MainActivity : ComponentActivity() {
             if (items.any { it.id == id }) { focusId = id; focusAsk = null }
         }
         val openTask = detail?.let { id -> items.firstOrNull { it.id == id } }
+        // البانل التاني بيفتح على التابلت على طول، وعلى الشاشة المتوسطة بس لما تبقى
+        // فيه مهمة مفتوحة: قايمة ضيقة + بانل في نص شاشة قصيرة = الاتنين مقروصين
+        val paneOpen = expanded || openTask != null
 
         AppTheme(theme) {
             val scheme = MaterialTheme.colorScheme
@@ -373,7 +376,8 @@ class MainActivity : ComponentActivity() {
                         // ---- pane 1: the list ----
                         // على الواسع القائمة بتبقى عمود ليه سطحه الهادي، والكانفاس اللي جنبه أفتح درجة
                         Box(
-                            if (wide) Modifier.width(listWidth).fillMaxHeight().background(scheme.surfaceContainerLowest)
+                            if (wide && paneOpen) Modifier.width(listWidth).fillMaxHeight().background(scheme.surfaceContainerLowest)
+                            else if (wide) Modifier.weight(1f).fillMaxHeight().background(scheme.surfaceContainerLowest)
                             else Modifier.fillMaxSize()
                         ) {
                             when (tab) {
@@ -430,7 +434,7 @@ class MainActivity : ComponentActivity() {
                         }
 
                         // ---- pane 2: the editor, wide screens only ----
-                        if (wide) {
+                        if (wide && paneOpen) {
                             VerticalDivider(color = scheme.outlineVariant)
                             Box(Modifier.weight(1f).fillMaxHeight().background(scheme.surface)) {
                                 val t = openTask
@@ -459,7 +463,7 @@ class MainActivity : ComponentActivity() {
                     // شريط "معادها جه" — بيظهر فوق الشاشة لما وقت المهمة يوصل والتطبيق مفتوح.
                     // على الواسع بيفضل جوه عمود القائمة، مش فوق الكانفاس بتاع المحرر.
                     Box(
-                        if (wide) Modifier.align(Alignment.TopStart).width(listWidth).padding(horizontal = 12.dp, vertical = 8.dp)
+                        if (wide && paneOpen) Modifier.align(Alignment.TopStart).width(listWidth).padding(horizontal = 12.dp, vertical = 8.dp)
                         else Modifier.align(Alignment.TopCenter).padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         DueBanner(
