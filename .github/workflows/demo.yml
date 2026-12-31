@@ -3,7 +3,6 @@ name: Build APK + demo recording
 on:
   push:
     tags: ["v*"]
-    branches: ["fab-labels"]
   workflow_dispatch:
 
 permissions:
