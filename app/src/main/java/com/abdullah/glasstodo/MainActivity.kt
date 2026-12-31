@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -410,6 +412,7 @@ class MainActivity : ComponentActivity() {
                                     onDelete = ::delete,
                                     onOpen = { detail = it.id },
                                     onViewAll = { tab = 1 },
+                                    onProfile = { tab = 3 },
                                     openReview = reviewAsk,
                                     onReviewOpened = { reviewAsk = false },
                                     openStartDay = startDayAsk,

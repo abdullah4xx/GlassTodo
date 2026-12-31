@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -42,6 +43,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +53,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -112,6 +117,13 @@ fun RadialFab(
         RadialAction(Icons.Outlined.Settings, gear, 135f) { onGear() },
         RadialAction(Icons.Outlined.Home, home, 180f) { onTab(0) },
     )
+    // اسم قصير جنب كل أيقونة، في شيب لازق فيها زي مرجع السرعة اللي اختاره.
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium)
+    val dens = LocalDensity.current
+    val chipW = actions.map { a ->
+        with(dens) { measurer.measure(a.label, labelStyle).size.width.toDp() } + 18.dp
+    }
     val progress = remember { List(actions.size) { Animatable(0f) } }
     LaunchedEffect(expanded) {
         // كل العناصر بتتحرك في نفس الوقت، وكل واحد متأخر عن اللي قبله شوية.
@@ -150,14 +162,11 @@ fun RadialFab(
     val trig = 72f
     val u = item + gap                 // 56dp بين المراكز
     val first = trig / 2f + gap + item / 2f   // 68dp من مركز الزرار لأول عنصر
-    val slots = listOf(
-        Pair(-first, 0f),
-        Pair(-first / 2f, -u),
-        Pair(-first / 2f - u, -u),
-        Pair(-first, -2f * u),
-        Pair(0f, -2f * u),
-    )
-    val spots = remember(reach) { slots }
+    // عمود واحد فوق الزرار: العناصر على محوره الرأسي، كل واحد فوق اللي تحته.
+    // العنقود المتدرّج كان بيحطّ عنصرين في نفس الصف، والشيب على شمال الأيقونة كان
+    // بيقع تحت الأيقونة اللي جنبه (الاسم كان بيختفي وراها). في العمود كل صف لعنصر
+    // واحد، والشيب بياخد مساحته على شماله من غير ما يغطي حاجة.
+    val offsets = List(actions.size) { i -> Pair(0f, -(first + i * u)) }
     // الصندوق بياخد العنقود كله، مش الزرار بس: الصف اللي برّه حدود الأب بيتشاف
     // لكن مش بيتلمس (اللمس بيتقص عند حدود الأب)، وده اللي كان بيخلي الترس وكل
     // عناصر القائمة مش بتستجيب للدوس.
@@ -165,7 +174,7 @@ fun RadialFab(
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {
-                val spot: Pair<Float, Float> = spots.getOrElse(i) { Pair(0f, 0f) }
+                val spot: Pair<Float, Float> = offsets.getOrElse(i) { Pair(0f, 0f) }
                 val dx = spot.first * p
                 val dy = spot.second * p
                 // المكان بـplace() المطلق مش بـoffset: في العربي العنصر جوه الصندوق
@@ -174,10 +183,7 @@ fun RadialFab(
                     xDp = FAB_TRIGGER_X + dx - item / 2f,
                     yDp = FAB_TRIGGER_Y + dy - item / 2f,
                 ) {
-                Box(
-                    Modifier
-                        .alpha(p.coerceIn(0f, 1f))
-                ) {
+                Box(Modifier.alpha(p.coerceIn(0f, 1f))) {
                     Box(
                         Modifier
                             .size(48.dp)
@@ -221,6 +227,32 @@ fun RadialFab(
                     }
                 }
                 }
+
+                // الشيب شمال الأيقونة ولازق فيها، والنص جواه في النص.
+                // جوه العنصر نفسه لأ: AbsoluteAt جوه AbsoluteAt بياخد مقاس الأب غير
+                // المحدود (Infinity)، والـalpha بيعمل طبقة بالمقاس ده → كراش أول ما
+                // القائمة تفتح. فالشيب أخ تاني في العنقود، والأتنين بيتحسبوا من نفس المركز.
+                AbsoluteAt(
+                    xDp = FAB_TRIGGER_X + dx - item / 2f - 6f - chipW[i].value,
+                    yDp = FAB_TRIGGER_Y + dy - 13f,
+                ) {
+                    Box(
+                        Modifier
+                            .requiredSize(chipW[i], 26.dp)
+                            .alpha(p.coerceIn(0f, 1f))
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(scheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            action.label,
+                            style = labelStyle,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
             }
         }
 
@@ -255,7 +287,9 @@ fun RadialFab(
 // والمسافة من حرفه اليمين/تحت هي [FAB_ANCHOR_PAD] اللي شاشة الهوم بتستخدمها
 // عشان الزرار يفضل في نفس مكانه القديم على الشاشة.
 const val FAB_CLUSTER_W = 124f
-const val FAB_CLUSTER_H = 168f
+// الطول بيغطي العمود كله فوق الزرار: أول عنصر 68dp فوق مركزه، وخمس عناصر بتباعد
+// 56dp، ونص عنصر فوقهم. الزرار بيقعد 32dp فوق حرف الصندوق تحت زي ما كان.
+const val FAB_CLUSTER_H = 362f
 const val FAB_TRIGGER_X = 92f
-const val FAB_TRIGGER_Y = 136f
+const val FAB_TRIGGER_Y = 330f
 const val FAB_ANCHOR_PAD = 28f
