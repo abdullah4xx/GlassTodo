@@ -711,26 +711,28 @@ brand_proof() {
   sleep 1
   # شاشة البداية: الشعار بيطلع بأنيميشن في أول ثانية، فبناخد كذا لقطة ورا بعض
   # ونحتفظ بكل اللقطات؛ واحدة منهم لازم تكون واخدة الشعار
-  # إيمولاتور الـ CI بياخد أكتر من ثانية قبل أول فريم، والافتتاح نفسه قصير، فاللقطات
-  # العادية بتطلع سودة. بنبطّأ مقياس الحركة في النظام قبل الفتح (كومبوز بيحترمه)
-  # وبنرجّعه بعدين، فالتجميع كله بيتصوّر: لقطات + كلب.
+  # إيمولاتور الـ CI بياكل ثواني في أول فتح والفرايمس بتضيع، فالافتتاح بيتصوّر على
+  # بروسيس دافي: بنفتح مرة (تسخين)، بنقفل الأكتيفيتي ونفتح واحدة جديدة (البروسيس بيفضل عايش)،
+  # وبعدين بنفتح تاني — rememberSaveable مبقاش معاه state، فالسبلاش بيرجع من الأول
+  # وساعتها الجهاز بيرسم بسرعة كفاية إن التجميع كله يتسجّل.
   adb shell am force-stop $PKG >/dev/null 2>&1 || true
   sleep 1
-  adb shell settings put global animator_duration_scale 5 >/dev/null 2>&1 || true
+  adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || true
+  sleep 9
   adb shell rm -f /sdcard/splash.mp4
-  adb shell screenrecord --time-limit 18 --size 720x1600 --bit-rate 8000000 /sdcard/splash.mp4 >/dev/null 2>&1 &
+  adb shell screenrecord --time-limit 14 --size 720x1600 --bit-rate 8000000 /sdcard/splash.mp4 >/dev/null 2>&1 &
   SREC=$!
   sleep 1
-  adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || true
-  for i in 1 2 3 4 5 6; do
-    sleep 1.2
+  # CLEAR_TASK: بيقفل الأكتيفيتي القديمة ويفتح واحدة جديدة في نفس البروسيس
+  adb shell am start -n "$LAUNCH" -f 0x10008000 >/dev/null 2>&1 || true
+  for i in 1 2 3 4 5 6 7 8 9 10; do
     shot shot-brand-splash-$i.png
   done
+  sleep 2
   adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
   wait $SREC 2>/dev/null || true
-  adb shell settings put global animator_duration_scale 1 >/dev/null 2>&1 || true
   adb pull /sdcard/splash.mp4 "$OUT/splash.mp4" >/dev/null 2>&1 || true
-  say "splash: $(wc -c < "$OUT/splash.mp4" 2>/dev/null || echo 0) bytes of the slowed-down opening"
+  say "splash: $(wc -c < "$OUT/splash.mp4" 2>/dev/null || echo 0) bytes"
   sleep 4
 }
 
