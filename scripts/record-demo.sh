@@ -711,13 +711,26 @@ brand_proof() {
   sleep 1
   # شاشة البداية: الشعار بيطلع بأنيميشن في أول ثانية، فبناخد كذا لقطة ورا بعض
   # ونحتفظ بكل اللقطات؛ واحدة منهم لازم تكون واخدة الشعار
+  # إيمولاتور الـ CI بياخد أكتر من ثانية قبل أول فريم، والافتتاح نفسه قصير، فاللقطات
+  # العادية بتطلع سودة. بنبطّأ مقياس الحركة في النظام قبل الفتح (كومبوز بيحترمه)
+  # وبنرجّعه بعدين، فالتجميع كله بيتصوّر: لقطات + كلب.
   adb shell am force-stop $PKG >/dev/null 2>&1 || true
   sleep 1
+  adb shell settings put global animator_duration_scale 5 >/dev/null 2>&1 || true
+  adb shell rm -f /sdcard/splash.mp4
+  adb shell screenrecord --time-limit 18 --size 720x1600 --bit-rate 8000000 /sdcard/splash.mp4 >/dev/null 2>&1 &
+  SREC=$!
+  sleep 1
   adb shell am start -n "$LAUNCH" >/dev/null 2>&1 || true
-  for i in 1 2 3; do
-    sleep 0.7
+  for i in 1 2 3 4 5 6; do
+    sleep 1.2
     shot shot-brand-splash-$i.png
   done
+  adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+  wait $SREC 2>/dev/null || true
+  adb shell settings put global animator_duration_scale 1 >/dev/null 2>&1 || true
+  adb pull /sdcard/splash.mp4 "$OUT/splash.mp4" >/dev/null 2>&1 || true
+  say "splash: $(wc -c < "$OUT/splash.mp4" 2>/dev/null || echo 0) bytes of the slowed-down opening"
   sleep 4
 }
 

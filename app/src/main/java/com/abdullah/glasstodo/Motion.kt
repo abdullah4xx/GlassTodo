@@ -4,6 +4,8 @@ import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -158,47 +160,52 @@ fun RefreshBox(onRefresh: (done: () -> Unit) -> Unit, content: @Composable () ->
 }
 
 /**
- * سبلاش الافتتاح: العلامة بتتجمّع قدامك. التلات مستويات بتيجي من برّه واحدة ورا التانية،
- * بتهبط وتستقر في مكانها، وبعدها لحظة سكون كاملة عشان العلامة تتحرأ، وبعدين الاسم بيطلع
- * والأوفرلاي بيتلاشى على الهوم من غير قفزة. المدة الكلية حوالي ٢ ثانية.
- * onReveal بتتنادى مع بداية التلاشي علشان الكروت تبدأ تدخل.
+ * سبلاش الافتتاح: العلامة بتتجمّع قدامك. التلات مستويات بتيجي واحدة ورا التانية، بتهبط وبتستقر
+ * في مكانها (بتعدي شوية وبعدين ترجع)، وبعدها لحظة سكون كاملة عشان العلامة تتحرأ، وبعدين الاسم
+ * بيطلع والأوفرلاي بيتلاشى على الهوم من غير قفزة.
+ *
+ * كله ماشي على ساعة واحدة (clock) بدل مؤقتات منفصلة، فالحركة كلها بتتظبط مع بعض ومفيش سباق
+ * بين الـ effects. onReveal بتتنادى مع بداية التلاشي علشان الكروت تبدأ تدخل.
  */
+private const val SplashMs = 2000
+
+/** منحنى الهبوط: يبدأ سريع، يبطّأ، يعدي الهدف بحوالي ٢٪، وبعدين يستقر. */
+private val MarkLand = CubicBezierEasing(0.22f, 0.68f, 0.24f, 1.14f)
+
+/** تقدم مستوى واحد في التجميع عند لحظة c من الساعة (٠ لـ ١). */
+private fun splashPlane(c: Float, i: Int): Float {
+    val u = ((c - (0.03f + 0.055f * i)) / 0.30f).coerceIn(0f, 1f)
+    return MarkLand.transform(u)
+}
+
 @Composable
 fun SplashOverlay(onReveal: () -> Unit, onDone: () -> Unit) {
-    val planes = remember { List(3) { Animatable(0f) } }
-    val name = remember { Animatable(0f) }
-    val fade = remember { Animatable(1f) }
+    val clock = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        planes.forEachIndexed { i, a ->
-            launch {
-                delay(60L + i * 110L)
-                a.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow))
-            }
-        }
-    }
-    LaunchedEffect(Unit) {
-        delay(900)
-        name.animateTo(1f, tween(320))
-    }
-    LaunchedEffect(Unit) {
-        delay(1700)
-        onReveal()
-        fade.animateTo(0f, tween(300))
+        clock.animateTo(1f, tween(SplashMs, easing = LinearEasing))
         onDone()
     }
+    LaunchedEffect(Unit) {
+        delay(1720)
+        onReveal()
+    }
+    val c = clock.value
+    val planes = listOf(splashPlane(c, 0), splashPlane(c, 1), splashPlane(c, 2))
+    val nameA = ((c - 0.45f) / 0.15f).coerceIn(0f, 1f)
+    val overlayA = 1f - ((c - 0.86f) / 0.14f).coerceIn(0f, 1f)
     // بيلقط اللمس كله طول ما هو ظاهر، فمفيش دوسة بتوصل للشاشة اللي تحته
     val swallow = remember { MutableInteractionSource() }
     Box(
-        Modifier.fillMaxSize().alpha(fade.value).background(Color.Black)
+        Modifier.fillMaxSize().alpha(overlayA).background(Color.Black)
             .clickable(interactionSource = swallow, indication = null) {},
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            GtMarkAssemble(96.dp, planes.map { it.value })
+            GtMarkAssemble(96.dp, planes)
             Spacer(Modifier.height(22.dp))
             Text(
                 "Tend",
-                Modifier.alpha(name.value),
+                Modifier.alpha(nameA),
                 style = MaterialTheme.typography.titleLarge,
                 color = MarkTone.mid,
             )
