@@ -28,6 +28,9 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +77,9 @@ fun HomeTab(
     onReviewOpened: () -> Unit = {},
     openStartDay: Boolean = false,
     onStartDayOpened: () -> Unit = {},
+    // باب البروفايل: الصورة في الهيدر. بعد ما الترس خد مكان البروفايل في قائمة
+    // الزرار، الشاشة دي كانت من غير أي مدخل، والصورة هي أول حاجة حد بيدوس عليها
+    onProfile: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     var selected by remember(today) { mutableStateOf(today) }
@@ -150,7 +156,10 @@ fun HomeTab(
     ) {
         item {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(name, 40.dp)
+                Box(
+                    Modifier.clip(CircleShape).tapScale(onProfile)
+                        .semantics { contentDescription = "Profile"; role = androidx.compose.ui.semantics.Role.Button },
+                ) { Avatar(name, 40.dp) }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     TText(greet, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1)
                     // تاريخ النهاردة بدل سطر تسويقي: الهيدر بتاع تطبيق، مش إعلان

@@ -128,9 +128,6 @@ fun SettingsFan(
         val winH = maxHeight.value
         val originX = winW - Dims.fabMargin.value - Dims.fab.value / 2f - gearFirst
         val originY = winH - Dims.fabMargin.value - Dims.fab.value / 2f - 2f * u
-        androidx.compose.runtime.LaunchedEffect(open, maxWidth, maxHeight) {
-            android.util.Log.i("GearFan", "parent=${maxWidth.value}x${maxHeight.value} origin=($originX,$originY)")
-        }
         actions.forEachIndexed { i, action ->
             val p = progress[i].value
             if (p > 0.01f) {

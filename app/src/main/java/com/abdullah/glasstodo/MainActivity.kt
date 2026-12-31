@@ -416,6 +416,7 @@ class MainActivity : ComponentActivity() {
                                     onDelete = ::delete,
                                     onOpen = { detail = it.id },
                                     onViewAll = { tab = 1 },
+                                    onProfile = { tab = 3 },
                                     openReview = reviewAsk,
                                     onReviewOpened = { reviewAsk = false },
                                     openStartDay = startDayAsk,
@@ -493,7 +494,6 @@ class MainActivity : ComponentActivity() {
                             else Modifier.hazeEffect(state = hazeState, style = menuBlurStyle)
                         )
                         .tapScale {
-                            android.util.Log.i("GearFan", "scrim tapped fanOpen=$fanOpen gearOpen=$gearOpen")
                             fanOpen = false
                             gearOpen = false
                         },
@@ -502,9 +502,6 @@ class MainActivity : ComponentActivity() {
 
             // على الموبايل: القائمة الدائرية في نص الشاشة تحت
             // مرجع JellyFab: الزرار في الركن اليمين تحت الفعلي (مش End، اللي بيتقلب في العربي)
-            LaunchedEffect(gearOpen, fanOpen) {
-                android.util.Log.i("GearFan", "state fanOpen=$fanOpen gearOpen=$gearOpen mounted=$gearMounted")
-            }
             LaunchedEffect(gearOpen) {
                 if (gearOpen) gearMounted = true
                 else {
@@ -541,13 +538,6 @@ class MainActivity : ComponentActivity() {
                 val winH = maxHeight.value
                 val triggerX = winW.dp - Dims.fabMargin - Dims.fab / 2f
                 val triggerY = winH.dp - Dims.fabMargin - Dims.fab / 2f
-                android.util.Log.i(
-                    "GearFan",
-                    "anchor parent=${maxWidth.value}x${maxHeight.value} window=${cfg.screenWidthDp}x${cfg.screenHeightDp} " +
-                        "trigger=(${triggerX.value},${triggerY.value}) " +
-                        "cluster=(${triggerX.value - FAB_TRIGGER_X},${triggerY.value - FAB_TRIGGER_Y}) " +
-                        "size=${FAB_CLUSTER_W}x${FAB_CLUSTER_H} rightEdge=${triggerX.value - FAB_TRIGGER_X + FAB_CLUSTER_W}"
-                )
                 AbsoluteAt(
                     xDp = (triggerX - FAB_TRIGGER_X.dp).value,
                     yDp = (triggerY - FAB_TRIGGER_Y.dp).value,
@@ -560,7 +550,6 @@ class MainActivity : ComponentActivity() {
                     onTab = { t -> tab = t },
                     onAdd = { tab = 0; composer = true },
                     onGear = {
-                        android.util.Log.i("GearFan", "onGear tapped")
                         fanOpen = false
                         gearOpen = true
                     },

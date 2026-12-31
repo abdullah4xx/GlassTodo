@@ -583,9 +583,20 @@ shot shot-lists.png
 lists_check "All Lists"
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
-tap text "Profile" || true
+# باب البروفايل بقى صورة الحساب في الهيدر (قائمة الزرار مفيهاش بروفايل بعد الترس).
+# الرجوع من شاشة القوايم بيقفل التطبيق (مفيش ستاك تنقل)، فبنرجّعه الأول، وإلا
+# الدوسة بتروح على اللانشر واللقطة بتطلع للاuncher.
+launch >/dev/null 2>&1 || true
+sleep 4
+tap content-desc "Profile" || tap text "Profile" || true
 sleep 3
 shot shot-profile.png
+# الشاشة نفسها، مش أي حاجة تانية: عنوانها وسطر الدعوات موجودين فيها بس
+if dump_ui ui-profile.xml && grep -q "Invite codes\|أكواد الدعوة" "$OUT/ui-profile.xml"; then
+  say "profile: the screen opened from the avatar"
+else
+  say "profile: the avatar did not open the profile - $(focus_now)"
+fi
 tap text "Home" || true
 sleep 3
 
@@ -1085,7 +1096,7 @@ adb shell wm density 240 >/dev/null 2>&1
 sleep 4
 launch >/dev/null 2>&1 || true
 sleep 5
-tap text "حسابي" || tap text "Profile" || true
+tap content-desc "Profile" || tap text "حسابي" || tap text "Profile" || true
 sleep 5
 shot shot-ar-profile.png
 adb shell wm size reset >/dev/null 2>&1
