@@ -206,7 +206,7 @@ fun SplashOverlay(onReveal: () -> Unit, onDone: () -> Unit) {
             Text(
                 "Tend",
                 Modifier.alpha(nameA),
-                style = MaterialTheme.typography.titleLarge,
+                style = wordmarkStyle(),
                 color = MarkTone.mid,
             )
         }

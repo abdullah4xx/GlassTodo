@@ -4,7 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:scaleX="0.4879" android:scaleY="0.4879" android:translateX="29.61" android:translateY="29.61">
+    <group android:scaleX="0.5270" android:scaleY="0.5270" android:translateX="27.65" android:translateY="27.65">
     <path android:fillColor="#FFFFFF" android:pathData="M77.4,53.3 L93.5,63.5 L95.3,63.7 L95.7,64.8 L63.3,99.3 L61.5,100 L60.3,98.2 L48,89.4 L38.5,82.7 L37.1,82.6 L3.9,99.5 L25.7,67.3 L28,67.7 L42.3,63.2 L56.1,73.1 L77.4,53.3 Z M95.2,-0.1 L96,0.5 L96,35.2 L89.2,41.9 L76.2,21.1 L95.2,-0.1 Z" />
     <path android:fillColor="#CACACA" android:pathData="M71.6,17.5 L71.4,20.2 L62.8,37.1 L32.4,41.5 L30.3,40.7 L71.6,17.5 Z M76,21.1 L89.3,41.9 L86.7,44.6 L75.5,22.9 L76,21.1 Z M33.9,57.1 L42.3,63.2 L26.4,67.7 L25.9,67.3 L33.9,57.1 Z M37.6,82.4 L39.3,83.8 L46.5,99.8 L4.3,99.6 L37.6,82.4 Z" />
     <path android:fillColor="#8A8A8A" android:pathData="M72.3,17 L75.8,21.4 L75.7,22.9 L95.4,63.7 L93.5,63.6 L77.8,53.5 L74.8,53.5 L46.8,58.2 L41,61.8 L33.9,57.3 L25.5,67.4 L27.9,42 L30.3,40.6 L32.4,41.4 L62.8,37 L72.3,17 Z M39.3,83.8 L59,97.1 L61.4,99.8 L46.8,100 L39.3,85.4 L39.3,83.8 Z" />

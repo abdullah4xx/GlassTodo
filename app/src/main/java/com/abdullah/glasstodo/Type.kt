@@ -1,5 +1,6 @@
 package com.abdullah.glasstodo
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -27,6 +28,30 @@ val PlexArabicFamily = FontFamily(
     Font(R.font.plex_arabic_medium, FontWeight.Bold),
     Font(R.font.plex_arabic_regular, FontWeight.Light),
 )
+
+/** خط العلامة اللاتيني (Caveat): للاسم بس، مش للنصوص. */
+@OptIn(ExperimentalTextApi::class)
+private fun cav(w: Int) = Font(
+    R.font.caveat,
+    weight = FontWeight(w),
+    variationSettings = FontVariation.Settings(FontVariation.weight(w)),
+)
+
+val CaveatFamily = FontFamily(cav(400), cav(600), cav(700))
+
+/** خط العلامة العربي (Aref Ruqaa)، لو الاسم اتعرض بحروف عربية. */
+val RuqaaFamily = FontFamily(
+    Font(R.font.aref_ruqaa, FontWeight.Normal),
+    Font(R.font.aref_ruqaa_bold, FontWeight.Bold),
+)
+
+/** الاسم: Caveat للاتيني و Aref Ruqaa للعربي، وبنفس المقاس في كل مكان. */
+fun TextStyle.wordmark(s: String): TextStyle =
+    if (hasArabic(s)) copy(fontFamily = RuqaaFamily, letterSpacing = 0.sp) else copy(fontFamily = CaveatFamily)
+
+@Composable
+fun wordmarkStyle(): TextStyle =
+    MaterialTheme.typography.headlineMedium.copy(fontSize = 36.sp).wordmark("Tend")
 
 fun hasArabic(s: String) = s.any { it in '\u0600'..'\u06FF' || it in '\u0750'..'\u077F' }
 

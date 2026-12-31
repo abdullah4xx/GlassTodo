@@ -151,7 +151,7 @@ fun SignInScreen(onSignedIn: () -> Unit) {
     ) {
         Text(
             "Tend",
-            style = MaterialTheme.typography.headlineMedium,
+            style = wordmarkStyle(),
             color = scheme.onBackground,
         )
         Spacer(Modifier.height(6.dp))
