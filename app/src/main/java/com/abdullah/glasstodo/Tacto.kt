@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
@@ -139,21 +140,113 @@ fun TText(
     textAlign = textAlign,
 )
 
-/* ---------- GlassTodo mark (original, not the TACTO logo) ---------- */
+/* ---------- GlassTodo mark ---------- */
+
+/**
+ * العلامة اللي اتوافق عليها: تلات مستويات مقصوصة في مربع ١٠٠x١٠٠.
+ * الأرقام متولّدة من صورة العلامة، فمتحرّكهاش بإيدك.
+ * الترتيب في الرسم: الأغمق الأول وبعده الأفتح، عشان أي تراكب بينهم ميبانش كخط أسود.
+ */
+internal object GtMarkPaths {
+    val light: List<FloatArray> = listOf(
+        floatArrayOf(
+            77.4f, 53.3f, 93.5f, 63.5f, 95.3f, 63.7f, 95.7f, 64.8f, 63.3f, 99.3f, 61.5f, 100f, 60.3f, 98.2f,
+            48f, 89.4f, 38.5f, 82.7f, 37.1f, 82.6f, 3.9f, 99.5f, 25.7f, 67.3f, 28f, 67.7f, 42.3f, 63.2f,
+            56.1f, 73.1f, 77.4f, 53.3f,
+        ),
+        floatArrayOf(
+            95.2f, -0.1f, 96f, 0.5f, 96f, 35.2f, 89.2f, 41.9f, 76.2f, 21.1f, 95.2f, -0.1f,
+        ),
+    )
+    val mid: List<FloatArray> = listOf(
+        floatArrayOf(
+            71.6f, 17.5f, 71.4f, 20.2f, 62.8f, 37.1f, 32.4f, 41.5f, 30.3f, 40.7f, 71.6f, 17.5f,
+        ),
+        floatArrayOf(
+            76f, 21.1f, 89.3f, 41.9f, 86.7f, 44.6f, 75.5f, 22.9f, 76f, 21.1f,
+        ),
+        floatArrayOf(
+            33.9f, 57.1f, 42.3f, 63.2f, 26.4f, 67.7f, 25.9f, 67.3f, 33.9f, 57.1f,
+        ),
+        floatArrayOf(
+            37.6f, 82.4f, 39.3f, 83.8f, 46.5f, 99.8f, 4.3f, 99.6f, 37.6f, 82.4f,
+        ),
+    )
+    val dark: List<FloatArray> = listOf(
+        floatArrayOf(
+            72.3f, 17f, 75.8f, 21.4f, 75.7f, 22.9f, 95.4f, 63.7f, 93.5f, 63.6f, 77.8f, 53.5f, 74.8f, 53.5f,
+            46.8f, 58.2f, 41f, 61.8f, 33.9f, 57.3f, 25.5f, 67.4f, 27.9f, 42f, 30.3f, 40.6f, 32.4f, 41.4f,
+            62.8f, 37f, 72.3f, 17f,
+        ),
+        floatArrayOf(
+            39.3f, 83.8f, 59f, 97.1f, 61.4f, 99.8f, 46.8f, 100f, 39.3f, 85.4f, 39.3f, 83.8f,
+        ),
+    )
+}
+
+private val MarkWhite = Color(0xFFFFFFFF)
+private val MarkGrey = Color(0xFFCACACA)
+private val MarkSlate = Color(0xFF8A8A8A)
+
+private fun DrawScope.markLayer(
+    polys: List<FloatArray>,
+    tone: Color,
+    k: Float,
+    dx: Float,
+    dy: Float,
+    alpha: Float,
+) {
+    if (alpha <= 0.004f) return
+    val path = Path()
+    for (p in polys) {
+        path.moveTo(p[0] * k + dx, p[1] * k + dy)
+        var i = 2
+        while (i + 1 < p.size) {
+            path.lineTo(p[i] * k + dx, p[i + 1] * k + dy)
+            i += 2
+        }
+        path.close()
+    }
+    drawPath(path, tone, alpha = alpha)
+}
 
 @Composable
 fun GtMark(s: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier.size(s)) {
         val k = size.width / 100f
-        fun poly(color: Color, vararg p: Pair<Float, Float>) {
-            val path = Path()
-            p.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(x * k, y * k) else path.lineTo(x * k, y * k) }
-            path.close()
-            drawPath(path, color)
+        markLayer(GtMarkPaths.dark, MarkSlate, k, 0f, 0f, 1f)
+        markLayer(GtMarkPaths.mid, MarkGrey, k, 0f, 0f, 1f)
+        markLayer(GtMarkPaths.light, MarkWhite, k, 0f, 0f, 1f)
+    }
+}
+
+/**
+ * نفس العلامة بس بتتجمّع: كل مستوى بيوصل من ناحية لوحده ويهبط في مكانه.
+ * p = تقدم كل مستوى (٠ لسه برّه، ١ مستقر). السبرينج بيعدي ١ شوية،
+ * فالمستوى بيستقر في مكانه بدل ما ينط ويقف.
+ */
+private val MarkEntry = listOf(
+    floatArrayOf(0.26f, 0.02f),    // dark
+    floatArrayOf(-0.24f, -0.18f),  // mid
+    floatArrayOf(0.12f, 0.22f),    // light
+)
+
+@Composable
+fun GtMarkAssemble(s: Dp, p: List<Float>, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(s)) {
+        val w = size.width
+        val k = w / 100f
+        val tones = listOf(MarkSlate, MarkGrey, MarkWhite)
+        val layers = listOf(GtMarkPaths.dark, GtMarkPaths.mid, GtMarkPaths.light)
+        for (i in 0..2) {
+            val t = p.getOrElse(i) { 1f }
+            val out = 1f - t
+            markLayer(
+                layers[i], tones[i], k,
+                MarkEntry[i][0] * w * out, MarkEntry[i][1] * w * out,
+                (t * 4f).coerceIn(0f, 1f),
+            )
         }
-        poly(MarkTone.light, 14f to 50f, 40f to 8f, 56f to 8f, 30f to 50f, 56f to 92f, 40f to 92f)
-        poly(MarkTone.mid, 62f to 8f, 86f to 8f, 86f to 36f, 74f to 36f, 74f to 22f, 62f to 22f)
-        poly(MarkTone.dark, 46f to 52f, 86f to 52f, 86f to 92f, 70f to 92f, 70f to 66f, 46f to 66f)
     }
 }
 

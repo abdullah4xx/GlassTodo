@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** كل الحركة هنا: سريعة ومحسوبة، ومفيش حاجة بتبطّأ المستخدم. */
 
@@ -157,29 +158,30 @@ fun RefreshBox(onRefresh: (done: () -> Unit) -> Unit, content: @Composable () ->
 }
 
 /**
- * Splash: اللوجو بيطلع من نقطة (scale 0 -> 1 بإيز ناعم)، ضوء واحد خفيف بيعدّي عليه بالعرض،
- * والاسم بيظهر تحته، وبعدين الأوفرلاي كله بيتلاشى على الهوم من غير قفزة.
- * المدة الكلية حوالي 1.7 ثانية. onReveal بتتنادى مع بداية التلاشي علشان الكروت تبدأ تدخل.
+ * سبلاش الافتتاح: العلامة بتتجمّع قدامك. التلات مستويات بتيجي من برّه واحدة ورا التانية،
+ * بتهبط وتستقر في مكانها، وبعدها لحظة سكون كاملة عشان العلامة تتحرأ، وبعدين الاسم بيطلع
+ * والأوفرلاي بيتلاشى على الهوم من غير قفزة. المدة الكلية حوالي ٢ ثانية.
+ * onReveal بتتنادى مع بداية التلاشي علشان الكروت تبدأ تدخل.
  */
 @Composable
 fun SplashOverlay(onReveal: () -> Unit, onDone: () -> Unit) {
-    val emerge = remember { Animatable(0f) }
-    val sweep = remember { Animatable(0f) }
-    val fade = remember { Animatable(1f) }
+    val planes = remember { List(3) { Animatable(0f) } }
     val name = remember { Animatable(0f) }
+    val fade = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
-        emerge.animateTo(1f, tween(650, easing = FastOutSlowInEasing))
+        planes.forEachIndexed { i, a ->
+            launch {
+                delay(60L + i * 110L)
+                a.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow))
+            }
+        }
     }
     LaunchedEffect(Unit) {
-        delay(450)
-        sweep.animateTo(1f, tween(750, easing = FastOutSlowInEasing))
+        delay(900)
+        name.animateTo(1f, tween(320))
     }
     LaunchedEffect(Unit) {
-        delay(600)
-        name.animateTo(1f, tween(400))
-    }
-    LaunchedEffect(Unit) {
-        delay(1400)
+        delay(1700)
         onReveal()
         fade.animateTo(0f, tween(300))
         onDone()
@@ -192,29 +194,7 @@ fun SplashOverlay(onReveal: () -> Unit, onDone: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier.size(96.dp)
-                    .graphicsLayer {
-                        val s = 0.02f + 0.98f * emerge.value
-                        scaleX = s; scaleY = s
-                        alpha = (emerge.value * 3f).coerceAtMost(1f)
-                        compositingStrategy = CompositingStrategy.Offscreen
-                    },
-            ) {
-                GtMark(96.dp)
-                // ضوء واحد ناعم بيعدّي قطري، بيتطبّق على شكل اللوجو بس
-                Canvas(Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val x = -w * 0.6f + (w * 2.2f) * sweep.value
-                    drawRect(
-                        brush = Brush.linearGradient(
-                            0f to Color.Transparent, 0.5f to Color.White.copy(alpha = 0.55f), 1f to Color.Transparent,
-                            start = Offset(x, 0f), end = Offset(x + w * 0.6f, w * 0.6f),
-                        ),
-                        blendMode = BlendMode.SrcAtop,
-                    )
-                }
-            }
+            GtMarkAssemble(96.dp, planes.map { it.value })
             Spacer(Modifier.height(22.dp))
             Text(
                 "Tend",
