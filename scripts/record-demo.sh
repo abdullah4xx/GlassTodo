@@ -1664,29 +1664,32 @@ adb shell am force-stop $PKG >/dev/null 2>&1
 sleep 1
 launch >/dev/null 2>&1 || true
 sleep 8
-# بنستنى إشعار متسجّل فعلًا، مش مجرد سطر القناة: dumpsys بيسجّل القناة حتى
-# والإشعار نفسه لسه ما جاش، وده اللي خلّى الشيد يتصوّر فاضي في المرة الأولى.
-for i in $(seq 1 30); do
-  if adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=com.abdullah.glasstodo" | grep -q "android.title"; then
-    say "ar reminder: the notification is up after $((i * 10))s"
-    break
-  fi
-  sleep 10
-done
-say "ar reminder: notif-granted=$(adb shell dumpsys package $PKG | grep -c 'POST_NOTIFICATIONS: granted=true') alarm-entries=$(adb shell dumpsys alarm | grep -c com.abdullah.glasstodo)"
+# المهمة معادها بعد دقيقة من السيد، فالمنبّه بيطق بعدها بحوالي دقيقة.
+# بنستنى شوية زيادة، وبعدين بنفتح الشيد ونصوّر؛ ولو الإشعار ما بانش بنعيد المحاولة
+# مرة تانية، وبنحفظ تشخيص (المنبّه والإشعارات واللوج) عشان السبب يبان من غير تخمين.
+sleep 75
+notif_state() {
+  say "ar reminder: notif-granted=$(adb shell dumpsys package $PKG | grep -c 'POST_NOTIFICATIONS: granted=true') pkg-lines=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -c com.abdullah.glasstodo)"
+  adb shell dumpsys alarm 2>/dev/null | grep -A6 "com.abdullah.glasstodo" | head -30 > "$OUT/alarm.txt" 2>/dev/null || true
+  adb shell dumpsys notification --noredact 2>/dev/null | grep -B2 -A10 "com.abdullah.glasstodo" | head -60 > "$OUT/notif.txt" 2>/dev/null || true
+  adb logcat -d 2>/dev/null | grep -iE "glasstodo|TaskActionReceiver|Reminders" | tail -40 > "$OUT/logcat-reminder.txt" 2>/dev/null || true
+}
+notif_state
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4
 dump_ui ui-ar-reminder.xml >/dev/null 2>&1 || true
+shot shot-ar-reminder-notification.png
 if ! grep -q "اشتري لبن وعيش" "$OUT/ui-ar-reminder.xml" 2>/dev/null; then
-  say "ar reminder: not in the shade yet, collapsing and reopening"
+  say "ar reminder: nothing in the shade on the first look; one more pass"
   adb shell cmd statusbar collapse >/dev/null 2>&1 || true
-  sleep 2
+  sleep 20
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
   sleep 4
   dump_ui ui-ar-reminder.xml >/dev/null 2>&1 || true
+  shot shot-ar-reminder-notification-2.png
+  notif_state
 fi
-say "ar reminder: in the shade: $(grep -o 'text="[^"]*"' "$OUT/ui-ar-reminder.xml" 2>/dev/null | head -8 | tr '\n' ' ')"
-shot shot-ar-reminder-notification.png
+say "ar reminder: shade texts: $(grep -o 'text="[^"]*"' "$OUT/ui-ar-reminder.xml" 2>/dev/null | head -8 | tr '\n' ' ')"
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 sleep 2
 
