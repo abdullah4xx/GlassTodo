@@ -52,7 +52,7 @@ fun TodayCanvas(
     onToggle: (Todo) -> Unit,
 ) {
     // أشكال المعاينة للبانل: بيتقرا من الجهاز، وافتراضيًا صفر = البانل الحالي
-    val paneStyle = remember { PanePref.style(LocalContext.current) }
+    val paneStyle = PanePref.style(LocalContext.current)
     if (paneStyle == 1) { TapePane(items, today, onOpen, onToggle); return }
     if (paneStyle == 2) { NowPane(items, today, onOpen, onToggle); return }
     if (paneStyle == 3) { ColumnsPane(items, today, onOpen, onToggle); return }
