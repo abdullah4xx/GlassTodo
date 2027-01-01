@@ -305,16 +305,17 @@ fun ColumnsPane(
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = 720.dp).fillMaxHeight().padding(vertical = 26.dp),
+            Modifier.widthIn(max = 720.dp).fillMaxHeight().padding(top = 26.dp, bottom = 64.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             PaneHead(today, live.size, done.size, overdue)
 
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // كل ساعة عمود فيه مربع لكل مهمة: اليوم المزدحم بيبان مكدّس، والهادي بيفضل هادي
                 Row(
-                    Modifier.fillMaxWidth().height(300.dp),
+                    Modifier.fillMaxWidth().height(240.dp),
                     verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     for (h in 0..23) {
                         val n = counts[h]
@@ -323,18 +324,21 @@ fun ColumnsPane(
                             verticalArrangement = Arrangement.Bottom,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Box(
-                                Modifier.fillMaxWidth()
-                                    .height((10f + 260f * (n.toFloat() / peak)).dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(
-                                        when {
-                                            h == nowHour -> scheme.secondary
-                                            n > 0 -> scheme.surfaceContainerHigh
-                                            else -> scheme.surfaceContainerLow
-                                        }
-                                    ),
-                            )
+                            repeat(n) {
+                                Box(
+                                    Modifier.fillMaxWidth().height(14.dp)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(if (h == nowHour) scheme.secondary else scheme.surfaceContainerHigh),
+                                )
+                                Spacer(Modifier.height(3.dp))
+                            }
+                            if (n == 0) {
+                                Box(
+                                    Modifier.fillMaxWidth().height(3.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(if (h == nowHour) scheme.secondary else scheme.surfaceContainerLow),
+                                )
+                            }
                         }
                     }
                 }
