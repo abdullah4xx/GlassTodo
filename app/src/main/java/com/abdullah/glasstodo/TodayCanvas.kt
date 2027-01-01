@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
@@ -50,6 +51,11 @@ fun TodayCanvas(
     onOpen: (Todo) -> Unit,
     onToggle: (Todo) -> Unit,
 ) {
+    // أشكال المعاينة للبانل: بيتقرا من الجهاز، وافتراضيًا صفر = البانل الحالي
+    val paneStyle = remember { PanePref.style(LocalContext.current) }
+    if (paneStyle == 1) { TapePane(items, today, onOpen, onToggle); return }
+    if (paneStyle == 2) { NowPane(items, today, onOpen, onToggle); return }
+    if (paneStyle == 3) { ColumnsPane(items, today, onOpen, onToggle); return }
     val scheme = MaterialTheme.colorScheme
     val todayTasks = items.filter { !it.done && it.day(today) == today }
     val overdue = items.filter { !it.done && it.day(today) < today }.sortedBy { it.day(today) }

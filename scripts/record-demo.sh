@@ -1300,6 +1300,35 @@ shot shot-ar-profile-phone.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
 
+# أشكال البانل اليمين على التابلت: بنكتب الشكل في الإعدادات ونصوّر كل واحد
+set_pane() { # $1 = ar|en، $2 = الاسم، $3 = رقم الشكل
+  printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" \
+    '<map>' \
+    "    <string name=\"lang\">$1</string>" \
+    "    <string name=\"name\">$2</string>" \
+    "    <string name=\"pane_style\">$3</string>" \
+    '</map>' > /tmp/profile_prefs.xml
+  adb push /tmp/profile_prefs.xml /data/local/tmp/profile_prefs.xml >/dev/null 2>&1 || say "pane: push failed"
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/profile_prefs.xml shared_prefs/profile_prefs.xml'" >/dev/null 2>&1 || say "pane: seed failed"
+}
+tablet_pane_proof() {
+  adb shell wm size 2560x1600 >/dev/null 2>&1
+  adb shell wm density 240 >/dev/null 2>&1
+  sleep 3
+  for n in 0 1 2 3; do
+    set_pane ar نور $n
+    launch >/dev/null 2>&1 || true
+    sleep 6
+    shot shot-tablet-pane-$n.png
+    say "tablet pane: shape $n shot"
+  done
+  set_pane ar نور 0
+  adb shell wm size reset >/dev/null 2>&1
+  adb shell wm density reset >/dev/null 2>&1
+  sleep 2
+}
+tablet_pane_proof
+
 # بالإحداثيات كانت بتضيع؛ بنفتح القائمة باسمها وبعدين ندوس العنصر بنصه
 # البروفايل: على مقاس تابلت فيه ريل بأسماء حقيقية، فبنوصله بنصه مش بإحداثيات فان مرسوم
 adb shell wm size 2560x1600 >/dev/null 2>&1
