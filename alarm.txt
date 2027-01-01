@@ -1,0 +1,16 @@
+          type=RTC_WAKEUP tag=*walarm*:com.abdullah.glasstodo.action.DUE 
+          policyWhenElapsed: requester=-7m59s559ms app_standby=-12m13s55ms device_idle=-- battery_saver=-11m47s505ms tare=-12m13s55ms
+  
+  Recent problems:
+    No in-flight alarm for listener android.os.BinderProxy@1098941
+    No in-flight alarm for listener android.os.BinderProxy@ce11f69
+  
+--
+  u0a192:com.abdullah.glasstodo +23ms running, 1 wakeups:
+    +23ms 1 wakes 1 alarms, last -59s559ms:
+      *walarm*:com.abdullah.glasstodo.action.DUE
+  
+  Alarm manager stats:
+    REORDER_ALARMS_FOR_STANDBY: count=280, total=2.6ms, avg=0.009ms, max calls/s=204 max dur/s=0.5ms max time=0.4ms
+    HAS_SCHEDULE_EXACT_ALARM: count=351, total=72.3ms, avg=0.206ms, max calls/s=51 max dur/s=48.8ms max time=48.8ms
+    REORDER_ALARMS_FOR_TARE: count=0, total=0.0ms, avg=0.000ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms

@@ -1,0 +1,94 @@
+[verify] === A: tap the check ring on a task card ===
+[verify] device time 20:29 -> soon=20:38 late=20:17
+[verify] seeded prefs: 2605 bytes
+[verify] seeded sync config: 568 bytes
+WaitTime: 1709
+Complete
+[verify] d4 (Read the Compose docs) done before tap: false
+[verify] card row (x y x1 y1 x2 y2): not found
+[verify] FAIL: could not locate the card
+[verify] === B1: is the home screen actually up? ===
+[verify] B1 FAIL: seeded cards are not on screen
+visible text: ['Good Evening, Noor', 'Friday 1 January', 'Synced just now', 'Mon', '28', 'Tue', '29', 'Wed', '30', 'Thu', '31', 'Fri', '01', 'Sat', '02']
+[verify] === B2: tap the widget's + on the launcher ===
+[verify] B2 SKIP: no widget on the launcher (text="+" not in the dump)
+launcher text: ['Fri, Jan 1', 'Gmail', 'Photos', 'YouTube', 'Phone', 'Messages', 'Chrome', 'Gmail']
+[verify] === summary ===
+[verify] d4 before tap: false | after tap: false
+total 8020
+drwxr-xr-x  2 runner runner    4096 Jan  1 20:29 .
+drwxr-xr-x 14 runner runner    4096 Jan  1 20:16 ..
+-rw-r--r--  1 runner runner       0 Jan  1 20:29 crash-buffer.txt
+-rw-r--r--  1 runner runner       0 Jan  1 20:29 crash-files.txt
+-rw-r--r--  1 runner runner  639323 Jan  1 20:29 demo.mp4
+-rw-r--r--  1 runner runner  956249 Jan  1 20:27 fan.mp4
+-rw-r--r--  1 runner runner      72 Jan  1 20:29 notes.txt
+-rw-r--r--  1 runner runner    3223 Jan  1 20:29 prefs.xml
+-rw-r--r--  1 runner runner  136718 Jan  1 20:26 shot-add-from-widget.png
+-rw-r--r--  1 runner runner  108342 Jan  1 20:18 shot-add-keyboard.png
+-rw-r--r--  1 runner runner  108342 Jan  1 20:18 shot-add.png
+-rw-r--r--  1 runner runner  150527 Jan  1 20:24 shot-ar-composer-360.png
+-rw-r--r--  1 runner runner  154126 Jan  1 20:24 shot-ar-composer.png
+-rw-r--r--  1 runner runner  140854 Jan  1 20:21 shot-ar-fan.png
+-rw-r--r--  1 runner runner  153866 Jan  1 20:21 shot-ar-home.png
+-rw-r--r--  1 runner runner  112254 Jan  1 20:22 shot-ar-lists.png
+-rw-r--r--  1 runner runner  112590 Jan  1 20:22 shot-ar-profile-phone.png
+-rw-r--r--  1 runner runner  156742 Jan  1 20:24 shot-ar-profile.png
+-rw-r--r--  1 runner runner  155174 Jan  1 20:26 shot-compose-legacy.png
+-rw-r--r--  1 runner runner  168523 Jan  1 20:19 shot-edit.png
+-rw-r--r--  1 runner runner  174996 Jan  1 20:19 shot-en-composer-360.png
+-rw-r--r--  1 runner runner  147151 Jan  1 20:27 shot-fan.png
+-rw-r--r--  1 runner runner  168226 Jan  1 20:18 shot-home.png
+-rw-r--r--  1 runner runner  116415 Jan  1 20:20 shot-lists.png
+-rw-r--r--  1 runner runner  156973 Jan  1 20:18 shot-onboarding.png
+-rw-r--r--  1 runner runner  108342 Jan  1 20:20 shot-profile.png
+-rw-r--r--  1 runner runner  167121 Jan  1 20:19 shot-schedule-days.png
+-rw-r--r--  1 runner runner  167121 Jan  1 20:19 shot-schedule.png
+-rw-r--r--  1 runner runner   62012 Jan  1 20:17 shot-signin.png
+-rw-r--r--  1 runner runner  141958 Jan  1 20:25 shot-tablet-compose.png
+-rw-r--r--  1 runner runner  186175 Jan  1 20:25 shot-tablet-home.png
+-rw-r--r--  1 runner runner  178724 Jan  1 20:23 shot-tablet-pane-0.png
+-rw-r--r--  1 runner runner  146749 Jan  1 20:23 shot-tablet-pane-1.png
+-rw-r--r--  1 runner runner  150210 Jan  1 20:23 shot-tablet-pane-2.png
+-rw-r--r--  1 runner runner  139640 Jan  1 20:23 shot-tablet-pane-3.png
+-rw-r--r--  1 runner runner   43662 Jan  1 20:17 shot-welcome.png
+-rw-r--r--  1 runner runner  158753 Jan  1 20:25 shot-wide.png
+-rw-r--r--  1 runner runner   37670 Jan  1 20:21 shot-widget-preview-2x2-ar.png
+-rw-r--r--  1 runner runner   41590 Jan  1 20:21 shot-widget-preview-2x2.png
+-rw-r--r--  1 runner runner   55623 Jan  1 20:21 shot-widget-preview-en.png
+-rw-r--r--  1 runner runner   56007 Jan  1 20:26 shot-widget-preview.png
+-rw-r--r--  1 runner runner 1365514 Jan  1 20:28 shot-widget.png
+-rw-r--r--  1 runner runner    9402 Jan  1 20:29 stub.log
+-rw-r--r--  1 runner runner   21604 Jan  1 20:26 ui-compose.xml
+-rw-r--r--  1 runner runner      39 Jan  1 20:26 ui-compose.xml.log
+-rw-r--r--  1 runner runner   12632 Jan  1 20:28 ui-launcher.xml
+-rw-r--r--  1 runner runner      39 Jan  1 20:28 ui-launcher.xml.log
+-rw-r--r--  1 runner runner   11952 Jan  1 20:22 ui-lists.xml
+-rw-r--r--  1 runner runner      39 Jan  1 20:22 ui-lists.xml.log
+-rw-r--r--  1 runner runner    9445 Jan  1 20:28 ui-missing-Add_task_.xml
+-rw-r--r--  1 runner runner   24056 Jan  1 20:20 ui-missing-All_lists_.xml
+-rw-r--r--  1 runner runner    9445 Jan  1 20:29 ui-missing-Call_the_dentist_.xml
+-rw-r--r--  1 runner runner   24051 Jan  1 20:19 ui-missing-Chosen_days_.xml
+-rw-r--r--  1 runner runner   24055 Jan  1 20:19 ui-missing-Close_.xml
+-rw-r--r--  1 runner runner   27028 Jan  1 20:25 ui-missing-Fix_widget_refresh_bug_.xml
+-rw-r--r--  1 runner runner    9446 Jan  1 20:20 ui-missing-Home_.xml
+-rw-r--r--  1 runner runner    9445 Jan  1 20:29 ui-missing-Mark_done_.xml
+-rw-r--r--  1 runner runner   24056 Jan  1 20:28 ui-missing-New_task_.xml
+-rw-r--r--  1 runner runner    4759 Jan  1 20:27 ui-missing-Open_menu_.xml
+-rw-r--r--  1 runner runner   24355 Jan  1 20:22 ui-missing-____________________.xml
+-rw-r--r--  1 runner runner   27631 Jan  1 20:27 ui-picker.xml
+-rw-r--r--  1 runner runner      39 Jan  1 20:27 ui-picker.xml.log
+-rw-r--r--  1 runner runner    9446 Jan  1 20:20 ui-profile.xml
+-rw-r--r--  1 runner runner      39 Jan  1 20:20 ui-profile.xml.log
+-rw-r--r--  1 runner runner   40175 Jan  1 20:25 ui-tablet-no-detail.xml
+-rw-r--r--  1 runner runner  215754 Jan  1 20:27 ui-widget-after-tap.png
+-rw-r--r--  1 runner runner   22908 Jan  1 20:28 ui-widget-preview.xml
+-rw-r--r--  1 runner runner      39 Jan  1 20:27 ui-widget-preview.xml.log
+-rw-r--r--  1 runner runner   24055 Jan  1 20:29 ui.xml
+-rw-r--r--  1 runner runner      39 Jan  1 20:29 ui.xml.log
+-rw-r--r--  1 runner runner    1768 Jan  1 20:17 unit-tests.log
+-rw-r--r--  1 runner runner   24055 Jan  1 20:29 verify-a1.xml
+-rw-r--r--  1 runner runner  168490 Jan  1 20:29 verify-b1-home.png
+-rw-r--r--  1 runner runner   24055 Jan  1 20:29 verify-b1.xml
+-rw-r--r--  1 runner runner   12632 Jan  1 20:29 verify-b2-launcher.xml
+-rw-r--r--  1 runner runner     907 Jan  1 20:29 verify.txt
