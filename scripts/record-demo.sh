@@ -1679,6 +1679,13 @@ adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4
 dump_ui ui-ar-reminder.xml >/dev/null 2>&1 || true
 shot shot-ar-reminder-notification.png
+# اسم القناة نفسه: صفحة إعدادات إشعارات التطبيق بتعرض الاسم اللي القناة اتسجلت بيه
+# (الواجهة دي بلغة النظام، بس اسم القناة جاي من موارد التطبيق).
+adb shell am start -a android.settings.APP_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE $PKG >/dev/null 2>&1 || say "ar reminder: the notification settings page did not open"
+sleep 5
+shot shot-ar-reminder-channel.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
 if ! grep -q "اشتري لبن وعيش" "$OUT/ui-ar-reminder.xml" 2>/dev/null; then
   say "ar reminder: nothing in the shade on the first look; one more pass"
   adb shell cmd statusbar collapse >/dev/null 2>&1 || true
