@@ -1690,7 +1690,10 @@ dump_ui ui-ar-reminder.xml >/dev/null 2>&1 || true
 shot shot-ar-reminder-notification.png
 # اسم القناة نفسه: صفحة إعدادات إشعارات التطبيق بتعرض الاسم اللي القناة اتسجلت بيه
 # (الواجهة دي بلغة النظام، بس اسم القناة جاي من موارد التطبيق).
-adb shell am start -a android.settings.APP_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE $PKG >/dev/null 2>&1 || say "ar reminder: the notification settings page did not open"
+# الشيد لازم يتقفل الأول، وإلا صفحة الإعدادات بتفتح وراه واللقطة بتطلع للشيد
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -W -a android.settings.APP_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE $PKG >/dev/null 2>&1 || say "ar reminder: the notification settings page did not open"
 sleep 5
 shot shot-ar-reminder-channel.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true
