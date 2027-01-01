@@ -200,7 +200,7 @@ private fun AgendaRow(
                     // الوقت مش بيتكرر: هو أصلاً في العمود اللي على الشمال
                     if (showDate) add(t.day(today).pretty())
                     if (!showTime) prettyTime(t.time)?.let { add(it) }
-                    t.durationMin?.takeIf { it > 0 }?.let { add("${it}m") }
+                    t.durationMin?.takeIf { it > 0 }?.let { add(stringResource(R.string.duration_min_short, it)) }
                     Tags.label(t.tag).takeIf { it.isNotBlank() }?.let { add(it) }
                 }.joinToString("  ·  ")
                 if (meta.isNotBlank()) {
