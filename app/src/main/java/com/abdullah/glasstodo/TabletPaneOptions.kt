@@ -29,21 +29,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * تلات أشكال للبانل اليمين على التابلت، بدل عمود الكروت الحالي.
+ * تلات أشكال للبانل اليمين على التابلت، بديل عمود الكروت الحالي.
  *
  * دي معاينات بس: الشكل بيتقرا من إعداد [PanePref] اللي بيتكتب في الجهاز وقت
- * التصوير، وافتراضيًا التطبيق بيفضل على البانل القديم (٠). مفيش أي تغيير في
- * التصميم الموجود لحد ما يختار واحد منهم.
+ * التصوير، وافتراضيًا التطبيق بيفضل على البانل القديم (٠).
  */
 object PanePref {
     private const val PREFS = "profile_prefs"
     private const val KEY = "pane_style"
 
-    /** 0 = البانل الحالي، 1 = الشريط، 2 = اللحظة، 3 = الأعمدة */
+    /** 0 = البانل الحالي، 1 = المسطرة، 2 = اللحظة، 3 = الساعات */
     fun style(c: Context): Int =
         c.getSharedPreferences(PREFS, 0).getString(KEY, "0")?.toIntOrNull() ?: 0
 }
@@ -54,8 +54,27 @@ private fun hourOf(t: Todo): Int? {
     return h.coerceIn(0, 23)
 }
 
+/** سطر واحد فوق كل شكل: التاريخ على جنب، وعدد النهاردة على الجنب التاني. */
+@Composable
+private fun PaneHead(today: LocalDate, live: Int, done: Int, overdue: Int) {
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        TText(
+            today.format(DateTimeFormatter.ofPattern("EEEE · d MMMM", Locale.getDefault())),
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.outline,
+        )
+        Spacer(Modifier.weight(1f))
+        TText(
+            "$live  ·  $done  ·  $overdue",
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.outline,
+        )
+    }
+}
+
 /* ------------------------------------------------------------------ */
-/* ١) الشريط: يوم كامل على مسطرة ساعات، مفيش كروت خالص                */
+/* ١) المسطرة: اليوم كله على خط ساعات واحد، مفيش كروت                    */
 /* ------------------------------------------------------------------ */
 
 @Composable
@@ -69,57 +88,54 @@ fun TapePane(
     val todays = items.filter { it.day(today) == today }
     val live = todays.filter { !it.done }
     val done = todays.filter { it.done }
+    val overdue = items.count { !it.done && it.day(today) < today }
     val byHour = remember(items, today) {
         live.filter { hourOf(it) != null }.groupBy { hourOf(it)!! }
     }
     val timeless = live.filter { hourOf(it) == null }
-    val nowHour = java.time.LocalTime.now().hour
+    val nowHour = LocalTime.now().hour
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = 820.dp).fillMaxWidth()
+            Modifier.widthIn(max = 620.dp).fillMaxHeight()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 40.dp, vertical = 34.dp),
+                .padding(horizontal = 8.dp, vertical = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            TText(
-                today.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault())),
-                style = MaterialTheme.typography.titleMedium,
-                color = scheme.onSurface,
-            )
-            Spacer(Modifier.height(20.dp))
-
-            // كل ساعة سطر: الرقم، ثم الخط الراسي اللي بيمشي على طول اليوم، وبعده المهام
-            for (h in 6..23) {
-                val at = byHour[h].orEmpty()
-                Row(Modifier.fillMaxWidth().height(if (at.isEmpty()) 30.dp else 30.dp + 26.dp * at.size)) {
-                    Box(Modifier.width(64.dp).fillMaxHeight(), contentAlignment = Alignment.TopEnd) {
-                        TText(
-                            "%02d".format(h),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (h == nowHour) scheme.onSurface else scheme.outline,
+            PaneHead(today, live.size, done.size, overdue)
+            Column(Modifier.fillMaxWidth()) {
+                for (h in 6..23) {
+                    val at = byHour[h].orEmpty()
+                    Row(Modifier.fillMaxWidth().height(if (at.isEmpty()) 30.dp else 30.dp + 30.dp * at.size)) {
+                        Box(Modifier.width(58.dp).fillMaxHeight(), contentAlignment = Alignment.TopEnd) {
+                            TText(
+                                "%02d".format(h),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (h == nowHour) scheme.onSurface else scheme.outline,
+                            )
+                        }
+                        Box(
+                            Modifier.width(if (h == nowHour) 2.dp else 1.dp).fillMaxHeight()
+                                .background(if (h == nowHour) scheme.secondary else scheme.outlineVariant),
                         )
-                    }
-                    Box(
-                        Modifier.width(if (h == nowHour) 2.dp else 1.dp).fillMaxHeight()
-                            .background(if (h == nowHour) scheme.secondary else scheme.outlineVariant),
-                    )
-                    Column(
-                        Modifier.weight(1f).padding(start = 18.dp, top = 2.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        at.forEach { t ->
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                                    .tapScale { onOpen(t) }.padding(vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                TText(
-                                    t.text,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = scheme.onSurface,
-                                    maxLines = 1,
-                                )
+                        Column(
+                            Modifier.weight(1f).padding(start = 20.dp, top = 1.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            at.forEach { t ->
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                                        .tapScale { onOpen(t) }.padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    TText(
+                                        t.text,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                    )
+                                }
                             }
                         }
                     }
@@ -127,45 +143,54 @@ fun TapePane(
             }
 
             if (timeless.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                TText(
-                    stringResource(R.string.canvas_no_time),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.outline,
-                )
-                Spacer(Modifier.height(6.dp))
-                timeless.forEach { t ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                            .tapScale { onOpen(t) }.padding(vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(scheme.outline))
-                        TText(t.text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TText(
+                        stringResource(R.string.canvas_no_time),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.outline,
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Box(Modifier.weight(1f).height(1.dp).background(scheme.outlineVariant))
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    timeless.forEach { t ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                                .tapScale { onOpen(t) }.padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(Modifier.size(6.dp).clip(CircleShape).background(scheme.outline))
+                            TText(
+                                t.text,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = scheme.onSurface,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
 
             if (done.isNotEmpty()) {
-                Spacer(Modifier.height(22.dp))
                 Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant))
-                Spacer(Modifier.height(10.dp))
-                done.forEach { t ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                            .tapScale { onToggle(t) }.padding(vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(scheme.secondary))
-                        TText(
-                            t.text,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = scheme.outline,
-                            textDecoration = TextDecoration.LineThrough,
-                            maxLines = 1,
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    done.forEach { t ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                                .tapScale { onToggle(t) }.padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(Modifier.size(6.dp).clip(CircleShape).background(scheme.secondary))
+                            TText(
+                                t.text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.outline,
+                                textDecoration = TextDecoration.LineThrough,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -174,7 +199,7 @@ fun TapePane(
 }
 
 /* ------------------------------------------------------------------ */
-/* ٢) اللحظة: مهمة واحدة كبيرة، والباقي نقط                              */
+/* ٢) اللحظة: مهمة واحدة كبيرة في نص البانل، والباقي نقط               */
 /* ------------------------------------------------------------------ */
 
 @Composable
@@ -188,70 +213,73 @@ fun NowPane(
     val todays = items.filter { it.day(today) == today }
     val live = todays.filter { !it.done }
     val done = todays.filter { it.done }
+    val overdue = items.count { !it.done && it.day(today) < today }
     val next = live.filter { !it.time.isNullOrBlank() }
         .sortedWith(compareBy({ asciiDigits(it.time.orEmpty()) }, { it.text }))
         .firstOrNull() ?: live.firstOrNull()
-    val overdue = items.count { !it.done && it.day(today) < today }
+    val total = todays.size
+    val progress = if (total == 0) 0f else done.size.toFloat() / total
 
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 56.dp, vertical = 48.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        TText(
-            today.format(DateTimeFormatter.ofPattern("EEEE · d MMMM", Locale.getDefault())),
-            style = MaterialTheme.typography.labelMedium,
-            color = scheme.outline,
-        )
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = 700.dp).fillMaxHeight().padding(vertical = 26.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            PaneHead(today, live.size, done.size, overdue)
 
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (next != null) {
-                prettyTime(next.time)?.let {
-                    TText(it, style = MaterialTheme.typography.labelMedium, color = scheme.outline)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (next != null) {
+                        prettyTime(next.time)?.let {
+                            TText(it, style = MaterialTheme.typography.headlineSmall, color = scheme.outline)
+                        }
+                        TText(
+                            next.text,
+                            style = MaterialTheme.typography.displayMedium,
+                            color = scheme.onSurface,
+                            maxLines = 3,
+                        )
+                        next.durationMin?.takeIf { it > 0 }?.let {
+                            TText(
+                                stringResource(R.string.duration_min_short, it),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = scheme.outline,
+                            )
+                        }
+                    } else {
+                        TText(
+                            stringResource(R.string.canvas_clear),
+                            style = MaterialTheme.typography.displayMedium,
+                            color = scheme.onSurface,
+                        )
+                        TText(
+                            stringResource(R.string.canvas_clear_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.outline,
+                        )
+                    }
                 }
-                TText(
-                    next.text,
-                    style = MaterialTheme.typography.displaySmall,
-                    color = scheme.onSurface,
-                    maxLines = 3,
-                )
-                next.durationMin?.takeIf { it > 0 }?.let {
-                    TText(
-                        stringResource(R.string.duration_min_short, it),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = scheme.outline,
-                    )
-                }
-            } else {
-                TText(
-                    stringResource(R.string.canvas_clear),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = scheme.onSurface,
-                )
+                Donut(progress, dia = 132.dp)
             }
-        }
 
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            // صف نقط: كل مهمة نقطة، المخلّصة مليانة
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                todays.take(18).forEach { t ->
-                    Box(
-                        Modifier.size(if (t.done) 8.dp else 6.dp).clip(CircleShape)
-                            .background(if (t.done) scheme.secondary else scheme.surfaceContainerHigh)
-                            .tapScale { if (t.done) onToggle(t) else onOpen(t) },
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    todays.take(20).forEach { t ->
+                        Box(
+                            Modifier.size(if (t.done) 10.dp else 7.dp).clip(CircleShape)
+                                .background(if (t.done) scheme.secondary else scheme.surfaceContainerHigh)
+                                .tapScale { if (t.done) onToggle(t) else onOpen(t) },
+                        )
+                    }
                 }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant))
             }
-            TText(
-                "${live.size}  ·  ${done.size}  ·  $overdue",
-                style = MaterialTheme.typography.labelMedium,
-                color = scheme.outline,
-            )
         }
     }
 }
 
 /* ------------------------------------------------------------------ */
-/* ٣) الأعمدة: اليوم زي إيكولايزر، عمود لكل ساعة                        */
+/* ٣) الساعات: اليوم زي إيكولايزر، عمود لكل ساعة                        */
 /* ------------------------------------------------------------------ */
 
 @Composable
@@ -264,64 +292,82 @@ fun ColumnsPane(
     val scheme = MaterialTheme.colorScheme
     val todays = items.filter { it.day(today) == today }
     val live = todays.filter { !it.done }
+    val done = todays.filter { it.done }
+    val overdue = items.count { !it.done && it.day(today) < today }
     val counts = remember(items, today) {
         IntArray(24).also { arr -> live.forEach { t -> hourOf(t)?.let { arr[it] = arr[it] + 1 } } }
     }
     val peak = (counts.maxOrNull() ?: 0).coerceAtLeast(1)
-    val nowHour = java.time.LocalTime.now().hour
+    val nowHour = LocalTime.now().hour
     val next = live.filter { !it.time.isNullOrBlank() }
         .sortedWith(compareBy({ asciiDigits(it.time.orEmpty()) }, { it.text }))
         .firstOrNull()
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = 900.dp).fillMaxWidth().padding(horizontal = 44.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            Modifier.widthIn(max = 720.dp).fillMaxHeight().padding(vertical = 26.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(Modifier.fillMaxWidth().height(190.dp), verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (h in 0..23) {
-                    val n = counts[h]
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight(),
-                        verticalArrangement = Arrangement.Bottom,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            Modifier.fillMaxWidth()
-                                .height((8f + 150f * (n.toFloat() / peak)).dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(
-                                    when {
-                                        h == nowHour -> scheme.secondary
-                                        n > 0 -> scheme.surfaceContainerHigh
-                                        else -> scheme.surfaceContainerLow
-                                    }
-                                ),
-                        )
+            PaneHead(today, live.size, done.size, overdue)
+
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().height(300.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    for (h in 0..23) {
+                        val n = counts[h]
+                        Column(
+                            Modifier.weight(1f).fillMaxHeight(),
+                            verticalArrangement = Arrangement.Bottom,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                Modifier.fillMaxWidth()
+                                    .height((10f + 260f * (n.toFloat() / peak)).dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(
+                                        when {
+                                            h == nowHour -> scheme.secondary
+                                            n > 0 -> scheme.surfaceContainerHigh
+                                            else -> scheme.surfaceContainerLow
+                                        }
+                                    ),
+                            )
+                        }
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    listOf("00", "06", "12", "18", "23").forEach {
+                        TText(it, style = MaterialTheme.typography.labelSmall, color = scheme.outline)
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                listOf("00", "06", "12", "18", "23").forEach {
-                    TText(it, style = MaterialTheme.typography.labelSmall, color = scheme.outline)
+
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                next?.let { t ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                            .tapScale { onOpen(t) }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        TText(
+                            prettyTime(t.time).orEmpty(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = scheme.outline,
+                        )
+                        TText(
+                            t.text,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                        )
+                    }
                 }
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant))
-            next?.let { t ->
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                        .tapScale { onOpen(t) }.padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    TText(
-                        prettyTime(t.time).orEmpty(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = scheme.outline,
-                    )
-                    TText(t.text, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1)
-                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant))
             }
         }
     }
