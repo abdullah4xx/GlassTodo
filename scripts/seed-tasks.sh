@@ -7,15 +7,15 @@
 # reach the home screen without putting his real password anywhere near the repo.
 #
 # Call seed after the app has created its prefs dir at least once, with $PKG and $OUT set.
-seed() { # $1 = en | ar : لغة نصوص المهام في اللقطات
-  local TODAY DEV_HHMM NOW_MS SOON LATE SEED_LANG=${1:-en}
+seed() { # $1 = en | ar : لغة نصوص المهام في اللقطات، $2 = بعد كام دقيقة (٩ افتراضيًا)
+  local TODAY DEV_HHMM NOW_MS SOON LATE SEED_LANG=${1:-en} SOON_MIN=${2:-9}
   TODAY=$(adb shell date +%F | tr -d '\r')
   DEV_HHMM=$(adb shell date +%H:%M | tr -d '\r')
   NOW_MS=$(($(date +%s) * 1000))
   # Times come from the device's own clock, so no timezone guessing is involved.
   # soon = 9 min out (its countdown reads 0:09 and drops to 0:08 while the stills run),
   # late = 12 min ago (the red "متأخر" state and the "Due now" banner).
-  SOON=$(python3 -c "import datetime,sys; print((datetime.datetime.strptime(sys.argv[1],'%H:%M')+datetime.timedelta(minutes=9)).strftime('%H:%M'))" "$DEV_HHMM")
+  SOON=$(python3 -c "import datetime,sys; print((datetime.datetime.strptime(sys.argv[1],'%H:%M')+datetime.timedelta(minutes=int(sys.argv[2]))).strftime('%H:%M'))" "$DEV_HHMM" "$SOON_MIN")
   LATE=$(python3 -c "import datetime,sys; print((datetime.datetime.strptime(sys.argv[1],'%H:%M')-datetime.timedelta(minutes=12)).strftime('%H:%M'))" "$DEV_HHMM")
   say "device time $DEV_HHMM -> soon=$SOON late=$LATE"
   python3 - "$TODAY" "$NOW_MS" "$SOON" "$LATE" "$SEED_LANG" <<'PY'

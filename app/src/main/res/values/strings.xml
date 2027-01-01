@@ -363,4 +363,12 @@
     <string name="settings_language">Language</string>
     <string name="widget_transparency_fmt">Widget transparency %1$d%%</string>
     <string name="widget_reset">Reset</string>
+
+    <!-- الودجت والإشعارات: نصوص من الموارد عشان تتبع اللغة المختارة -->
+    <string name="widget_empty_title">No tasks</string>
+    <string name="widget_empty_sub">Tap + to add one</string>
+    <string name="reminders_channel">Task reminders</string>
+    <string name="reminders_channel_desc">Shows up when a task\'s time arrives</string>
+    <string name="reminder_now">Now · %1$s</string>
+    <string name="reminder_time">It\'s time</string>
 </resources>

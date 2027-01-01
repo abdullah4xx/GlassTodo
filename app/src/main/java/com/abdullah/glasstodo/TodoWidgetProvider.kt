@@ -71,6 +71,13 @@ class TodoWidgetProvider : AppWidgetProvider() {
                 rv.setViewPadding(R.id.list, 8, 4, 4, 2)
             }
             rv.setTextColor(R.id.plus, p.text.toArgb())
+            // الودجت بيترسم في اللانشر، فمش بياخد لغة التطبيق لوحده: بنكتب النصوص
+            // باللغة المختارة هنا، وبنحط اتجاه التخطيط معاها عشان العربي يبقى من اليمين.
+            val lc = LocalePrefs.localized(c)
+            val ar = LocalePrefs.isArabic(c)
+            rv.setInt(R.id.root, "setLayoutDirection", if (ar) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
+            rv.setTextViewText(R.id.empty_title, lc.getString(R.string.widget_empty_title))
+            rv.setTextViewText(R.id.empty_sub, lc.getString(R.string.widget_empty_sub))
             val empty = items.isEmpty()
             rv.setViewVisibility(R.id.list, if (empty) View.GONE else View.VISIBLE)
             rv.setViewVisibility(R.id.empty, if (empty) View.VISIBLE else View.GONE)

@@ -3,6 +3,7 @@ name: Build APK + demo recording
 on:
   push:
     tags: ["v*"]
+    branches: [fix/profile-door]
   workflow_dispatch:
 
 permissions:

@@ -31,6 +31,10 @@ internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean, co
         // ٢×٢: نفس الصف بس بتخطيط العنوان فيه سطرين، عشان العنوان الطويل بيتقص
         // على عرض ضيّق. باقي العناصر بنفس الـ id فكل النداءات تحت شغالة زي ما هي.
         val rv = RemoteViews(c.packageName, if (compact) R.layout.widget_item_compact else R.layout.widget_item)
+        rv.setInt(
+            R.id.item, "setLayoutDirection",
+            if (LocalePrefs.isArabic(c)) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR,
+        )
         val done = t.done
         // دايرة رفيعة، والعلامة بتدخل بأنيميشن (ViewFlipper)
         rv.setInt(R.id.flip, "setDisplayedChild", if (done) 1 else 0)
@@ -87,7 +91,7 @@ internal fun widgetRow(c: Context, t: Todo, palette: Palette, first: Boolean, co
             else -> {
                 rv.setViewVisibility(R.id.cd, View.GONE)
                 rv.setViewVisibility(R.id.tm, View.VISIBLE)
-                rv.setTextViewText(R.id.tm, OVERDUE)
+                rv.setTextViewText(R.id.tm, LocalePrefs.localized(c).getString(R.string.countdown_overdue))
                 rv.setTextColor(R.id.tm, GtColors.overdueArgb)
             }
         }

@@ -59,10 +59,16 @@ object Reminders {
     fun ensureChannel(c: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = c.getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CHANNEL_ID) != null) return
+        // الاسم والوصف بيتكتبوا باللغة المختارة. القناة اللي اتعملت قبل كده بيتحدّث اسمها
+        // لو ندهنا عليها تاني بنفس الـid، فمش محتاجين نمسحها.
+        val lc = LocalePrefs.localized(c)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Task reminders", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Shows up when a task's time arrives"
+            NotificationChannel(
+                CHANNEL_ID,
+                lc.getString(R.string.reminders_channel),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = lc.getString(R.string.reminders_channel_desc)
             }
         )
     }
@@ -80,7 +86,8 @@ object Reminders {
             Intent(c, TaskActionReceiver::class.java).setAction(ACTION_DONE).putExtra("id", t.id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val body = if (t.durationMin != null) "Now · ${durationLabel(t.durationMin)}" else "It's time"
+        val lc = LocalePrefs.localized(c)
+        val body = if (t.durationMin != null) lc.getString(R.string.reminder_now, durationLabel(t.durationMin)) else lc.getString(R.string.reminder_time)
         val n = NotificationCompat.Builder(c, CHANNEL_ID)
             .setSmallIcon(R.drawable.gt_mark)
             .setContentTitle(t.text)

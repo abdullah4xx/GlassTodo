@@ -346,4 +346,11 @@
     <string name="settings_language">اللغة</string>
     <string name="widget_transparency_fmt">شفافية الودجت %1$d%%</string>
     <string name="widget_reset">إرجاع</string>
+
+    <string name="widget_empty_title">مفيش مهام</string>
+    <string name="widget_empty_sub">اضغط + تضيف واحدة</string>
+    <string name="reminders_channel">تذكير المهام</string>
+    <string name="reminders_channel_desc">بيظهر لما ميعاد المهمة يجي</string>
+    <string name="reminder_now">دلوقتي · %1$s</string>
+    <string name="reminder_time">جاء الميعاد</string>
 </resources>

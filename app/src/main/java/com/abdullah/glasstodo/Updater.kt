@@ -589,11 +589,12 @@ object Updater {
             PackageManager.PERMISSION_GRANTED
         ) return
         val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return
+        val lc = LocalePrefs.localized(c)
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL_UPDATE) == null) {
             nm.createNotificationChannel(
                 android.app.NotificationChannel(
                     CHANNEL_UPDATE,
-                    c.getString(R.string.updater_channel),
+                    lc.getString(R.string.updater_channel),
                     android.app.NotificationManager.IMPORTANCE_DEFAULT,
                 )
             )
@@ -608,8 +609,8 @@ object Updater {
         )
         val n = androidx.core.app.NotificationCompat.Builder(c, CHANNEL_UPDATE)
             .setSmallIcon(R.drawable.gt_mark)
-            .setContentTitle(c.getString(R.string.updater_notif_title))
-            .setContentText(c.getString(R.string.updater_notif_body, version))
+            .setContentTitle(lc.getString(R.string.updater_notif_title))
+            .setContentText(lc.getString(R.string.updater_notif_body, version))
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()

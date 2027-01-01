@@ -1637,5 +1637,41 @@ sleep 2
   echo "feature_stills=$(ls "$OUT"/shot-priority-home.png "$OUT"/shot-priority-sheet.png "$OUT"/shot-streak.png "$OUT"/shot-start-day.png "$OUT"/shot-focus.png "$OUT"/shot-weekly-review.png 2>/dev/null | wc -l)"
 } >> "$OUT/notes.txt" 2>/dev/null || true
 
+
+# ---- ودجت فاضي: النصين اللي جواه لازم يتبعوا اللغة المختارة ----
+widget_empty_proof() { # $1 = en|ar، $2 = اسم اللقطة
+  local lang=$1 name=$2
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && printf \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>\n<map>\n    <string name=\\\"items\\\">[]</string>\n</map>\n\" > shared_prefs/todo_prefs.xml'" >/dev/null 2>&1 || say "widget empty: clearing the tasks failed"
+  adb shell "run-as $PKG sh -c 'printf \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>\n<map>\n    <string name=\\\"lang\\\">$lang</string>\n</map>\n\" > shared_prefs/profile_prefs.xml'" >/dev/null 2>&1 || say "widget empty: writing the language failed"
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  sleep 1
+  adb shell am start -W -a com.abdullah.glasstodo.WIDGET_PREVIEW -n $PKG/.IconWidgetPreview >/dev/null 2>&1 || say "widget empty: the preview did not start"
+  sleep 6
+  shot "$name"
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 2
+}
+widget_empty_proof en shot-widget-empty-en
+widget_empty_proof ar shot-widget-empty-ar
+
+# ---- إشعار التذكير بالعربي: مهمة ميعادها بعد دقيقة، وبنستنى المنبّه نفسه ----
+seed ar 1 || say "ar reminder: seed failed"
+adb shell am force-stop $PKG >/dev/null 2>&1
+sleep 1
+launch >/dev/null 2>&1 || true
+sleep 8
+for i in $(seq 1 20); do
+  if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "com.abdullah.glasstodo"; then
+    say "ar reminder: the notification is up after $((i * 10))s"
+    break
+  fi
+  sleep 10
+done
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+sleep 3
+shot shot-ar-reminder-notification.png
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+sleep 2
+
 # التحديث آخر حاجة: بيثبّت نسخة release مش debuggable، وبعدها run-as بيقف
 update_proof || say "update: proof returned $?"

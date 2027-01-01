@@ -72,7 +72,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:includeFontPadding="false"
-                    android:text="No tasks"
+                    android:text="@string/widget_empty_title"
                     android:textSize="13sp" />
 
                 <TextView
@@ -81,7 +81,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:includeFontPadding="false"
-                    android:text="Tap + to add one"
+                    android:text="@string/widget_empty_sub"
                     android:textSize="11sp" />
             </LinearLayout>
         </FrameLayout>
