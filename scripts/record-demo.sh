@@ -1291,6 +1291,15 @@ shot shot-ar-lists.png
 lists_check "كل القوائم"
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 2
+# نفس الباب على الموبايل بالعربي (412dp)، قبل ما الشاشة تتغيّر لمقاس التابلت
+launch >/dev/null 2>&1 || true
+sleep 4
+tap content-desc "Profile" || tap text "حسابي" || true
+sleep 4
+shot shot-ar-profile-phone.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+
 # بالإحداثيات كانت بتضيع؛ بنفتح القائمة باسمها وبعدين ندوس العنصر بنصه
 # البروفايل: على مقاس تابلت فيه ريل بأسماء حقيقية، فبنوصله بنصه مش بإحداثيات فان مرسوم
 adb shell wm size 2560x1600 >/dev/null 2>&1
