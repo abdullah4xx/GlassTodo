@@ -1651,10 +1651,14 @@ widget_empty_proof() { # $1 = en|ar، $2 = اسم اللقطة
   adb shell input keyevent 4 >/dev/null 2>&1 || true
   sleep 2
 }
-widget_empty_proof en shot-widget-empty-en
-widget_empty_proof ar shot-widget-empty-ar
+widget_empty_proof en shot-widget-empty-en.png
+widget_empty_proof ar shot-widget-empty-ar.png
 
 # ---- إشعار التذكير بالعربي: مهمة ميعادها بعد دقيقة، وبنستنى المنبّه نفسه ----
+# من غير الإذنين دول الإشعار مش بيظهر خالص (أو الألارم بيتأخر دقايق):
+# صلاحية الإشعارات بقت مطلوبة من أندرويد 13، والألارم الدقيق من 12.
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || say "ar reminder: the notification permission did not take"
+adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || say "ar reminder: the exact-alarm appop did not take"
 seed ar 1 || say "ar reminder: seed failed"
 adb shell am force-stop $PKG >/dev/null 2>&1
 sleep 1
@@ -1662,13 +1666,14 @@ launch >/dev/null 2>&1 || true
 sleep 8
 # بنستنى إشعار متسجّل فعلًا، مش مجرد سطر القناة: dumpsys بيسجّل القناة حتى
 # والإشعار نفسه لسه ما جاش، وده اللي خلّى الشيد يتصوّر فاضي في المرة الأولى.
-for i in $(seq 1 24); do
+for i in $(seq 1 30); do
   if adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=com.abdullah.glasstodo" | grep -q "android.title"; then
     say "ar reminder: the notification is up after $((i * 10))s"
     break
   fi
   sleep 10
 done
+say "ar reminder: notif-granted=$(adb shell dumpsys package $PKG | grep -c 'POST_NOTIFICATIONS: granted=true') alarm-entries=$(adb shell dumpsys alarm | grep -c com.abdullah.glasstodo)"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4
 dump_ui ui-ar-reminder.xml >/dev/null 2>&1 || true

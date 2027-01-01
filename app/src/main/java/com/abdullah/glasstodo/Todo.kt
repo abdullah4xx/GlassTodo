@@ -201,6 +201,16 @@ fun durationLabel(min: Int?): String {
  * نفس الحساب من غير موارد، عشان يتختبر. الوحدات بتتمرر: "h" و" min" في الإنجليزي،
  * "س" و"د" في العربي.
  */
+/** نفس [durationLabel] بس بوحدات اللغة اللي اختارها هو، مش لغة النظام. */
+fun durationLabel(c: android.content.Context, min: Int?): String {
+    val ar = LocalePrefs.language(c) == LocalePrefs.AR
+    return durationLabel(
+        min,
+        c.getString(if (ar) R.string.unit_hour_ar else R.string.unit_hour_en),
+        c.getString(if (ar) R.string.unit_minute_ar else R.string.unit_minute_en),
+    )
+}
+
 fun durationLabel(min: Int?, hour: String, minute: String): String {
     if (min == null || min <= 0) return ""
     return when {

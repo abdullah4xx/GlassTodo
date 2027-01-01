@@ -87,7 +87,7 @@ object Reminders {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val lc = LocalePrefs.localized(c)
-        val body = if (t.durationMin != null) lc.getString(R.string.reminder_now, durationLabel(t.durationMin)) else lc.getString(R.string.reminder_time)
+        val body = if (t.durationMin != null) lc.getString(R.string.reminder_now, durationLabel(c, t.durationMin)) else lc.getString(R.string.reminder_time)
         val n = NotificationCompat.Builder(c, CHANNEL_ID)
             .setSmallIcon(R.drawable.gt_mark)
             .setContentTitle(t.text)
@@ -97,7 +97,7 @@ object Reminders {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(open)
-            .addAction(0, "Mark done", done)
+            .addAction(0, lc.getString(R.string.edit_mark_done), done)
             .build()
         runCatching { nm.notify(NOTIFY_BASE + (t.id.hashCode() and 0xFF), n) }
     }
