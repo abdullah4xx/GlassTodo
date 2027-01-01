@@ -1660,15 +1660,27 @@ adb shell am force-stop $PKG >/dev/null 2>&1
 sleep 1
 launch >/dev/null 2>&1 || true
 sleep 8
-for i in $(seq 1 20); do
-  if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "com.abdullah.glasstodo"; then
+# بنستنى إشعار متسجّل فعلًا، مش مجرد سطر القناة: dumpsys بيسجّل القناة حتى
+# والإشعار نفسه لسه ما جاش، وده اللي خلّى الشيد يتصوّر فاضي في المرة الأولى.
+for i in $(seq 1 24); do
+  if adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=com.abdullah.glasstodo" | grep -q "android.title"; then
     say "ar reminder: the notification is up after $((i * 10))s"
     break
   fi
   sleep 10
 done
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
-sleep 3
+sleep 4
+dump_ui ui-ar-reminder.xml >/dev/null 2>&1 || true
+if ! grep -q "اشتري لبن وعيش" "$OUT/ui-ar-reminder.xml" 2>/dev/null; then
+  say "ar reminder: not in the shade yet, collapsing and reopening"
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  sleep 2
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 4
+  dump_ui ui-ar-reminder.xml >/dev/null 2>&1 || true
+fi
+say "ar reminder: in the shade: $(grep -o 'text="[^"]*"' "$OUT/ui-ar-reminder.xml" 2>/dev/null | head -8 | tr '\n' ' ')"
 shot shot-ar-reminder-notification.png
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 sleep 2
