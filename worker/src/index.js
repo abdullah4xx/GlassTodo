@@ -12,6 +12,10 @@
 //   POST   /auth/logout           خروج
 //   GET    /auth/me               الحساب الحالي
 //   POST   /auth/password         تغيير الباسورد
+//   POST   /auth/passkey/login/options|verify   دخول بالبصمة (passkey)
+//   POST   /auth/passkey/register/options|verify إضافة بصمة (محتاج جلسة)
+//   GET    /auth/passkey          بصمات الحساب
+//   POST   /auth/passkey/remove   مسح بصمة أو كل البصمات
 //
 // مسارات المهام (كلها محدودة بالحساب اللي داخل):
 //   GET    /todos                كل المهام (بما فيها المحذوفة) — نفس سلوك المزامنة القديم
@@ -1145,6 +1149,132 @@ async function findUserByLogin(env, username) {
   return env.DB.prepare("SELECT * FROM users WHERE username_lower = ?").bind(key).first();
 }
 
+
+/* ---------- البصمة (WebAuthn / passkeys) ---------- */
+
+// كلمة السر فضلت زي ما هي. البصمة زيادة عليها: مفتاح خاص على جهاز صاحبه،
+// واحنا عندنا المفتاح العام بس. كل تحدي بيتستخدم مرة واحدة.
+const PASSKEY_RP_NAME = "Tend";
+
+function b64url(bytes) {
+  const view = new Uint8Array(bytes);
+  let s = "";
+  for (let i = 0; i < view.length; i++) s += String.fromCharCode(view[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function b64urlDecode(value) {
+  const s = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const padded = s.length % 4 ? s + "=".repeat(4 - (s.length % 4)) : s;
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function sha256Bytes(bytes) {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+}
+
+function concatBytes(a, b) {
+  const out = new Uint8Array(a.length + b.length);
+  out.set(a, 0);
+  out.set(b, a.length);
+  return out;
+}
+
+function equalBytes(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+// الموقع نفسه هو الـrelying party، ولو فيه RP_ID في الإعدادات بياخد الأولوية.
+function rpIdFor(request, env) {
+  if (env && env.RP_ID) return String(env.RP_ID).toLowerCase();
+  return new URL(request.url).hostname.toLowerCase();
+}
+
+async function newChallenge(env, kind, userId) {
+  const challenge = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const id = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  await env.DB.prepare("INSERT INTO webauthn_challenges (id, user_id, kind, challenge, created_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(id, userId || "", kind, challenge, Date.now()).run();
+  try {
+    await env.DB.prepare("DELETE FROM webauthn_challenges WHERE created_at < ?").bind(Date.now() - 10 * 60 * 1000).run();
+  } catch (_) {}
+  return { id, challenge };
+}
+
+async function takeChallenge(env, id, kind) {
+  if (!id) return null;
+  const row = await env.DB.prepare("SELECT * FROM webauthn_challenges WHERE id = ?").bind(String(id)).first();
+  if (!row || row.kind !== kind) return null;
+  await env.DB.prepare("DELETE FROM webauthn_challenges WHERE id = ?").bind(String(id)).run();
+  if (Date.now() - Number(row.created_at || 0) > 5 * 60 * 1000) return null;
+  return row.challenge;
+}
+
+function clientDataOf(encoded) {
+  const parsed = JSON.parse(new TextDecoder().decode(b64urlDecode(encoded)));
+  return { type: parsed.type, challenge: parsed.challenge, origin: parsed.origin };
+}
+
+async function checkAuthData(auth, rpId, needAttested) {
+  if (!auth || auth.length < 37) throw new Error("authenticator data too short");
+  const want = await sha256Bytes(new TextEncoder().encode(rpId));
+  if (!equalBytes(auth.slice(0, 32), want)) throw new Error("this passkey was made for another site");
+  const flags = auth[32];
+  if (!(flags & 0x01)) throw new Error("the device did not confirm someone was there");
+  if (needAttested && !(flags & 0x40)) throw new Error("no credential data in that answer");
+}
+
+function importParams(alg) {
+  switch (Number(alg)) {
+    case -257: return { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+    case -8: return { name: "Ed25519" };
+    default: return { name: "ECDSA", namedCurve: "P-256" };
+  }
+}
+
+function verifyParams(alg) {
+  switch (Number(alg)) {
+    case -257: return { name: "RSASSA-PKCS1-v1_5" };
+    case -8: return { name: "Ed25519" };
+    default: return { name: "ECDSA", hash: "SHA-256" };
+  }
+}
+
+function importVerifyKey(spki, alg) {
+  return crypto.subtle.importKey("spki", b64urlDecode(spki), importParams(alg), false, ["verify"]);
+}
+
+// توقيع WebAuthn بييجي ASN.1 DER؛ WebCrypto بيقارن الشكل الخام r||s.
+function derToRaw(sig, size = 32) {
+  if (!sig || sig.length < 8 || sig[0] !== 0x30) return sig;
+  let offset = 2;
+  if (sig[1] & 0x80) offset = 2 + (sig[1] & 0x7f);
+  const out = new Uint8Array(size * 2);
+  for (let i = 0; i < 2; i++) {
+    if (sig[offset] !== 0x02) return sig;
+    const len = sig[offset + 1];
+    const start = offset + 2;
+    let part = sig.slice(start, start + len);
+    while (part.length > size && part[0] === 0) part = part.slice(1);
+    out.set(part, i === 0 ? size - part.length : size * 2 - part.length);
+    offset = start + len;
+  }
+  return out;
+}
+
+const passkeyOut = (r) => ({
+  id: r.id,
+  label: r.label || "",
+  createdAt: r.created_at,
+  lastUsedAt: r.last_used_at || null,
+});
+
 /* ================= وصف الـ API ================= */
 
 function openapi(url) {
@@ -1458,6 +1588,139 @@ async function route(request, env, ctx, url, p, method) {
       const keepId = keep ? await sha256Hex(keep) : "";
       await env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND id <> ?").bind(auth.userId, keepId).run();
       await logActivity(env, auth.userId, auth.actor, "user.password_changed", "user", auth.userId, null);
+      return json({ ok: true });
+    }
+
+    /* ---------- البصمة (WebAuthn) ---------- */
+
+    if (p === "/auth/passkey/login/options" && method === "POST") {
+      const { body } = await readJson(request);
+      const username = String((body && body.username) || "").trim().toLowerCase();
+      let creds = [];
+      if (username) {
+        const row = await findUserByLogin(env, username);
+        if (row) {
+          const found = await env.DB.prepare("SELECT id FROM passkeys WHERE user_id = ?").bind(row.id).all();
+          creds = found.results || [];
+        }
+      }
+      const { id, challenge } = await newChallenge(env, "login", "");
+      return json({
+        challengeId: id,
+        publicKey: {
+          challenge,
+          rpId: rpIdFor(request, env),
+          timeout: 120000,
+          userVerification: "preferred",
+          allowCredentials: creds.map((c) => ({ type: "public-key", id: c.id })),
+        },
+      });
+    }
+
+    if (p === "/auth/passkey/login/verify" && method === "POST") {
+      const { body, tooLarge } = await readJson(request);
+      if (tooLarge) return err("too_large", 413);
+      const challenge = await takeChallenge(env, body && body.challengeId, "login");
+      if (!challenge) return err("challenge_expired", 400);
+      const credId = String((body && body.credentialId) || "");
+      const row = credId ? await env.DB.prepare("SELECT * FROM passkeys WHERE id = ?").bind(credId).first() : null;
+      if (!row) return err("passkey_unknown", 401);
+      try {
+        const cd = clientDataOf(body.clientDataJSON);
+        if (cd.type !== "webauthn.get") throw new Error("wrong client data");
+        if (cd.challenge !== challenge) throw new Error("challenge mismatch");
+        if (cd.origin !== new URL(request.url).origin) throw new Error("origin mismatch");
+        const authData = b64urlDecode(body.authenticatorData);
+        await checkAuthData(authData, rpIdFor(request, env), false);
+        const signed = concatBytes(authData, await sha256Bytes(b64urlDecode(body.clientDataJSON)));
+        const key = await importVerifyKey(row.public_key, row.alg);
+        const sig = Number(row.alg) === -257 || Number(row.alg) === -8
+          ? b64urlDecode(body.signature)
+          : derToRaw(b64urlDecode(body.signature));
+        const ok = await crypto.subtle.verify(verifyParams(row.alg), key, sig, signed);
+        if (!ok) throw new Error("signature did not verify");
+      } catch (e) {
+        return err("passkey_failed", 401);
+      }
+      const user = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(row.user_id).first();
+      if (!user || user.disabled) return err("unauthorized", 401);
+      await env.DB.prepare("UPDATE passkeys SET last_used_at = ? WHERE id = ?").bind(Date.now(), row.id).run();
+      const raw = await createSession(env, user.id, request.headers.get("User-Agent"));
+      const outBody = { user: userOut(user) };
+      if (body && body.token) outBody.token = (await mintToken(env, user.id, "App sign-in", ["read", "write"])).token;
+      return json(outBody, 200, { "Set-Cookie": sessionCookie(raw) });
+    }
+
+    if (p === "/auth/passkey/register/options" && method === "POST") {
+      const auth = await authorize(request, env);
+      if (!auth.ok) return err("unauthorized", 401);
+      if (auth.via !== "session") return err("session_required", 403);
+      const user = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(auth.userId).first();
+      if (!user) return err("unauthorized", 401);
+      const existing = await env.DB.prepare("SELECT id FROM passkeys WHERE user_id = ?").bind(user.id).all();
+      const { id, challenge } = await newChallenge(env, "register", user.id);
+      return json({
+        challengeId: id,
+        publicKey: {
+          challenge,
+          rp: { name: PASSKEY_RP_NAME, id: rpIdFor(request, env) },
+          user: {
+            id: b64url(new TextEncoder().encode(user.id)),
+            name: user.username,
+            displayName: user.display_name || user.username,
+          },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          timeout: 120000,
+          attestation: "none",
+          authenticatorSelection: { residentKey: "preferred", requireResidentKey: false, userVerification: "preferred" },
+          excludeCredentials: (existing.results || []).map((r) => ({ type: "public-key", id: r.id })),
+        },
+      });
+    }
+
+    if (p === "/auth/passkey/register/verify" && method === "POST") {
+      const auth = await authorize(request, env);
+      if (!auth.ok) return err("unauthorized", 401);
+      if (auth.via !== "session") return err("session_required", 403);
+      const { body, tooLarge } = await readJson(request);
+      if (tooLarge) return err("too_large", 413);
+      const challenge = await takeChallenge(env, body && body.challengeId, "register");
+      if (!challenge) return err("challenge_expired", 400);
+      try {
+        const cd = clientDataOf(body.clientDataJSON);
+        if (cd.type !== "webauthn.create") throw new Error("wrong client data");
+        if (cd.challenge !== challenge) throw new Error("challenge mismatch");
+        if (cd.origin !== new URL(request.url).origin) throw new Error("origin mismatch");
+        await checkAuthData(b64urlDecode(body.authenticatorData), rpIdFor(request, env), true);
+        const id = String((body && body.credentialId) || "");
+        const spki = String((body && body.publicKey) || "");
+        if (!id || !spki) throw new Error("missing credential");
+        const alg = Number((body && body.alg) || -7);
+        await importVerifyKey(spki, alg);
+        await env.DB.prepare("INSERT OR REPLACE INTO passkeys (id, user_id, public_key, alg, label, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+          .bind(id, auth.userId, spki, alg, text(body && body.label, 40), Date.now()).run();
+      } catch (e) {
+        return err("passkey_failed", 400);
+      }
+      await logActivity(env, auth.userId, auth.actor, "user.passkey_added", "user", auth.userId, null);
+      return json({ ok: true }, 201);
+    }
+
+    if (p === "/auth/passkey" && method === "GET") {
+      const auth = await authorize(request, env);
+      if (!auth.ok) return err("unauthorized", 401);
+      const rows = await env.DB.prepare("SELECT * FROM passkeys WHERE user_id = ? ORDER BY created_at").bind(auth.userId).all();
+      return json({ passkeys: (rows.results || []).map(passkeyOut) });
+    }
+
+    if (p === "/auth/passkey/remove" && method === "POST") {
+      const auth = await authorize(request, env);
+      if (!auth.ok) return err("unauthorized", 401);
+      if (auth.via !== "session") return err("session_required", 403);
+      const { body } = await readJson(request);
+      const id = text(body && body.id, 200);
+      if (id) await env.DB.prepare("DELETE FROM passkeys WHERE id = ? AND user_id = ?").bind(id, auth.userId).run();
+      else await env.DB.prepare("DELETE FROM passkeys WHERE user_id = ?").bind(auth.userId).run();
       return json({ ok: true });
     }
 

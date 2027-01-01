@@ -607,6 +607,7 @@
   async function loadSettings() {
     $("apiBase").textContent = base() + "/openapi.json";
     pushState();
+    loadPasskeys();
     try {
       S.tokens = await api("GET", "/tokens");
       const box = $("tokenList"); box.textContent = "";
@@ -743,6 +744,113 @@
       setStatus(""); start();
     } catch { errBox.textContent = "مش قادر أوصل للسيرفر، اتأكد من النت"; }
     finally { btn.disabled = false; }
+  };
+
+  /* ---------- البصمة (passkey) ---------- */
+
+  const pkSupported = !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get);
+  const pkB64 = (buf) => {
+    const b = new Uint8Array(buf); let s = "";
+    for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
+  const pkUnb64 = (v) => {
+    const s = String(v).replace(/-/g, "+").replace(/_/g, "/");
+    const p = s.length % 4 ? s + "=".repeat(4 - (s.length % 4)) : s;
+    const bin = atob(p); const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  };
+
+  if (pkSupported) $("passkeyGo").classList.remove("hidden");
+
+  $("passkeyGo").onclick = async () => {
+    const errBox = $("loginErr"); errBox.textContent = "";
+    const btn = $("passkeyGo"); btn.disabled = true;
+    try {
+      const r = await fetch(base() + "/auth/passkey/login/options", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: $("username").value.trim() }),
+      });
+      const opt = await r.json().catch(() => ({}));
+      if (!r.ok) { errBox.textContent = "مفيش بصمة متسجلة. ادخل بكلمة السر وأضف بصمة من الإعدادات."; return; }
+      const pk = opt.publicKey;
+      pk.challenge = pkUnb64(pk.challenge);
+      pk.allowCredentials = (pk.allowCredentials || []).map((c) => ({ type: c.type, id: pkUnb64(c.id) }));
+      const assertion = await navigator.credentials.get({ publicKey: pk });
+      const res = assertion.response;
+      const v = await fetch(base() + "/auth/passkey/login/verify", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          challengeId: opt.challengeId,
+          credentialId: pkB64(assertion.rawId),
+          clientDataJSON: pkB64(res.clientDataJSON),
+          authenticatorData: pkB64(res.authenticatorData),
+          signature: pkB64(res.signature),
+        }),
+      });
+      const j = await v.json().catch(() => ({}));
+      if (!v.ok) { errBox.textContent = "البصمة مش مقبولة، ادخل بكلمة السر"; return; }
+      S.user = j.user; setStatus(""); start();
+    } catch (e) {
+      errBox.textContent = "البصمة ما تمتش، جرّب تاني أو ادخل بكلمة السر";
+    } finally { btn.disabled = false; }
+  };
+
+  async function loadPasskeys() {
+    const box = $("passkeyList");
+    if (!box) return;
+    try {
+      const r = await api("GET", "/auth/passkey");
+      const list = r.passkeys || [];
+      box.textContent = "";
+      if (!list.length) { box.innerHTML = '<span class="muted">مفيش بصمة على الحساب ده لسه.</span>'; return; }
+      for (const k of list) {
+        const row = document.createElement("div"); row.className = "setRow";
+        const g = document.createElement("div"); g.className = "grow";
+        g.innerHTML = "<b>" + esc(k.label || "بصمة") + "</b><small>اتضافت " +
+          new Date(k.createdAt || 0).toLocaleDateString("ar-EG-u-nu-latn") +
+          (k.lastUsedAt ? " · آخر استخدام " + new Date(k.lastUsedAt).toLocaleDateString("ar-EG-u-nu-latn") : "") + "</small>";
+        const b = document.createElement("button"); b.className = "btn sm ghost"; b.type = "button"; b.textContent = "امسح";
+        b.onclick = async () => {
+          if (!confirm("تمسح البصمة دي؟")) return;
+          try { await api("POST", "/auth/passkey/remove", { id: k.id }); loadPasskeys(); toast("اتمسحت"); } catch { toast("مش نافع"); }
+        };
+        row.appendChild(g); row.appendChild(b); box.appendChild(row);
+      }
+    } catch { box.innerHTML = '<span class="muted">مش قادر أقرأ البصمات.</span>'; }
+  }
+
+  $("addPasskey").onclick = async () => {
+    const btn = $("addPasskey");
+    if (!pkSupported) { toast("المتصفح ده مش بيدعم البصمة"); return; }
+    btn.disabled = true;
+    try {
+      const r = await api("POST", "/auth/passkey/register/options", {});
+      const pk = r.publicKey;
+      pk.challenge = pkUnb64(pk.challenge);
+      pk.user = { id: pkUnb64(pk.user.id), name: pk.user.name, displayName: pk.user.displayName };
+      pk.excludeCredentials = (pk.excludeCredentials || []).map((c) => ({ type: c.type, id: pkUnb64(c.id) }));
+      const cred = await navigator.credentials.create({ publicKey: pk });
+      const res = cred.response;
+      const spki = res.getPublicKey ? res.getPublicKey() : null;
+      if (!spki) { toast("المتصفح مش راضي يشارك المفتاح"); return; }
+      await api("POST", "/auth/passkey/register/verify", {
+        challengeId: r.challengeId,
+        credentialId: pkB64(cred.rawId),
+        clientDataJSON: pkB64(res.clientDataJSON),
+        authenticatorData: pkB64(res.getAuthenticatorData ? res.getAuthenticatorData() : res.authenticatorData),
+        publicKey: pkB64(spki),
+        alg: res.getPublicKeyAlgorithm ? res.getPublicKeyAlgorithm() : -7,
+        label: (navigator.platform || "الجهاز").slice(0, 40),
+      });
+      toast("البصمة اتضافت ✓");
+      loadPasskeys();
+    } catch (e) {
+      toast("البصمة ما تمتش");
+    } finally { btn.disabled = false; }
   };
 
   $("logout3").onclick = () => logout(false);

@@ -346,6 +346,7 @@
     <button class="go" type="submit" id="loginGo">دخول</button>
     <div style="margin-top:10px;text-align:center"><button type="button" id="toSignup" style="background:none;color:var(--t3);font-size:12px;padding:6px">معنديش حساب — أعمل حساب جديد</button></div>
   </form>
+  <div style="margin-top:6px;text-align:center"><button type="button" id="passkeyGo" class="hidden" style="background:none;color:var(--t2);font-size:13px;padding:8px">ادخل ببصمة الإصبع</button></div>
   <div id="loginErr" style="margin-top:10px;font-size:12px;color:#E08A8A;min-height:16px;text-align:center"></div>
 </section>
 
@@ -476,6 +477,16 @@
           <div class="field"><label for="newPass">كلمة السر الجديدة</label><input id="newPass" type="password" autocomplete="new-password"></div>
           <button class="btn solid" id="chPass" type="button">غيّر كلمة السر</button>
           <p class="hint" style="margin-bottom:0">تغيير كلمة السر بيلغي كل التوكنات (التطبيق هيسألك تدخل تاني) وكل الجلسات التانية.</p>
+        </div>
+
+        <div class="sec"><h2>البصمة</h2></div>
+        <div class="card">
+          <div class="setRow">
+            <div class="grow"><b>الدخول بالبصمة</b><small>بصمة الإصبع أو وش الجهاز بدل كلمة السر. البصمة بتتحفظ على الجهاز ده بس، وكلمة السر فضلت شغالة زي ما هي.</small></div>
+            <button class="btn sm" id="addPasskey" type="button">أضف بصمة</button>
+          </div>
+          <div id="passkeyList" class="setList" style="margin:12px 0"></div>
+          <p class="hint" style="margin-bottom:0">لو الجهاز راح، ادخل بكلمة السر وامسح البصمة القديمة من هنا.</p>
         </div>
 
         <div class="sec"><h2>التوكنات الشخصية</h2></div>
